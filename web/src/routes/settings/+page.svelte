@@ -17,7 +17,27 @@
 	let values = $state<Record<string, Record<string, string>>>({});
 	let openBank = $state<string | null>(null);
 
+	// BC8: the calendar feed of due dates.
+	let cal = $state<{ enabled: boolean; token: string | null; amounts: boolean } | null>(null);
+	const calUrl = $derived(cal?.token ? `${location.origin}/api/calendar.ics?token=${cal.token}` : '');
+	async function setCal(body: Record<string, boolean>) {
+		try {
+			cal = await api.post('/calendar', body);
+		} catch (e) {
+			store.toast((e as Error).message, 'debit');
+		}
+	}
+	async function copyCal() {
+		try {
+			await navigator.clipboard.writeText(calUrl);
+			store.toast('Feed link copied. Add it in your calendar app as a subscription.', 'credit');
+		} catch {
+			store.toast('Could not copy. Select the link and copy it.', 'debit');
+		}
+	}
+
 	onMount(async () => {
+		api.get<any>('/calendar').then((c) => (cal = c)).catch(() => null);
 		await store.loadBanks();
 		for (const b of store.banks) dirs[b.id] = b.dir ?? defaultDir(b.id);
 		about = await api.get('/about').catch(() => null);
@@ -199,6 +219,34 @@
 		</ul>
 	</section>
 
+	<section class="card">
+		<h2>Calendar feed</h2>
+		<p class="cap dim1">Card due dates as a calendar your phone or desktop calendar can subscribe to, with a reminder the day before. A secret link guards it.</p>
+		{#if cal}
+			<div class="line">
+				<span class="k">Feed</span>
+				<div class="wrap">
+					<Chip active={cal.enabled} onclick={() => setCal({ enabled: !cal!.enabled })}>{cal.enabled ? 'On' : 'Off'}</Chip>
+				</div>
+			</div>
+			{#if cal.enabled}
+				<div class="line">
+					<span class="k">Amounts in events</span>
+					<div class="wrap">
+						<Chip active={cal.amounts} onclick={() => setCal({ amounts: !cal!.amounts })}>{cal.amounts ? 'Shown' : 'Hidden'}</Chip>
+					</div>
+				</div>
+				<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar feed link" />
+				<div class="wrap">
+					<button class="btn" onclick={copyCal}>Copy link</button>
+					<a class="btn ghost" href={calUrl.replace(/^https?:/, 'webcal:')}>Open in calendar</a>
+					<button class="btn quiet" onclick={() => confirm('Make a new link? Calendars that use the old link stop getting updates.') && setCal({ rotate: true })}>New link</button>
+				</div>
+				<p class="cap dim3">The calendar app must reach this PC (same Wi-Fi, or Tailscale) to refresh.</p>
+			{/if}
+		{/if}
+	</section>
+
 	{#if store.developer}
 		<section class="card">
 			<h2>Developer</h2>
@@ -220,6 +268,14 @@
 			penniwise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}
 		</button>
 		{#if about?.dataFolder}<p class="cap dim2">Data folder: <code>{about.dataFolder}</code></p>{/if}
+		<h3 class="sub-h">What leaves this PC</h3>
+		<ul class="out cap">
+			<li><b>Bank fetchers.</b> When you press Fetch, the fetcher opens your bank's own website ({store.banks.filter((b: any) => b.configured).map((b: any) => b.label).join(', ') || 'none set up'}) in a browser on this PC. Nothing else is sent to the bank.</li>
+			<li><b>Receipt reader.</b> {about?.reader ? 'Reads photos with a model on this PC (127.0.0.1). The photos stay here.' : 'Not set up. When set up, it reads photos with a model on this PC.'}</li>
+			{#if store.developer && store.modules.cashew}<li><b>Cashew sync (developer).</b> Opens the Cashew web app (cashewapp.web.app) in your browser, with the rows to add in the link.</li>{/if}
+			<li><b>penniwise itself.</b> No telemetry, no update checks, no ads, no outside fonts. Your phone talks only to this PC.</li>
+			{#if cal?.enabled}<li><b>Calendar feed.</b> Your calendar app fetches due dates from this PC{cal.amounts ? ', with amounts' : ', without amounts'}.</li>{/if}
+		</ul>
 		<button class="btn" onclick={logout}>Log out</button>
 	</section>
 	</div>
@@ -255,7 +311,7 @@
 	   on the right. */
 	.page.wide .cards > :global(section:nth-child(2)) {
 		grid-column: 1;
-		grid-row: 1 / span 3;
+		grid-row: 1 / span 4;
 	}
 	.page.wide .cards > :global(section:not(:nth-child(2))) {
 		grid-column: 2;
@@ -420,5 +476,26 @@
 		.bank-body {
 			padding-left: 10px;
 		}
+	}
+	.feed {
+		width: 100%;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
+		background: var(--raised);
+		border: 1px solid var(--sep);
+		font-family: var(--mono);
+		font-size: 12px;
+		margin: 8px 0;
+	}
+	.sub-h {
+		margin: 16px 0 6px;
+		font-size: 13px;
+	}
+	.out {
+		margin: 0 0 12px;
+		padding-left: 18px;
+		display: grid;
+		gap: 6px;
 	}
 </style>
