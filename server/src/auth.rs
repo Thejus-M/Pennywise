@@ -60,6 +60,11 @@ pub fn valid(secret: &str, token: &str) -> bool {
     exp > now() && constant_eq(sig.as_bytes(), sign(secret, exp).as_bytes())
 }
 
+/// Compares two secrets in constant time (for the calendar token).
+pub fn same_secret(a: &str, b: &str) -> bool {
+    constant_eq(a.as_bytes(), b.as_bytes())
+}
+
 fn constant_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }

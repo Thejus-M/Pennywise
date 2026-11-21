@@ -32,6 +32,12 @@ pub struct Config {
     /// The receipt reader project (receipt-ledger-stitcher); optional.
     #[serde(default)]
     pub receipt_reader: Option<PathBuf>,
+    /// Secret token for the calendar feed of due dates; empty = feed off.
+    #[serde(default)]
+    pub calendar_token: String,
+    /// Put the amounts in the calendar feed (off by default).
+    #[serde(default)]
+    pub calendar_amounts: bool,
     #[serde(default)]
     pub developer: Developer,
     #[serde(default)]
@@ -168,6 +174,8 @@ impl Config {
             tls_key: None,
             receipts_inbox: None,
             receipt_reader: None,
+            calendar_token: String::new(),
+            calendar_amounts: false,
             developer: Developer::default(),
             banks,
         }
