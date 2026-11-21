@@ -2,7 +2,7 @@
 	import '#lib/tokens.css';
 	import { onMount } from 'svelte';
 	import { onNavigate } from '$app/navigation';
-	import { reduced } from '#lib/motion.ts';
+	import { reduced, pageDirection } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { api, setUnauthorizedHandler } from '#lib/api.ts';
 	import { applyPrefs, toggleAmounts } from '#lib/prefs.ts';
@@ -31,13 +31,15 @@
 		// name kept all the time makes the whole page one isolated layer
 		// (QA R1-2 residual: blank bands while flinging a long list).
 		const root = document.documentElement;
-		root.classList.add('vt');
+		// Direction: moving right in the tab order slides the page left, back slides it right.
+		const dir = pageDirection(nav.from?.url.pathname, nav.to?.url.pathname);
+		root.classList.add('vt', `vt-${dir}`);
 		return new Promise((resolve) => {
 			const t = doc.startViewTransition!(async () => {
 				resolve();
 				await nav.complete;
 			});
-			t.finished.finally(() => root.classList.remove('vt'));
+			t.finished.finally(() => root.classList.remove('vt', 'vt-forward', 'vt-back', 'vt-none'));
 		});
 	});
 

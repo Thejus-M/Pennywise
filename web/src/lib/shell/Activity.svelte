@@ -5,6 +5,7 @@
 	import { store } from '#lib/store.svelte.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import { ago } from '#lib/insights.ts';
+	import { rise } from '#lib/motion.ts';
 
 	const runBank = $derived(store.banks.find((b) => b.id === store.running));
 	const status = $derived(store.running ? store.fetchStatus[store.running] : null);
@@ -14,7 +15,7 @@
 </script>
 
 {#if !runBank && !(errorBank && errorKey !== dismissed) && store.snap && (store.partial || store.offline || (store.refreshing && store.cachedAt))}
-	<div class="line" role="status" aria-live="polite">
+	<div class="line" role="status" aria-live="polite" transition:rise={{ y: 10, scale: 0.96, duration: 260 }}>
 		<span class="pulse" class:still={store.offline}></span>
 		{#if store.offline}
 			Offline · showing saved data from {ago(store.cachedAt, store.now)}

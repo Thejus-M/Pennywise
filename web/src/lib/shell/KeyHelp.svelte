@@ -116,4 +116,25 @@
 		border: 0;
 		color: var(--dim-2);
 	}
+	@keyframes help-in {
+		from {
+			opacity: 0;
+			transform: translateY(10px) scale(0.97);
+		}
+	}
+	@keyframes scrim-in {
+		from {
+			opacity: 0;
+		}
+	}
+	dialog[open] {
+		animation: help-in var(--t-slow) var(--ease-spring);
+	}
+	dialog[open]::backdrop {
+		animation: scrim-in var(--t-mid) var(--ease-out);
+	}
+	dialog[open] dl > * {
+		animation: pw-rise var(--t-slow) var(--ease-out) both;
+		animation-delay: 80ms;
+	}
 </style>

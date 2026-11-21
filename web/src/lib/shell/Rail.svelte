@@ -3,7 +3,7 @@
 	// Left navigation rail for the app layout (≥ 900px).
 	import { page } from '$app/state';
 	import { store } from '#lib/store.svelte.ts';
-	import { press, replay } from '#lib/motion.ts';
+	import { glide, press, replay } from '#lib/motion.ts';
 	import { amountsHidden, toggleAmounts } from '#lib/prefs.ts';
 
 	let hidden = $state(amountsHidden());
@@ -44,7 +44,7 @@
 
 <nav class="rail" aria-label="Main">
 	<a class="logo" href="/" aria-label="pennywise home"><img src="/icon.svg" alt="" width="34" height="34" /></a>
-	<ul>
+	<ul use:glide={{ active: 'a.on .pill', radius: '16px' }}>
 		{#each items as it (it.href)}
 			<li>
 				<a href={it.href} class:on={current(it.href)} aria-current={current(it.href) ? 'page' : undefined} use:press>
@@ -127,9 +127,11 @@
 	ul a.on {
 		color: var(--fg);
 	}
+	/* The active pill's colour is the glide pill (use:glide) that moves
+	   between items; the item itself only takes the text colour. */
 	ul a.on .pill {
-		background: var(--accent-container);
 		color: var(--accent-text);
+		transition: color var(--t-mid) var(--ease-out);
 	}
 	svg {
 		width: 22px;

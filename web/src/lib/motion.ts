@@ -144,6 +144,7 @@ export function glide(node: HTMLElement, opts: { active?: string; radius?: strin
 	pill.className = 'glide-pill instant';
 	pill.setAttribute('aria-hidden', 'true');
 	node.classList.add('glide-host');
+	if (getComputedStyle(node).position === 'static') node.style.position = 'relative';
 	node.prepend(pill);
 	let o = opts;
 	function place() {

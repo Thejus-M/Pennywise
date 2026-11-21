@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { categoryChanges, categorySpend, categoryUsual } from '#lib/insights.ts';
-	import { press } from '#lib/motion.ts';
+	import { press, glide } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	let { limit = 9 }: { limit?: number } = $props();
@@ -24,7 +24,7 @@
 
 <section class="card" aria-labelledby="cat-title">
 	<h2 class="card-title" id="cat-title">
-		<span class="tabs" role="tablist">
+		<span class="tabs" role="tablist" use:glide={{ active: 'button.on', bg: 'var(--fill-selected)', radius: '8px' }}>
 			<button role="tab" aria-selected={tab === 'share'} class:on={tab === 'share'} use:press onclick={() => (tab = 'share')}>Categories</button>
 			<button role="tab" aria-selected={tab === 'changed'} class:on={tab === 'changed'} use:press onclick={() => (tab = 'changed')}>Changed</button>
 		</span>

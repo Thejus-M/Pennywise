@@ -3,7 +3,7 @@
 	// Bills, and More (a sheet with the other pages and the look settings).
 	import { page } from '$app/state';
 	import { store } from '#lib/store.svelte.ts';
-	import { press } from '#lib/motion.ts';
+	import { glide, press, fadeQuick, sheet as sheetIn } from '#lib/motion.ts';
 	import { amountsHidden, getPref, setThemeAnimated, toggleAmounts } from '#lib/prefs.ts';
 
 	const tabs = [
@@ -49,31 +49,31 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) close(); }} />
 
 {#if open}
-	<button class="scrim" aria-label="Close menu" onclick={close}></button>
-	<div class="sheet" role="dialog" aria-modal="true" aria-label="More" bind:this={sheet}>
-		{#each more as m (m.href)}
-			<a href={m.href} class:on={current(m.href)} use:press>
+	<button class="scrim" aria-label="Close menu" onclick={close} transition:fadeQuick></button>
+	<div class="sheet" role="dialog" aria-modal="true" aria-label="More" bind:this={sheet} transition:sheetIn>
+		{#each more as m, i (m.href)}
+			<a href={m.href} class:on={current(m.href)} class="stagger-in" style="--i: {i}" use:press>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icon} /></svg>
 				<span>{m.label}</span>
 				{#if m.href === '/receipts' && store.toLink > 0}<span class="badge">{store.toLink}</span>{/if}
 			</a>
 		{/each}
-		<button onclick={() => (hidden = toggleAmounts())} use:press aria-pressed={hidden}>
+		<button class="stagger-in" style="--i: 3" onclick={() => (hidden = toggleAmounts())} use:press aria-pressed={hidden}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={hidden ? 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.7 9.7 0 0 1 12 5c5 0 9 5 9 7a12 12 0 0 1-2.6 3.4M6.1 6.1C3.9 7.6 3 10.4 3 12c0 2 4 7 9 7a9.5 9.5 0 0 0 4.3-1' : 'M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'} /></svg>
 			<span>{hidden ? 'Show amounts' : 'Hide amounts'}</span>
 		</button>
-		<button onclick={(e) => cycleTheme(e)} use:press>
+		<button class="stagger-in" style="--i: 4" onclick={(e) => cycleTheme(e)} use:press>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" /></svg>
 			<span>Theme: {theme}</span>
 		</button>
-		<button onclick={() => { open = false; store.fetchAll(); }} disabled={!!store.running} use:press>
+		<button class="stagger-in" style="--i: 5" onclick={() => { open = false; store.fetchAll(); }} disabled={!!store.running} use:press>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg>
 			<span>{store.running ? 'Fetching…' : 'Fetch all banks'}</span>
 		</button>
 	</div>
 {/if}
 
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar" aria-label="Main" use:glide={{ active: '.on .pill', radius: '15px' }}>
 	{#each tabs as t (t.href)}
 		<a href={t.href} class:on={current(t.href)} aria-current={current(t.href) ? 'page' : undefined} use:press>
 			<span class="pill">
@@ -135,8 +135,17 @@
 		transition: background-color 150ms var(--ease);
 	}
 	.tabbar .on .pill {
-		background: var(--accent-container);
 		color: var(--accent-text);
+		transition: color var(--t-mid) var(--ease-out);
+	}
+	/* The icon of the tab you land on lifts and settles. */
+	@keyframes land {
+		40% {
+			transform: translateY(-3px) scale(1.08);
+		}
+	}
+	.tabbar .on .pill svg {
+		animation: land var(--t-xslow) var(--ease-spring);
 	}
 	svg {
 		width: 22px;

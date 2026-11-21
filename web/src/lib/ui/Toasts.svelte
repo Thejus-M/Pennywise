@@ -1,11 +1,13 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
 	import { store } from '#lib/store.svelte.ts';
+	import { flip } from 'svelte/animate';
+	import { rise, quintOut } from '#lib/motion.ts';
 </script>
 
 <div class="toasts" aria-live="polite">
 	{#each store.toasts as t (t.id)}
-		<div class="toast" class:debit={t.tone === 'debit'} class:credit={t.tone === 'credit'}>
+		<div class="toast" animate:flip={{ duration: 300, easing: quintOut }} out:rise={{ duration: 160, y: 10, scale: 0.96 }} class:debit={t.tone === 'debit'} class:credit={t.tone === 'credit'}>
 			<span>{t.text}</span>
 			{#if t.retry}
 				<button class="act" onclick={() => { store.dismiss(t.id); t.retry?.(); }}>Retry</button>
