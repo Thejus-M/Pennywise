@@ -15,7 +15,7 @@
 <section class="card" aria-labelledby="bills-title">
 	<h2 class="card-title" id="bills-title">
 		<span>Bills <span class="sub">· <span class="num">{r(store.billsDue)}</span> to pay</span></span>
-		<a href="/bills">Details</a>
+		<a class="hit" href="/bills">Details</a>
 	</h2>
 	<table class="tbl">
 		<thead>

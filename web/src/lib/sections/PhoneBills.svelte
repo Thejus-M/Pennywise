@@ -13,7 +13,7 @@
 	<section class="card" aria-labelledby="pb-title">
 		<h2 class="card-title" id="pb-title">
 			<span>Bills · <span class="num" class:debit={store.billsDue > 0}>{r(store.billsDue)}</span> to pay</span>
-			<a href="/bills">Details</a>
+			<a class="hit" href="/bills">Details</a>
 		</h2>
 		<ul>
 			{#each store.cardList as c (c.last4)}

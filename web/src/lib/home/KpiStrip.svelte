@@ -41,8 +41,8 @@
 		<button class="nav hit" aria-label={fy ? 'Previous year' : 'Previous month'} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
 		<div class="mname">
 			<span class="seg" role="group" aria-label="Period">
-				<button class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
-				<button class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
+				<button class="hit" class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
+				<button class="hit" class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
 			</span>
 			<span class="title">{periodName(ym)}</span>
 		</div>

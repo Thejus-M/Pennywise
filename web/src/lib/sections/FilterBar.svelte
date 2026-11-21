@@ -231,6 +231,12 @@
 		gap: calc(5 * var(--dp));
 		white-space: nowrap;
 	}
+	@media (pointer: coarse) {
+		input[type='search'],
+		.toggle {
+			height: 44px;
+		}
+	}
 	.fi {
 		width: 16px;
 		height: 16px;

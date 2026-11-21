@@ -432,6 +432,13 @@ a {
 	height: max(100%, 40px);
 	transform: translate(-50%, -50%);
 }
+/* Touch: 44px targets (QA R1-9). */
+@media (pointer: coarse) {
+	.hit::before {
+		width: max(100%, 44px);
+		height: max(100%, 44px);
+	}
+}
 
 /* Squash and stretch on press (with the press action), springing back. */
 .pressable {
