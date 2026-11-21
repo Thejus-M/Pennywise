@@ -47,3 +47,34 @@ describe('bill lines', () => {
 		expect(receiptCommands('r', rows, rows, h, h)).toEqual([]);
 	});
 });
+
+import { slipLines } from './bill-lines';
+
+describe('whole bill lines', () => {
+	const kottayam = {
+		items: [{ amount: 179 }], subtotal: 179, discount: 44, roundOff: 0, printedTotal: 160, total: 160,
+		fees: [{ line: 1, label: 'Packaging', amount: 0, original: 9, waived: true }, { line: 2, label: 'Platform fee', amount: 17.98 }],
+		taxes: [{ rate: 5, cgst: 3.38, sgst: 3.37 }], workedOut: []
+	};
+	it('lists discount, charges, each GST half and adds up to the total', () => {
+		const s = slipLines({ ...kottayam, roundOff: 0.27, workedOut: [{ kind: 'round_off', amount: 0.27 }] });
+		expect(s.lines.map((l) => l.label)).toEqual(['Items', 'Discount', 'Packaging', 'Platform fee', 'CGST 2.5%', 'SGST 2.5%', 'Round off']);
+		expect(s.lines.find((l) => l.label === 'Packaging')!.note).toBe('free');
+		expect(s.lines.at(-1)!.workedOut).toBe(true);
+		expect(s.ok).toBe(true);
+	});
+	it('reports the gap when the lines do not add up', () => {
+		const s = slipLines(kottayam);
+		expect(s.gap).toBe(0.27);
+		expect(s.ok).toBe(false);
+	});
+	it('tax inside the item prices is shown but not added again', () => {
+		const s = slipLines({ items: [{ amount: 105 }], subtotal: 100, printedTotal: 105, taxes: [{ rate: 5, cgst: 2.5, sgst: 2.5 }] });
+		expect(s.taxIncluded).toBe(true);
+		expect(s.ok).toBe(true);
+		expect(s.lines.find((l) => l.kind === 'tax')!.note).toBe('in prices');
+	});
+	it('a plain bill of items has no extra lines', () => {
+		expect(slipLines({ items: [{ amount: 50 }, { amount: 25 }], printedTotal: 75 }).lines).toEqual([]);
+	});
+});

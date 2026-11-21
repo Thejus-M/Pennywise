@@ -87,3 +87,56 @@ export function receiptCommands(
 	if (cmds.length) cmds.push(['receipt-recalc', rid, 'verify']);
 	return cmds;
 }
+
+// ---- the whole bill, line by line (BillSlip) ---------------------------
+
+export type SlipLine = { label: string; amount: number | null; kind: 'sub' | 'fee' | 'discount' | 'tax' | 'round'; note?: string; workedOut?: boolean };
+
+const m2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Every line under the items, in bill order, and the gap between what the
+ *  bill says was paid and what the lines add up to (same rule as the
+ *  widget's receiptParts: tax counts unless the item prices already hold
+ *  it). Lines that penniwise worked out (receipt.workedOut) are marked. */
+export function slipLines(r: any): { lines: SlipLine[]; computed: number; printed: number | null; gap: number | null; taxIncluded: boolean; ok: boolean } {
+	const items = r.items ?? [];
+	const itemsSum = m2(items.reduce((s: number, it: any) => s + (Number(it.amount) || 0), 0));
+	const worked = new Set((r.workedOut ?? []).map((w: any) => w.kind));
+	const discount = Math.abs(Number(r.discount) || 0);
+	const roundOff = Number(r.roundOff) || 0;
+	const fees = (r.fees ?? []).filter((f: any) => f.waived || Number(f.amount));
+	const feeSum = fees.reduce((s: number, f: any) => s + (f.waived ? 0 : Number(f.amount) || 0), 0);
+	const slabs = (r.taxes ?? []).filter((t: any) => t.cgst || t.sgst || t.igst || t.cess);
+	const tax = slabs.length
+		? slabs.reduce((s: number, t: any) => s + (t.cgst || 0) + (t.sgst || 0) + (t.igst || 0) + (t.cess || 0), 0)
+		: Number(r.tax) || 0;
+	const base = r.subtotal != null && items.length === 0 ? Number(r.subtotal) : itemsSum;
+	const printed = r.printedTotal != null ? Number(r.printedTotal) : r.total != null ? Number(r.total) : null;
+	const tol = Math.max(1, Math.abs(roundOff) + 0.5);
+	let computed = m2(base - discount + feeSum + tax + roundOff);
+	let taxIncluded = false;
+	if (printed != null && tax > 0 && Math.abs(computed - printed) > tol && Math.abs(computed - tax - printed) <= tol) {
+		computed = m2(computed - tax);
+		taxIncluded = true;
+	}
+	const lines: SlipLine[] = [];
+	const extras = discount || fees.length || tax || roundOff;
+	if (extras) lines.push({ label: 'Items', amount: itemsSum, kind: 'sub' });
+	if (discount) lines.push({ label: 'Discount', amount: -discount, kind: 'discount', workedOut: worked.has('discount') });
+	for (const f of fees)
+		lines.push({ label: f.label || 'Charge', amount: f.waived ? 0 : Number(f.amount), kind: 'fee', note: f.waived ? 'free' : undefined, workedOut: worked.has(`fee:${f.line}`) });
+	if (slabs.length) {
+		for (const t of slabs) {
+			const half = (t.rate || 0) / 2;
+			const w = worked.has(`tax:${Math.round((t.rate || 0) * 100)}`);
+			const note = taxIncluded ? 'in prices' : undefined;
+			if (t.cgst) lines.push({ label: `CGST ${half}%`, amount: t.cgst, kind: 'tax', note, workedOut: w });
+			if (t.sgst) lines.push({ label: `SGST ${half}%`, amount: t.sgst, kind: 'tax', note, workedOut: w });
+			if (t.igst) lines.push({ label: `IGST ${t.rate}%`, amount: t.igst, kind: 'tax', note, workedOut: w });
+			if (t.cess) lines.push({ label: 'Cess', amount: t.cess, kind: 'tax', note, workedOut: w });
+		}
+	} else if (tax) lines.push({ label: 'GST', amount: tax, kind: 'tax', note: taxIncluded ? 'in prices' : undefined });
+	if (roundOff) lines.push({ label: 'Round off', amount: roundOff, kind: 'round', workedOut: worked.has('round_off') });
+	const gap = printed == null ? null : m2(printed - computed);
+	return { lines, computed, printed, gap, taxIncluded, ok: gap == null || Math.abs(gap) < 0.01 };
+}

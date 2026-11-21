@@ -772,6 +772,12 @@ async fn start_scan(app: Shared) -> bool {
                 break;
             }
         }
+        if result.is_ok() {
+            // New bills: fill in what the reader missed so each adds up (txdb receipt-balance).
+            if let Err(e) = app.txdb.write(&["receipt-balance".to_string(), "--all".to_string()]).await {
+                eprintln!("receipt-balance after scan failed: {e}");
+            }
+        }
         app.jobs.lock().await.remove("scan");
         app.snap_wanted.notify_one();
         let (ok, error) = match result {
