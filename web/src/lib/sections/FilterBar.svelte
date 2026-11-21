@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CategoryFilter from './CategoryFilter.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { untrack } from 'svelte';
 	// Search + Filter toggle, the active-chip row, and the filter panel.
@@ -151,6 +152,10 @@
 					</Chip>
 				{/if}
 			</div>
+		</div>
+		<div class="group">
+			<span class="label">Category</span>
+			<CategoryFilter compact />
 		</div>
 		<div class="group">
 			<span class="label">Amount</span>

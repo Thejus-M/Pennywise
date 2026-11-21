@@ -46,6 +46,13 @@ class Store {
 	wide = $state(false);
 	/** Category filter (Transactions page, Home category links). */
 	category = $state('');
+	/** Subcategory filter inside `category` ('' = every subcategory). */
+	subcategory = $state('');
+	/** Sets the category filter; a new category clears the subcategory. */
+	pickCategory(cat: string, sub = '') {
+		this.category = cat;
+		this.subcategory = cat ? sub : '';
+	}
 	/** The month the Home dashboard shows (YYYY-MM). */
 	homeMonth = $state(M.todayIso().slice(0, 7));
 
@@ -132,7 +139,7 @@ class Store {
 	/** The filter chips, with the category (it lives outside the filter) as one more chip. */
 	filterChips: Any[] = $derived([
 		...M.activeFilterChips(this.filter, this.accountOptions),
-		...(this.category ? [{ id: 'category', label: this.category }] : [])
+		...(this.category ? [{ id: 'category', label: this.category + (this.subcategory ? ' › ' + this.subcategory : '') }] : [])
 	]);
 	/** Active parts besides the search text (the Filter button's count). */
 	filterCount: number = $derived(M.countActive(this.filter) + (this.category ? 1 : 0));
@@ -175,8 +182,11 @@ class Store {
 	);
 	private filterCategory(rows: Any[]): Any[] {
 		const c = this.category;
+		const s = this.subcategory;
 		if (!c) return rows;
-		return rows.filter((t: Any) => (c === 'Uncategorized' ? !t.category : t.category === c));
+		return rows.filter((t: Any) =>
+			c === 'Uncategorized' ? !t.category : t.category === c && (!s || (s === '(none)' ? !t.subcategory : t.subcategory === s))
+		);
 	}
 	rows: Any[] = $derived(
 		M.flattenGroups(
@@ -729,14 +739,16 @@ class Store {
 	/** Opens the Transactions page with one day, a category, or the review queue. */
 	showDay(date: string) {
 		this.category = '';
+		this.subcategory = '';
 		this.filter = M.filterWithPeriod(M.defaultFilter(), date, date);
 	}
-	showCategory(name: string, ym: string) {
+	showCategory(name: string, ym: string, sub = '') {
 		if (ym.startsWith('FY-')) {
 			const y = Number(ym.slice(3));
 			this.filter = M.filterWithPeriod(M.defaultFilter(), `${y}-04-01`, `${y + 1}-03-31`);
 		} else this.filter = M.filterWithPart(M.defaultFilter(), 'month', ym);
 		this.category = name;
+		this.subcategory = sub;
 	}
 	/** Transactions of one financial year (April to March). */
 	showFy(fy: string) {
@@ -746,11 +758,13 @@ class Store {
 	}
 	showReview() {
 		this.category = '';
+		this.subcategory = '';
 		this.filter = M.filterWithPart(M.defaultFilter(), 'tracked', 'untracked');
 	}
 	removeChip(id: string) {
 		if (id === 'category') {
 			this.category = '';
+			this.subcategory = '';
 			return;
 		}
 		this.filter = M.removeFilterPart(this.filter, id);
@@ -758,6 +772,7 @@ class Store {
 	}
 	clearFilters() {
 		this.category = '';
+		this.subcategory = '';
 		this.filter = M.defaultFilter();
 		this.saveFilter();
 	}
@@ -766,10 +781,11 @@ class Store {
 	}
 	private filterRestored = false;
 	/** A filter from the URL wins over the one saved on this device. */
-	useUrlFilter(filter: Any, category: string) {
+	useUrlFilter(filter: Any, category: string, subcategory = '') {
 		this.filterRestored = true;
 		this.filter = filter;
 		this.category = category;
+		this.subcategory = category ? subcategory : '';
 	}
 	/** Once, after the accounts are known, so a saved account that no longer
 	 *  exists is dropped. The search text and the month are never restored. */

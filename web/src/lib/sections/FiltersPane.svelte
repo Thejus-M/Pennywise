@@ -4,7 +4,7 @@
 	// Permanent filter panel for the Transactions page (big screens).
 	import { store, M } from '#lib/store.svelte.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
-	import CatAvatar from '#lib/ui/CatAvatar.svelte';
+	import CategoryFilter from './CategoryFilter.svelte';
 
 	const f = $derived(store.filter);
 	const monthLabel = $derived(
@@ -18,14 +18,6 @@
 		if (b?.lastMonth && next > b.lastMonth) return;
 		store.setFilterPart('month', next);
 	}
-	const cats = $derived.by(() => {
-		const n = new Map<string, number>();
-		for (const t of store.transactions) {
-			const k = t.category || 'Uncategorized';
-			n.set(k, (n.get(k) ?? 0) + 1);
-		}
-		return [...n.entries()].sort((a, b) => b[1] - a[1]);
-	});
 	let more = $state(false);
 	let minText = $state('');
 	let maxText = $state('');
@@ -114,14 +106,7 @@
 
 	<div class="group">
 		<h3>Category</h3>
-		<button class="cat" class:on={!store.category} onclick={() => (store.category = '')}><span class="ph" aria-hidden="true"></span><span class="cname">All categories</span></button>
-		{#each cats as [name, n] (name)}
-			<button class="cat" class:on={store.category === name} onclick={() => (store.category = store.category === name ? '' : name)}>
-				<CatAvatar category={name === 'Uncategorized' ? '' : name} amount={-1} size={26} />
-				<span class="cname">{name}</span>
-				<span class="n">{n}</span>
-			</button>
-		{/each}
+		<CategoryFilter />
 	</div>
 </aside>
 
@@ -261,38 +246,6 @@
 		border-color: var(--accent);
 	}
 	.hint {
-		font-size: 12px;
-		color: var(--dim-3);
-	}
-	.cat {
-		width: 100%;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 5px 6px;
-		border-radius: 12px;
-		font-size: 14px;
-		text-align: left;
-	}
-	.cat:hover {
-		background: var(--fill-hover);
-	}
-	.cat.on {
-		background: var(--accent-container);
-		color: var(--accent-text);
-	}
-	.ph {
-		width: 26px;
-		flex: none;
-	}
-	.cname {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.n {
 		font-size: 12px;
 		color: var(--dim-3);
 	}
