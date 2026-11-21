@@ -99,6 +99,7 @@
 						<dt>I</dt><dd>explain</dd>
 						<dt>R</dt><dd>mark reviewed</dd>
 						<dt>Esc</dt><dd>close</dd>
+						<dt>?</dt><dd>every key</dd>
 					</dl>
 				</div>
 			{/if}
