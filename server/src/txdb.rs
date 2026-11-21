@@ -35,6 +35,10 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "receipt-edit-item",
     "receipt-add-item",
     "receipt-delete-item",
+    "account-lock",
+    "dupe-ok",
+    "dupe-remove",
+    "merchant-merge",
 ];
 
 /// Snapshot fields that belong to developer modules, per module.
