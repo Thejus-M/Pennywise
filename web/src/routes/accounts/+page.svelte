@@ -162,6 +162,7 @@
 	}
 	.top {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
@@ -170,9 +171,11 @@
 		margin: 0;
 		font-size: var(--t-xl);
 	}
+	/* Phone: the buttons go under the title, each on one line (QA R1-17). */
 	.actions {
 		display: flex;
 		gap: 8px;
+		white-space: nowrap;
 	}
 	.grid {
 		display: grid;
