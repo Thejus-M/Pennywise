@@ -51,6 +51,7 @@
 	function tapDay(e: MouseEvent, i: number) {
 		if (isNow && i + 1 > lastDay) {
 			hover = i;
+			armed = null; // QA R2-6: the next tap on a past day shows it first
 			return;
 		}
 		const touch = (e as PointerEvent).pointerType === 'touch' || (!('pointerType' in e) && matchMedia('(pointer: coarse)').matches);
@@ -70,7 +71,7 @@
 		<span>Spending</span>
 		{#if fy}<span class="legend">spend per month · click a month to open it</span>{:else}<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
 			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
-			<i class="inc"></i>money in <i class="now"></i>this month <i class="last"></i>last month{#if ideal.length}<i class="ideal"></i>usual pace{/if}
+			<span class="key"><i class="inc"></i>money in</span> <span class="key"><i class="now"></i>this month</span> <span class="key"><i class="last"></i>last month</span>{#if ideal.length} <span class="key"><i class="ideal"></i>usual pace</span>{/if}
 		</span>{/if}
 	</h2>
 	{#if fy}
@@ -157,6 +158,10 @@
 		font-size: 11px;
 		font-weight: 600;
 		color: var(--dim-2);
+	}
+	/* A swatch never ends a line without its label (QA R2-18). */
+	.legend .key {
+		white-space: nowrap;
 	}
 	.legend .sub {
 		margin-right: 8px;
