@@ -14,8 +14,13 @@
 	);
 	const max = $derived(Math.max(1, ...list.map((p) => p.amount)));
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
+	// The card is one month (or one year), so the list is too (QA R2-15).
 	function open(name: string) {
 		store.clearFilters();
+		const ym = store.homeMonth;
+		if (ym.startsWith('FY-')) store.showFy(ym);
+		else if (ym) store.setFilterPart('month', ym);
+		store.setFilterPart('dir', tab);
 		store.setFilterPart('q', name);
 		goto('/transactions');
 	}
