@@ -551,16 +551,17 @@ a {
 
 /* Hide amounts (PS1): every money figure is blurred while the root carries
    data-hide. Charts keep their shape and lose their figures. A figure that
-   needs hiding and is not caught here takes the .money class. */
-:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big, .tip span, .pill-amt) {
+   needs hiding and is not caught here takes the .money class. The bill
+   slip (BillSlip.svelte) keeps its own figure classes: .a, .qty, the gap. */
+:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big, .tip span, .pill-amt, .slip .a, .slip .qty, .slip .gap > span) {
 	filter: blur(7px);
 	transition: filter var(--t-fast) var(--ease-out);
 }
-:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big):hover {
+:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big, .slip .a, .slip .qty, .slip .gap > span):hover {
 	filter: none;
 }
 @media (hover: none) {
-	:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big):hover {
+	:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big, .slip .a, .slip .qty, .slip .gap > span):hover {
 		filter: blur(7px);
 	}
 }
