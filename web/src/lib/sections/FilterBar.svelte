@@ -7,7 +7,8 @@
 	import Chip from '#lib/ui/Chip.svelte';
 	import BankMark from '#lib/ui/BankMark.svelte';
 
-	let { searchEl = $bindable() }: { searchEl?: HTMLInputElement } = $props();
+	// showCount: false where the page prints the row count itself (QA R2-2).
+	let { searchEl = $bindable(), showCount = true }: { searchEl?: HTMLInputElement; showCount?: boolean } = $props();
 
 	let q = $state(store.filter.q ?? '');
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,7 +28,7 @@
 		});
 	});
 	let panelOpen = $state(false);
-	const active = $derived(M.countActive(store.filter));
+	const active = $derived(store.filterCount);
 
 	let minText = $state('');
 	let maxText = $state('');
@@ -114,8 +115,8 @@
 				{chipText(c)} <Icon name="close" size={12} />
 			</Chip>
 		{/each}
-		<span class="cap dim1 count-line">{store.filtered.length} of {store.transactions.length} rows</span>
-		<button class="link cap" onclick={() => store.clearFilters()}>Clear all</button>
+		{#if showCount}<span class="cap dim1 count-line">{store.filtered.length} of {store.transactions.length} rows</span>{/if}
+		<button class="link cap clear" onclick={() => store.clearFilters()}>Clear all</button>
 	</div>
 {/if}
 
@@ -273,6 +274,12 @@
 	}
 	.count-line {
 		margin-left: auto;
+	}
+	.chips .clear {
+		margin-left: auto;
+	}
+	.count-line + .clear {
+		margin-left: 0;
 	}
 	.link {
 		color: var(--accent);
