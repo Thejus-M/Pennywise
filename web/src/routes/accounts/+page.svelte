@@ -10,6 +10,8 @@
 	import { press } from '#lib/motion.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(n);
+	// AN7: arrange mode shows up and down buttons beside each bank.
+	let arranging = $state(false);
 	const accountsOf = (txdb: string) => store.balances.filter((x: any) => x.bank === txdb && x.accountType !== 'credit');
 	const cardsOf = (txdb: string) => store.cardList.filter((c: any) => c.bank === txdb);
 	// The fetcher's status line in the product's words: the result, and the
@@ -27,6 +29,14 @@
 	}
 </script>
 
+{#snippet arrows(b: any)}
+	{@const i = store.banks.findIndex((x: any) => x.id === b.id)}
+	<span class="arrows">
+		<button aria-label="Move {b.label} up" disabled={i === 0} onclick={() => store.moveBank(b.id, -1)}><Icon name="up" size={16} /></button>
+		<button aria-label="Move {b.label} down" disabled={i === store.banks.length - 1} onclick={() => store.moveBank(b.id, 1)}><Icon name="down" size={16} /></button>
+	</span>
+{/snippet}
+
 <svelte:head><title>Accounts · penniwise</title></svelte:head>
 
 <main class="page" class:wide={store.wide}>
@@ -34,6 +44,7 @@
 	<header class="top">
 		<h1>Accounts</h1>
 		<div class="actions">
+			<button class="btn ghost" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>{arranging ? 'Done' : 'Arrange'}</button>
 			<a class="btn ghost" href="/settings">Set up banks</a>
 			<button class="btn" disabled={!!store.running} onclick={() => store.fetchAll()}>{store.running ? 'Fetching…' : 'Fetch all'}</button>
 		</div>
@@ -58,7 +69,7 @@
 						]}
 						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '', lockable: false }] as l, i (l.id)}
 							<tr class:first={i === 0}>
-								<td>{#if i === 0}<span class="bk"><BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
+								<td>{#if i === 0}<span class="bk">{#if arranging}{@render arrows(b)}{/if}<BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
 								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
 								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
 								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
@@ -88,6 +99,7 @@
 			{@const f = store.freshOf(b)}
 			<article class="card bank" class:off={!b.configured}>
 				<header>
+					{#if arranging}{@render arrows(b)}{/if}
 					<span class="logo"><BankMark bank={b.txdb} size={20} /></span>
 					<span class="name"><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR login' : 'OTP login'}</span></span>
 					{#if b.configured && b.installed}
@@ -364,5 +376,23 @@
 		padding: 5px 12px;
 		min-height: 30px;
 		font-size: 12px;
+	}
+	.arrows {
+		display: inline-flex;
+		gap: 2px;
+		margin-right: 6px;
+	}
+	.arrows button {
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		display: grid;
+		place-items: center;
+		background: var(--raised);
+		color: var(--fg);
+		border: 0;
+	}
+	.arrows button:disabled {
+		opacity: 0.3;
 	}
 </style>

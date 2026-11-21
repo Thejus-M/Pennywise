@@ -32,6 +32,10 @@ pub struct Config {
     /// The receipt reader project (receipt-ledger-stitcher); optional.
     #[serde(default)]
     pub receipt_reader: Option<PathBuf>,
+    /// The order banks show in (bank ids, set on the Accounts page); banks
+    /// not listed follow in the built-in order.
+    #[serde(default)]
+    pub bank_order: Vec<String>,
     /// Secret token for the calendar feed of due dates; empty = feed off.
     #[serde(default)]
     pub calendar_token: String,
@@ -174,6 +178,7 @@ impl Config {
             tls_key: None,
             receipts_inbox: None,
             receipt_reader: None,
+            bank_order: Vec::new(),
             calendar_token: String::new(),
             calendar_amounts: false,
             developer: Developer::default(),

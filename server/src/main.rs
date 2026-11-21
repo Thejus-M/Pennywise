@@ -184,6 +184,7 @@ fn routes(app: Shared) -> Router {
         .route("/about", get(about))
         .route("/developer", post(developer))
         .route("/banks", get(banks))
+        .route("/bank-order", post(bank_order))
         .route("/banks/{id}", post(bank_save).delete(bank_remove))
         .route("/banks/{id}/env", post(bank_env))
         .route("/banks/{id}/install", post(bank_install))
@@ -487,8 +488,10 @@ async fn banks(State(app): State<Shared>) -> Json<Value> {
     let cfg = app.cfg.read().await;
     let running = app.running.lock().await.as_ref().map(|r| r.bank.clone());
     let jobs = app.jobs.lock().await.clone();
-    let list: Vec<Value> = BANK_KINDS
-        .iter()
+    let mut kinds: Vec<_> = BANK_KINDS.iter().collect();
+    kinds.sort_by_key(|k| cfg.bank_order.iter().position(|id| id == k.id).unwrap_or(usize::MAX));
+    let list: Vec<Value> = kinds
+        .into_iter()
         .map(|k| {
             let bank = cfg.bank(k.id);
             json!({
@@ -508,6 +511,28 @@ async fn banks(State(app): State<Shared>) -> Json<Value> {
         })
         .collect();
     Json(json!({ "banks": list, "running": running }))
+}
+
+#[derive(Deserialize)]
+struct OrderBody {
+    ids: Vec<String>,
+}
+
+/// AN7: the order banks show in, kept on the server so every device uses it.
+async fn bank_order(State(app): State<Shared>, Json(body): Json<OrderBody>) -> ApiResult<Json<Value>> {
+    let mut ids: Vec<String> = Vec::new();
+    for id in body.ids {
+        if bank_kind(&id).is_none() {
+            return Err(bad(format!("unknown bank {id}")));
+        }
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    let mut cfg = app.cfg.write().await;
+    cfg.bank_order = ids.clone();
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    Ok(Json(json!({ "ok": true, "order": ids })))
 }
 
 #[derive(Deserialize)]
