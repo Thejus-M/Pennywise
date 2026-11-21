@@ -273,8 +273,10 @@
 		text-align: left;
 		transition: background-color var(--t-fast) var(--ease-out);
 	}
-	li button:hover {
-		background: var(--fill-hover);
+	@media (hover: hover) {
+		li button:hover {
+			background: var(--fill-hover);
+		}
 	}
 	li button.current {
 		background: var(--row-selected);
