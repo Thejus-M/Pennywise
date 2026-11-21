@@ -124,6 +124,7 @@
 {:else}
 	<main class="feed">
 		<Header back />
+		<h1 class="ptitle">Transactions</h1>
 		<ReviewBar />
 		<FilterBar bind:searchEl />
 		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={() => store.exportCsv()}>Export CSV</button></p>
@@ -261,6 +262,10 @@
 	}
 	.count .btn {
 		margin-left: 8px;
+	}
+	.ptitle {
+		margin: 0 4px;
+		font-size: var(--t-xl);
 	}
 	.phone-count {
 		display: flex;

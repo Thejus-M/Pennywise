@@ -119,7 +119,8 @@
 </script>
 
 <main class="page" class:wide={store.wide}>
-	{#if store.wide}<h1>Settings</h1>{:else}<Header back />{/if}
+	{#if !store.wide}<Header back />{/if}
+	<h1>Settings</h1>
 	<div class="cards">
 
 	<section class="card">
