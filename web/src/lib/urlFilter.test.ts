@@ -35,3 +35,14 @@ describe('filters in the URL', () => {
 		expect(queryToFilter(new URLSearchParams('acct=HDFC%7Csavings%7C1234'), M.defaultFilter(), [])!.filter.accounts).toEqual(['HDFC|savings|1234']);
 	});
 });
+
+describe('subcategory in the URL', () => {
+	it('goes in only with its category, and comes back', () => {
+		const q = filterToQuery(M.defaultFilter(), 'Entertainment', 'Movies');
+		expect(q).toBe('cat=Entertainment&sub=Movies');
+		const back = queryToFilter(new URLSearchParams(q), M.defaultFilter(), [])!;
+		expect([back.category, back.subcategory]).toEqual(['Entertainment', 'Movies']);
+		expect(filterToQuery(M.defaultFilter(), '', 'Movies')).toBe('');
+		expect(queryToFilter(new URLSearchParams('sub=Movies&q=a'), M.defaultFilter(), [])!.subcategory).toBe('');
+	});
+});
