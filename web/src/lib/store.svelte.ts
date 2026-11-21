@@ -9,7 +9,7 @@ import { cacheGet, cacheSet } from '#lib/cache.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export type Toast = { id: number; text: string; tone?: 'debit' | 'credit' | ''; retry?: () => void };
+export type Toast = { id: number; text: string; tone?: 'debit' | 'credit' | ''; retry?: () => void; key?: string };
 
 const SNAP_KEY = 'pw.snapshot';
 const ETAG_KEY = 'pw.etag';
@@ -766,9 +766,12 @@ class Store {
 
 	// ---- toasts ----------------------------------------------------------
 
-	toast(text: string, tone: Toast['tone'] = '', retry?: () => void) {
+	/** `key`: a newer toast with the same key replaces the older one
+	 *  (QA R1-13: "Amounts hidden" then "Amounts shown"). */
+	toast(text: string, tone: Toast['tone'] = '', retry?: () => void, key?: string) {
 		const id = ++this.toastNo;
-		this.toasts = [...this.toasts, { id, text, tone, retry }];
+		const keep = key ? this.toasts.filter((t) => t.key !== key) : this.toasts;
+		this.toasts = [...keep, { id, text, tone, retry, key }];
 		setTimeout(() => this.dismiss(id), retry ? 8000 : 4500);
 	}
 	dismiss(id: number) {
