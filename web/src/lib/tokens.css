@@ -564,3 +564,7 @@ a {
 		filter: blur(7px);
 	}
 }
+/* A count in a money place (KPI "To review") stays readable (QA R1-27). */
+:root[data-hide] .kpi .v.not-money {
+	filter: none;
+}
