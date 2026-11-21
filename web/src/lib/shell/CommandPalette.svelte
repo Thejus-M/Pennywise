@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { flip } from 'svelte/animate';
+	import { quintOut } from '#lib/motion.ts';
 	// Ctrl+K / ⌘K: jump anywhere, fetch a bank, search transactions, change
 	// the theme. The familiar shortcut (Jakob) for the less frequent actions.
 	import { goto } from '$app/navigation';
@@ -88,7 +90,7 @@
 	</label>
 	<ul role="listbox" aria-label="Commands">
 		{#each list as c, i (c.id)}
-			<li role="option" aria-selected={i === sel}>
+			<li role="option" aria-selected={i === sel} animate:flip={{ duration: 220, easing: quintOut }}>
 				<button class:on={i === sel} onpointerenter={() => (sel = i)} onclick={() => run(c)}>
 					<span>{c.label}</span><span class="hint">{c.hint}</span>
 				</button>

@@ -3,7 +3,7 @@
 	// a row reviewed in place; a click opens it in Transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { press, replay } from '#lib/motion.ts';
+	import { press, replay, glide } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -29,7 +29,7 @@
 
 <section class="card" aria-labelledby="rec-title">
 	<h2 class="card-title" id="rec-title">
-		<span class="tabs" role="tablist">
+		<span class="tabs" role="tablist" use:glide={{ active: 'button.on', bg: 'var(--fill-selected)', radius: '8px' }}>
 			<button role="tab" aria-selected={tab === 'all'} class:on={tab === 'all'} use:press onclick={() => (tab = 'all')}>Recent</button>
 			<button role="tab" aria-selected={tab === 'review'} class:on={tab === 'review'} use:press onclick={() => (tab = 'review')}>
 				To review{#if store.toReview > 0}<span class="count">{store.toReview}</span>{/if}

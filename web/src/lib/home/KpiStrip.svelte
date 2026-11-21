@@ -4,7 +4,7 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
 	import { goto } from '$app/navigation';
-	import { countUp, press } from '#lib/motion.ts';
+	import { countUp, press, glide } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const ym = $derived(store.homeMonth);
@@ -40,7 +40,7 @@
 	<div class="month">
 		<button class="nav hit" aria-label={fy ? 'Previous year' : 'Previous month'} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
 		<div class="mname">
-			<span class="seg" role="group" aria-label="Period">
+			<span class="seg" role="group" aria-label="Period" use:glide={{ active: 'button.on', radius: '8px' }}>
 				<button class="hit" class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
 				<button class="hit" class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
 			</span>
@@ -131,8 +131,8 @@
 		color: var(--dim-3);
 	}
 	.seg button.on {
-		background: var(--accent-container);
 		color: var(--accent-text);
+		transition: color var(--t-mid) var(--ease-out);
 	}
 	@media (max-width: 899px) {
 		.seg button {

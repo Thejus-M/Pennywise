@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { topPayees, topSources } from '#lib/insights.ts';
-	import { press } from '#lib/motion.ts';
+	import { press, glide } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	let { limit = 8 }: { limit?: number } = $props();
@@ -28,7 +28,7 @@
 
 <section class="card" aria-labelledby="pay-title">
 	<h2 class="card-title" id="pay-title">
-		<span class="tabs" role="tablist">
+		<span class="tabs" role="tablist" use:glide={{ active: 'button.on', bg: 'var(--fill-selected)', radius: '8px' }}>
 			<button role="tab" aria-selected={tab === 'out'} class:on={tab === 'out'} use:press onclick={() => (tab = 'out')}>Top payees</button>
 			<button role="tab" aria-selected={tab === 'in'} class:on={tab === 'in'} use:press onclick={() => (tab = 'in')}>Money in</button>
 		</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : 'this month'}</span></h2>

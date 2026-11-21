@@ -10,7 +10,7 @@
 	import BillEditor from '#lib/receipts/BillEditor.svelte';
 	import BillSlip from '#lib/receipts/BillSlip.svelte';
 	import { billLines, receiptCommands, rowsFromItems, type BillRow } from '#lib/receipts/bill-lines.ts';
-	import { replay } from '#lib/motion.ts';
+	import { replay, glide } from '#lib/motion.ts';
 
 	let { t, side = false }: { t: any; side?: boolean } = $props();
 
@@ -180,7 +180,7 @@
 			<span class="amt" class:debit={t.amount < 0} class:credit={t.amount > 0}>{M.formatAmount(t)}</span>
 			<span class="when">{M.formatFullDate(t.date)} · {account}</span>
 		</div>
-		<div class="tabs">
+		<div class="tabs" use:glide={{ active: '.tab.on', bg: 'var(--fill-selected)', radius: 'var(--radius)' }}>
 			<button class="tab" class:on={!editing && !info} aria-pressed={!editing && !info} onclick={() => { store.editId = null; store.infoId = null; }}>Details</button>
 			<button class="tab" class:on={info} aria-pressed={info} onclick={() => store.explain(t.id)}>Explain</button>
 			<button class="tab" class:on={editing} aria-pressed={editing} onclick={() => store.edit(t.id)}>Edit</button>
@@ -471,7 +471,6 @@
 	.tab.on {
 		color: var(--fg);
 		font-weight: 700;
-		background: var(--fill-selected);
 	}
 	.details p {
 		margin: calc(3 * var(--dp)) 0;

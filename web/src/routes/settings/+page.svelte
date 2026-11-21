@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { glide } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	// Settings: look, banks (fetcher folder, login fields, install), about and
 	// the hidden developer switch (7 taps on the version). ROADMAP §3–4.
@@ -127,7 +128,7 @@
 		<h2>Appearance</h2>
 		<div class="line">
 			<span class="k">Theme</span>
-			<div class="wrap">
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 				{#each [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']] as [v, l] (v)}
 					<Chip active={theme === v} onclick={(e: MouseEvent) => { theme = v; setThemeAnimated(v, e); }}>{l}</Chip>
 				{/each}
@@ -135,7 +136,7 @@
 		</div>
 		<div class="line">
 			<span class="k">Text size</span>
-			<div class="wrap">
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 				{#each [['s', 'Small'], ['m', 'Normal'], ['l', 'Large']] as [v, l] (v)}
 					<Chip active={size === v} onclick={() => { size = v; setPref('size', v); }}>{l}</Chip>
 				{/each}
@@ -143,7 +144,7 @@
 		</div>
 		<div class="line">
 			<span class="k">Bank is stale after</span>
-			<div class="wrap">
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 				{#each [[24, '1 day'], [48, '2 days'], [96, '4 days'], [168, '1 week']] as [v, l] (v)}
 					<Chip active={store.staleHours === v} onclick={() => store.setStaleHours(Number(v))}>{l}</Chip>
 				{/each}
@@ -226,19 +227,19 @@
 		{#if cal}
 			<div class="line">
 				<span class="k">Feed</span>
-				<div class="wrap">
+				<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 					<Chip active={cal.enabled} onclick={() => setCal({ enabled: !cal!.enabled })}>{cal.enabled ? 'On' : 'Off'}</Chip>
 				</div>
 			</div>
 			{#if cal.enabled}
 				<div class="line">
 					<span class="k">Amounts in events</span>
-					<div class="wrap">
+					<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 						<Chip active={cal.amounts} onclick={() => setCal({ amounts: !cal!.amounts })}>{cal.amounts ? 'Shown' : 'Hidden'}</Chip>
 					</div>
 				</div>
 				<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar feed link" />
-				<div class="wrap">
+				<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
 					<button class="btn" onclick={copyCal}>Copy link</button>
 					<a class="btn ghost" href={calUrl.replace(/^https?:/, 'webcal:')}>Open in calendar</a>
 					<button class="btn quiet" onclick={() => confirm('Make a new link? Calendars that use the old link stop getting updates.') && setCal({ rotate: true })}>New link</button>
