@@ -30,6 +30,8 @@ class Store {
 	refreshError = $state('');
 	cachedAt = $state('');
 	today = $state(M.todayIso());
+	/** The clock, moved once a minute, so "4h ago" texts age on every page alike (QA R2-14). */
+	now = $state(Date.now());
 	toasts = $state.raw<Toast[]>([]);
 	developer = $state(false);
 	modules = $state.raw<Record<string, boolean>>({});
@@ -88,7 +90,7 @@ class Store {
 	}
 	/** The freshness dot of one bank (b: a /api/banks entry). */
 	freshOf(b: Any): Freshness {
-		return freshness(this.lastFetched[b.txdb], this.fetchStatus[b.id]?.stage, Date.now(), this.staleHours, this.bankProblems(b.txdb) > 0);
+		return freshness(this.lastFetched[b.txdb], this.fetchStatus[b.id]?.stage, this.now, this.staleHours, this.bankProblems(b.txdb) > 0);
 	}
 	setStaleHours(h: number) {
 		this.staleHours = h;
@@ -212,12 +214,14 @@ class Store {
 		this.loadBanks();
 		// "Today" moves at midnight even with the page left open.
 		setInterval(() => {
+			this.now = Date.now();
 			const t = M.todayIso();
 			if (t !== this.today) this.today = t;
 		}, 60_000);
 		document.addEventListener('visibilitychange', () => {
 			if (document.visibilityState === 'visible') {
 				this.today = M.todayIso();
+				this.now = Date.now();
 				this.refresh();
 			}
 		});

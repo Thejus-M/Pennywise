@@ -17,11 +17,11 @@
 	<div class="line" role="status" aria-live="polite">
 		<span class="pulse" class:still={store.offline}></span>
 		{#if store.offline}
-			Offline · showing saved data from {ago(store.cachedAt)}
+			Offline · showing saved data from {ago(store.cachedAt, store.now)}
 		{:else if store.partial}
 			Showing the last 60 days · loading the rest…
 		{:else}
-			Showing saved data from {ago(store.cachedAt)} · updating…
+			Showing saved data from {ago(store.cachedAt, store.now)} · updating…
 		{/if}
 	</div>
 {:else if runBank}
