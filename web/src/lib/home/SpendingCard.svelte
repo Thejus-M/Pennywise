@@ -485,4 +485,18 @@
 	.legend .key i {
 		margin-left: 0;
 	}
+	@keyframes tip-in {
+		from {
+			opacity: 0;
+			scale: 0.94;
+		}
+	}
+	.tip {
+		animation: tip-in var(--t-mid) var(--ease-out);
+		transform-origin: left center;
+		transition: left var(--t-fast) var(--ease-out);
+	}
+	.tip.flip {
+		transform-origin: right center;
+	}
 </style>

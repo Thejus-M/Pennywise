@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { glide } from '#lib/motion.ts';
+	import { slide } from 'svelte/transition';
+	import { glide, quintOut } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	// Settings: look, banks (fetcher folder, login fields, install), about and
 	// the hidden developer switch (7 taps on the version). ROADMAP §3–4.
@@ -124,7 +125,7 @@
 	<h1>Settings</h1>
 	<div class="cards">
 
-	<section class="card">
+	<section class="card stagger-in" style="--i: 0">
 		<h2>Appearance</h2>
 		<div class="line">
 			<span class="k">Theme</span>
@@ -152,7 +153,7 @@
 		</div>
 	</section>
 
-	<section class="card">
+	<section class="card stagger-in" style="--i: 1">
 		<h2>Banks</h2>
 		<p class="cap dim1">pennywise runs the bank fetchers on this PC. Logins stay in each fetcher's <code>.env</code> file (mode 600) and are never sent back to this page.</p>
 		<ul class="banks">
@@ -168,7 +169,7 @@
 						<span class="dim2"><Icon name={openBank === b.id ? 'down' : 'right'} size={16} /></span>
 					</button>
 					{#if openBank === b.id}
-						<div class="bank-body">
+						<div class="bank-body" transition:slide={{ duration: 280, easing: quintOut }}>
 							<label class="field">
 								<span class="label">Fetcher folder</span>
 								<span class="row-input">
@@ -221,7 +222,7 @@
 		</ul>
 	</section>
 
-	<section class="card">
+	<section class="card stagger-in" style="--i: 2">
 		<h2>Calendar feed</h2>
 		<p class="cap dim1">Card due dates as a calendar your phone or desktop calendar can subscribe to, with a reminder the day before. A secret link guards it.</p>
 		{#if cal}
@@ -250,7 +251,7 @@
 	</section>
 
 	{#if store.developer}
-		<section class="card">
+		<section class="card stagger-in" style="--i: 3">
 			<h2>Developer</h2>
 			<p class="cap dim1">Personal features for the owner's own setup. They stay hidden for everyone else.</p>
 			<div class="line">
@@ -264,7 +265,7 @@
 		</section>
 	{/if}
 
-	<section class="card">
+	<section class="card stagger-in" style="--i: 4">
 		<h2>About</h2>
 		<button class="version hit" onclick={tapVersion}>
 			pennywise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}

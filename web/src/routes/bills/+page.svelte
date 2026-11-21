@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { popIn } from '#lib/motion.ts';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import Money from '#lib/ui/Money.svelte';
 	// Bills: one card per credit card with every detail, and the credit
@@ -76,7 +77,7 @@
 					<tbody>
 						<tr class="key">
 							<td>State</td>
-							{#each cols as col (col.c.last4)}<td class="r"><span class="pill" style="--t: {tone(col.v.pillTone)}">{col.v.pill.toLowerCase()}</span></td>{/each}
+							{#each cols as col (col.c.last4)}<td class="r">{#key col.v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(col.v.pillTone)}">{col.v.pill.toLowerCase()}</span>{/key}</td>{/each}
 						</tr>
 						<tr class="key">
 							<td>Bill</td>
@@ -134,18 +135,18 @@
 		</div>
 	{:else}
 	<div class="grid">
-		{#each store.cardList as c (c.last4)}
+		{#each store.cardList as c, ci (c.last4)}
 			{@const paid = M.isBillPaid(c, store.bills[c.last4])}
 			{@const v = billView(c, paid, store.today)}
 			{@const network = M.cardNetwork({ accountType: 'credit', last4: c.last4 }, store.cardOverviews)}
-			<article class="card bill">
+			<article class="card bill stagger-in" style="--i: {ci}">
 				<header>
 					<span class="logo"><BankMark bank={c.bank} size={18} /></span>
 					<span class="name">
 						<b>{c.bank} ••{c.last4}</b>
 						<span class="cardname">{M.prettyCardName(c.name) || 'Credit card'} <NetworkMark {network} size={11} /></span>
 					</span>
-					<span class="pill" style="--t: {tone(v.pillTone)}">{v.pill}</span>
+					{#key v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(v.pillTone)}">{v.pill}</span>{/key}
 				</header>
 				<div class="amounts">
 					<div><span class="lbl">Bill</span><span class="num big" style="color: {tone(v.bill.tone)}">{v.bill.text}</span></div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { springOut } from '#lib/motion.ts';
+	import { flip } from 'svelte/animate';
 	// Accounts: every bank, its accounts and cards, when it was last
 	// fetched and how that went, with Fetch and Cancel.
 	import { store, M } from '#lib/store.svelte.ts';
@@ -71,7 +73,6 @@
 				<thead>
 					<tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th>90 days</th><th>Last fetch</th><th class="grow">Result</th><th class="r"></th></tr>
 				</thead>
-				<tbody>
 					{#each store.banks as b (b.id)}
 						{@const st = store.fetchStatus[b.id]}
 						{@const f = store.freshOf(b)}
@@ -82,6 +83,7 @@
 								return { lockable: false, id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? whole(Math.abs(p.payNow)) : p.payNow > 0 ? whole(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
 							})
 						]}
+					<tbody animate:flip={{ duration: 360, easing: springOut }}>
 						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '', lockable: false }] as l, i (l.id)}
 							<tr class:first={i === 0}>
 								<td>{#if i === 0}<span class="bk">{#if arranging}{@render arrows(b)}{/if}<BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
@@ -104,16 +106,16 @@
 								</td>
 							</tr>
 						{/each}
+					</tbody>
 					{/each}
-				</tbody>
 			</table>
 		</section>
 	{:else}
 	<div class="grid">
-		{#each store.banks as b (b.id)}
+		{#each store.banks as b, bi (b.id)}
 			{@const st = store.fetchStatus[b.id]}
 			{@const f = store.freshOf(b)}
-			<article class="card bank" class:off={!b.configured}>
+			<article class="card bank stagger-in" style="--i: {bi}" animate:flip={{ duration: 360, easing: springOut }} class:off={!b.configured}>
 				<header>
 					{#if arranging}{@render arrows(b)}{/if}
 					<span class="logo"><BankMark bank={b.txdb} size={20} /></span>
