@@ -2,7 +2,7 @@
 	import Money from '#lib/ui/Money.svelte';
 	// Phone: card bills as a short list (the desktop shows a table).
 	import { store, M } from '#lib/store.svelte.ts';
-	import { tidy } from '#lib/bills.ts';
+	import { tidy, billView } from '#lib/bills.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -17,7 +17,7 @@
 		</h2>
 		<ul>
 			{#each store.cardList as c (c.last4)}
-				{@const v = M.billRowView(c, M.isBillPaid(c, store.bills[c.last4]))}
+				{@const v = billView(c, M.isBillPaid(c, store.bills[c.last4]), store.today)}
 				<li>
 					<a href="/bills">
 						<span class="logo"><BankMark bank={c.bank} size={14} /></span>
