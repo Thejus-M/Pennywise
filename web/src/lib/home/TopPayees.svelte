@@ -2,11 +2,16 @@
 	// Who got the most money this month.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { topPayees } from '#lib/insights.ts';
+	import { topPayees, topSources } from '#lib/insights.ts';
+	import { press } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	let { limit = 8 }: { limit?: number } = $props();
-	const list = $derived(topPayees(store.transactions, store.homeMonth, (t) => M.transactionDisplayName(t, store.merchantNames), limit));
+	let tab = $state<'out' | 'in'>('out');
+	const nameOf = (t: any) => M.transactionDisplayName(t, store.merchantNames);
+	const list = $derived(
+		tab === 'out' ? topPayees(store.transactions, store.homeMonth, nameOf, limit) : topSources(store.transactions, store.homeMonth, nameOf, limit)
+	);
 	const max = $derived(Math.max(1, ...list.map((p) => p.amount)));
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
 	function open(name: string) {
@@ -17,9 +22,13 @@
 </script>
 
 <section class="card" aria-labelledby="pay-title">
-	<h2 class="card-title" id="pay-title"><span>Top payees</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : 'this month'}</span></h2>
+	<h2 class="card-title" id="pay-title">
+		<span class="tabs" role="tablist">
+			<button role="tab" aria-selected={tab === 'out'} class:on={tab === 'out'} use:press onclick={() => (tab = 'out')}>Top payees</button>
+			<button role="tab" aria-selected={tab === 'in'} class:on={tab === 'in'} use:press onclick={() => (tab = 'in')}>Money in</button>
+		</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : 'this month'}</span></h2>
 	{#if list.length === 0}
-		<p class="empty">No payments this month yet.</p>
+		<p class="empty">{tab === 'out' ? 'No payments' : 'No money in'} this {store.homeMonth.startsWith('FY-') ? 'year' : 'month'} yet.</p>
 	{:else}
 		<table class="tbl">
 			<thead><tr><th>Payee</th><th class="r">Times</th><th class="r">Total</th></tr></thead>
@@ -27,11 +36,11 @@
 				{#each list as p (p.key)}
 					<tr class="click" onclick={() => open(p.name)}>
 						<td class="grow">
-							<span class="who"><CatAvatar category={p.category} amount={-1} size={20} /><span class="name">{p.name}</span></span>
-							<span class="bar-cell thin"><span style="width: {(p.amount / max) * 100}%; background: var(--accent)"></span></span>
+							<span class="who"><CatAvatar category={p.category} amount={tab === 'in' ? 1 : -1} size={20} /><span class="name">{p.name}</span></span>
+							<span class="bar-cell thin"><span style="width: {(p.amount / max) * 100}%; background: {tab === 'in' ? 'var(--credit)' : 'var(--accent)'}"></span></span>
 						</td>
 						<td class="r sub">{p.count}×</td>
-						<td class="r num">{r(p.amount)}</td>
+						<td class="r num" class:credit={tab === 'in'}>{tab === 'in' ? '+' : ''}{r(p.amount)}</td>
 					</tr>
 				{/each}
 			</tbody>

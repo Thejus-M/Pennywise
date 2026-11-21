@@ -302,3 +302,38 @@ export function transfersOut(rows: Txn[], p: string): number {
 	for (const t of rows) if (isTransfer(t) && t.amount < 0 && inPeriod(t.date, p)) s += -t.amount - (t.transferFee || 0);
 	return Math.round(s * 100) / 100;
 }
+
+export type Change = { name: string; amount: number; usual: number; change: number };
+
+/** Categories ranked by how far this period moved from the usual one, both
+ *  ways. A usual category with no spend this period counts as a fall. */
+export function categoryChanges(list: CategorySlice[], usual: Map<string, number>): Change[] {
+	const now = new Map(list.map((c) => [c.name, c.amount]));
+	const names = new Set([...now.keys(), ...usual.keys()]);
+	return [...names]
+		.map((name) => {
+			const amount = now.get(name) ?? 0;
+			const u = Math.round((usual.get(name) ?? 0) * 100) / 100;
+			return { name, amount, usual: u, change: Math.round((amount - u) * 100) / 100 };
+		})
+		.filter((c) => Math.abs(c.change) >= 1)
+		.sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+}
+
+/** Top sources of money in for a period: credits that are not transfers
+ *  between your own accounts and not refunds. */
+export function topSources(rows: Txn[], p: string, nameOf: (t: Txn) => string, limit = 8): Payee[] {
+	const by = new Map<string, Payee>();
+	for (const t of rows) {
+		if (!inPeriod(t.date, p) || isTransfer(t) || isRefund(t) || t.amount <= 0) continue;
+		const key = t.groupKey || t.merchant;
+		const cur = by.get(key) ?? { key, name: nameOf(t), amount: 0, count: 0, category: t.category || '' };
+		cur.amount += t.amount;
+		cur.count += 1;
+		by.set(key, cur);
+	}
+	return [...by.values()]
+		.map((x) => ({ ...x, amount: Math.round(x.amount * 100) / 100 }))
+		.sort((a, b) => b.amount - a.amount)
+		.slice(0, limit);
+}

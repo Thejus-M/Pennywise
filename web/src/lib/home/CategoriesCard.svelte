@@ -3,13 +3,16 @@
 	// (median of the 3 months before). Click a row to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { categorySpend, categoryUsual } from '#lib/insights.ts';
+	import { categoryChanges, categorySpend, categoryUsual } from '#lib/insights.ts';
+	import { press } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	let { limit = 9 }: { limit?: number } = $props();
 	const list = $derived(categorySpend(store.transactions, store.homeMonth));
 	const usual = $derived(categoryUsual(store.transactions, store.homeMonth));
 	const top = $derived(list.slice(0, limit));
+	let tab = $state<'share' | 'changed'>('share');
+	const changes = $derived(categoryChanges(list, usual).slice(0, limit));
 	const rest = $derived(list.slice(limit).reduce((s, x) => s + x.amount, 0));
 	const colorOf = (name: string) => store.categories.find((c: any) => c.name === name)?.color || 'var(--dim-4)';
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -20,8 +23,32 @@
 </script>
 
 <section class="card" aria-labelledby="cat-title">
-	<h2 class="card-title" id="cat-title"><span>Categories</span><span class="sub">vs usual {store.homeMonth.startsWith('FY-') ? 'year' : 'month'}</span></h2>
-	{#if list.length === 0}
+	<h2 class="card-title" id="cat-title">
+		<span class="tabs" role="tablist">
+			<button role="tab" aria-selected={tab === 'share'} class:on={tab === 'share'} use:press onclick={() => (tab = 'share')}>Categories</button>
+			<button role="tab" aria-selected={tab === 'changed'} class:on={tab === 'changed'} use:press onclick={() => (tab = 'changed')}>Changed</button>
+		</span>
+		<span class="sub">vs usual {store.homeMonth.startsWith('FY-') ? 'year' : 'month'}</span>
+	</h2>
+	{#if tab === 'changed'}
+		{#if changes.length === 0}
+			<p class="empty">Nothing moved from the usual month yet.</p>
+		{:else}
+			<table class="tbl">
+				<thead><tr><th>Category</th><th class="r">Now</th><th class="r">Usual</th><th class="r">Change</th></tr></thead>
+				<tbody>
+					{#each changes as c (c.name)}
+						<tr class="click" onclick={() => open(c.name)}>
+							<td class="grow"><span class="cat"><CatAvatar category={c.name === 'Uncategorized' ? '' : c.name} amount={-1} size={20} />{c.name}</span></td>
+							<td class="r num">{r(c.amount)}</td>
+							<td class="r num sub">{r(c.usual)}</td>
+							<td class="r num chg" class:debit={c.change > 0} class:credit={c.change < 0}>{c.change > 0 ? '▲' : '▼'} {r(Math.abs(c.change))}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
+	{:else if list.length === 0}
 		<p class="empty">No spending this month yet.</p>
 	{:else}
 		<div class="stack" aria-hidden="true">
