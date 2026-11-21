@@ -6,6 +6,7 @@ import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
 import { freshness, periodSummary, type Freshness } from '#lib/insights.ts';
 import { csvFileName, download, toCsv } from '#lib/csv.ts';
 import { cacheGet, cacheSet } from '#lib/cache.ts';
+import { filterByCategory } from '#lib/categories.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -171,23 +172,18 @@ class Store {
 		return m;
 	});
 
-	filtered: Any[] = $derived(
-		this.filterCategory(M.filterTransactions(this.transactions, this.filter, {
+	/** The rows after every filter part except the category: what the
+	 *  category counts are taken from. */
+	beforeCategory: Any[] = $derived(
+		M.filterTransactions(this.transactions, this.filter, {
 			nameOverrides: this.merchantNames,
 			linkedIds: this.linkedIds,
 			today: this.today,
 			notes: this.txnNotes,
 			bills: this.billText
-		}))
+		})
 	);
-	private filterCategory(rows: Any[]): Any[] {
-		const c = this.category;
-		const s = this.subcategory;
-		if (!c) return rows;
-		return rows.filter((t: Any) =>
-			c === 'Uncategorized' ? !t.category : t.category === c && (!s || (s === '(none)' ? !t.subcategory : t.subcategory === s))
-		);
-	}
+	filtered: Any[] = $derived(filterByCategory(this.beforeCategory, this.category, this.subcategory));
 	rows: Any[] = $derived(
 		M.flattenGroups(
 			M.groupByDate(M.collapseTransfers(this.filtered, this.snap?.transfers ?? [], this.transactions), this.today)

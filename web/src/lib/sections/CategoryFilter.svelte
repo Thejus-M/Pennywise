@@ -5,26 +5,11 @@
 	// Counts come from every transaction, so empty choices never show.
 	import { store } from '#lib/store.svelte.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
+	import { categoryCounts } from '#lib/categories.ts';
 
 	let { compact = false }: { compact?: boolean } = $props();
 
-	const cats = $derived.by(() => {
-		const by = new Map<string, { n: number; subs: Map<string, number> }>();
-		for (const t of store.transactions) {
-			if (t.transferId || t.transferSelf) continue;
-			const k = t.category || 'Uncategorized';
-			const e = by.get(k) ?? { n: 0, subs: new Map() };
-			e.n++;
-			if (t.category) {
-				const s = t.subcategory || '(none)';
-				e.subs.set(s, (e.subs.get(s) ?? 0) + 1);
-			}
-			by.set(k, e);
-		}
-		return [...by.entries()]
-			.map(([name, e]) => ({ name, n: e.n, subs: [...e.subs.entries()].sort((a, b) => b[1] - a[1]) }))
-			.sort((a, b) => b.n - a.n);
-	});
+	const cats = $derived(categoryCounts(store.transactions, [store.category]));
 	let showAll = $state(false);
 	const shown = $derived(compact && !showAll ? cats.filter((c, i) => i < 6 || c.name === store.category) : cats);
 </script>
