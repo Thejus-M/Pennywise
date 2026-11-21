@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FetchGlyph from '#lib/ui/FetchGlyph.svelte';
 	// Left navigation rail for the app layout (≥ 900px).
 	import { page } from '$app/state';
 	import { store } from '#lib/store.svelte.ts';
@@ -65,13 +66,14 @@
 	<button
 		class="fetch"
 		class:spin={!!store.running}
+			class:ok={store.fetchOutcome?.ok === true}
 		disabled={!!store.running}
 		title={store.running ? 'Fetching…' : 'Fetch all banks'}
 		aria-label="Fetch all banks"
 		use:press
 		onclick={() => store.fetchAll()}
 	>
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg>
+		<FetchGlyph />
 	</button>
 </nav>
 
@@ -181,7 +183,7 @@
 		transform: scale(0.94);
 	}
 	/* Anticipation: a short wind-back before the spin. */
-	.fetch.spin svg {
+	.fetch.spin :global(svg) {
 		animation:
 			windup 160ms var(--ease-in) both,
 			spin 900ms linear 160ms infinite;
@@ -220,5 +222,10 @@
 	}
 	.eye[aria-pressed='true'] {
 		color: var(--accent-text);
+	}
+	.fetch.ok {
+		background: color-mix(in srgb, var(--credit) 22%, var(--surface));
+		color: var(--credit);
+		transition: background-color var(--t-slow) var(--ease-out), color var(--t-slow) var(--ease-out);
 	}
 </style>

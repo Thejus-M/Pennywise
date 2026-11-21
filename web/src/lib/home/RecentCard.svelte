@@ -49,7 +49,7 @@
 			<tbody>
 				{#each rows as t (t.id)}
 					{@const leg = !!(t.transferId || t.transferSelf)}
-					<tr class="click" onclick={() => open(t.id)}>
+					<tr class="click" class:arrive={store.fresh.has(t.id)} onclick={() => open(t.id)}>
 						<td class="sub">{M.formatDate(t.date)}</td>
 						<td class="grow"><span class="nm"><CatAvatar category={leg ? '' : t.category} sub={t.subcategory} amount={t.amount} transfer={leg} size={22} /><span class="text">{M.transactionDisplayName(t, store.merchantNames)}</span></span></td>
 						<td class="sub cat">{leg ? 'Transfer' : t.category || '–'}</td>
