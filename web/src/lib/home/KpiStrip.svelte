@@ -189,7 +189,9 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+	/* Wraps instead of cutting the word (QA R1-14). */
 	.excl {
+		white-space: normal;
 		padding: 0;
 		background: none;
 		border: 0;
