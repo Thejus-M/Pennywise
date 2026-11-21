@@ -12,6 +12,7 @@
 	import Activity from '#lib/shell/Activity.svelte';
 	import LoginDialog from '#lib/shell/LoginDialog.svelte';
 	import CommandPalette from '#lib/shell/CommandPalette.svelte';
+	import TabBar from '#lib/shell/TabBar.svelte';
 
 	let { children } = $props();
 	let state = $state<'checking' | 'in' | 'out'>('checking');
@@ -56,6 +57,7 @@
 			{@render children()}
 		</div>
 	</div>
+	{#if !store.wide}<TabBar />{/if}
 	<LoginDialog />
 	<CommandPalette />
 {:else if state === 'out'}
@@ -81,6 +83,9 @@
 	}
 	.activity:empty {
 		display: none;
+	}
+	.app:not(.wide) .content {
+		padding-bottom: calc(72px + env(safe-area-inset-bottom));
 	}
 	.app.wide .activity {
 		padding: 12px 24px 0;

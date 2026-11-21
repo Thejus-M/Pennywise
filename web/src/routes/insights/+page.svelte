@@ -1,0 +1,43 @@
+<script lang="ts">
+	// Phone dashboards: every Home card from the big-screen layout, in one
+	// column. Big screens already show these on Home, so they go there.
+	import { goto } from '$app/navigation';
+	import { store } from '#lib/store.svelte.ts';
+	import Header from '#lib/sections/Header.svelte';
+	import KpiStrip from '#lib/home/KpiStrip.svelte';
+	import SpendingCard from '#lib/home/SpendingCard.svelte';
+	import AccountsCard from '#lib/home/AccountsCard.svelte';
+	import CategoriesCard from '#lib/home/CategoriesCard.svelte';
+	import TopPayees from '#lib/home/TopPayees.svelte';
+
+	$effect(() => {
+		if (store.wide) goto('/', { replaceState: true });
+	});
+</script>
+
+<svelte:head><title>Insights · penniwise</title></svelte:head>
+
+<main class="feed">
+	<Header />
+	<h1>Insights</h1>
+	<KpiStrip />
+	<SpendingCard />
+	<CategoriesCard limit={12} />
+	<TopPayees limit={10} />
+	<AccountsCard />
+</main>
+
+<style>
+	.feed {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: max(12px, env(safe-area-inset-top)) 12px 24px;
+		display: grid;
+		gap: 12px;
+	}
+	h1 {
+		margin: 4px 4px 0;
+		font-size: 24px;
+		font-weight: 700;
+	}
+</style>

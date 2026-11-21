@@ -75,6 +75,14 @@
 		font-size: 12px;
 		color: var(--dim-2);
 	}
+	@media (max-width: 899px) {
+		.share {
+			grid-template-columns: 32px;
+		}
+		.share .bar-cell {
+			display: none;
+		}
+	}
 	.sub {
 		font-size: 12px;
 		color: var(--dim-3);

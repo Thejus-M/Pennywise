@@ -173,4 +173,21 @@
 			grid-column: span 1;
 		}
 	}
+	/* Phones (Insights page): two figures a row, the month switcher on top. */
+	@media (max-width: 899px) {
+		.strip {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.month {
+			grid-column: span 2;
+			justify-content: space-between;
+		}
+		.nav {
+			width: 44px;
+			height: 44px;
+		}
+		.strip > * {
+			padding: 12px 14px;
+		}
+	}
 </style>

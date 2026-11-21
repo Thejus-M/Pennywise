@@ -37,7 +37,7 @@
 		<p class="empty">No bank set up yet. <a href="/settings">Add one in Settings</a>.</p>
 	{:else}
 		<table class="tbl">
-			<thead><tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th class="r">Fetched</th><th></th></tr></thead>
+			<thead><tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th class="r"><span class="wide-only">Fetched</span></th><th></th></tr></thead>
 			<tbody>
 				{#each shown as b (b.id)}
 					{@const f = freshness(store.lastFetched[b.txdb], store.fetchStatus[b.id]?.stage)}
@@ -49,7 +49,7 @@
 							<td class="r" class:debit={a.tone === 'debit'} class:credit={a.tone === 'credit'}>
 								{#if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
 							</td>
-							<td class="r sub">{#if i === 0}<span class="dot {f}" title={f}></span>{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb])}{/if}</td>
+							<td class="r sub">{#if i === 0}<span class="dot {f}" title={f}></span><span class="wide-only">{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
 							<td class="r">
 								{#if i === 0}
 									<button
@@ -145,6 +145,15 @@
 		}
 		to {
 			transform: rotate(335deg);
+		}
+	}
+	@media (max-width: 899px) {
+		.wide-only {
+			display: none;
+		}
+		.go {
+			width: 40px;
+			height: 40px;
 		}
 	}
 	.empty a {
