@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { slide } from 'svelte/transition';
 	// Every bank account and card in one table, with when it was fetched
 	// and a fetch button per bank.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { ago, freshnessText } from '#lib/insights.ts';
-	import { press } from '#lib/motion.ts';
+	import { press, quintOut } from '#lib/motion.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -85,8 +86,9 @@
 							<tr class="last">
 								<td></td>
 								<td colspan="4">
-									{#each lastRows(a.id) as t (t.id)}
-										<button class="mini" onclick={() => openRow(t.id)}>
+									<div transition:slide={{ duration: 260, easing: quintOut }}>
+									{#each lastRows(a.id) as t, i (t.id)}
+										<button class="mini stagger-in" style="--i: {i + 1}" onclick={() => openRow(t.id)}>
 											<span class="d">{M.formatDate(t.date)}</span>
 											<span class="n">{M.transactionDisplayName(t, store.merchantNames)}</span>
 											<span class="num" class:debit={t.amount < 0} class:credit={t.amount > 0}>{M.formatAmount(t)}</span>
@@ -94,6 +96,7 @@
 									{:else}
 										<span class="sub">No transactions yet.</span>
 									{/each}
+									</div>
 								</td>
 							</tr>
 						{/if}

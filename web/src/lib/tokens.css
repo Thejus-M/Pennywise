@@ -701,6 +701,20 @@ a {
 .glide-host .chip.active:hover {
 	background: transparent !important;
 }
+.chip-wrap {
+	display: inline-flex;
+}
+/* A list whose filter changed settles into its new rows (no per-row
+   motion: rows of a virtual list also mount while scrolling). */
+@keyframes pw-refilter {
+	from {
+		opacity: 0.35;
+		transform: translateY(6px);
+	}
+}
+.refilter {
+	animation: pw-refilter var(--t-slow) var(--ease-out);
+}
 /* Focus rings fade in instead of snapping. */
 :focus-visible {
 	transition: outline-offset var(--t-fast) var(--ease-out);

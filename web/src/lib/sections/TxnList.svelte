@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { replay } from '#lib/motion.ts';
 	// The transaction list as one virtual list: day headers and rows, only
 	// the visible ones in the DOM. With `scroller` it scrolls inside that
 	// element (Transactions page); without it, with the page (phone feed).
@@ -13,6 +14,13 @@
 	let { rows, scroller }: { rows: any[]; scroller?: HTMLElement } = $props();
 
 	let listEl = $state<HTMLDivElement>();
+	// Motion: when the filter changes, the list settles into its new rows.
+	let lastFilterKey = '';
+	$effect(() => {
+		const k = JSON.stringify(store.filter) + '|' + store.category + '|' + store.subcategory;
+		if (lastFilterKey && k !== lastFilterKey) replay(listEl, 'refilter');
+		lastFilterKey = k;
+	});
 	let margin = $state(0);
 
 	const opts = {

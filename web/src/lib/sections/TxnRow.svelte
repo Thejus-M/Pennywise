@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { quintOut } from '#lib/motion.ts';
+	import { slide } from 'svelte/transition';
 	// One transaction: category circle, name, account line, amount and
 	// balance. A dot marks rows not reviewed yet. Click opens it: in place on
 	// the phone, in the side panel on the Transactions page. FEATURES §10.
@@ -112,9 +114,11 @@
 	</div>
 
 	{#if open && !store.wide}
-		{#key t.id + (store.editId ?? '')}
-			<RowPanel {t} />
-		{/key}
+		<div transition:slide={{ duration: 280, easing: quintOut }}>
+			{#key t.id + (store.editId ?? '')}
+				<RowPanel {t} />
+			{/key}
+		</div>
 	{/if}
 </div>
 

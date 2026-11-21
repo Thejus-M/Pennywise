@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { popIn, quintOut } from '#lib/motion.ts';
+	import { flip } from 'svelte/animate';
 	// Transactions: filters | search + list | details. The list scrolls in
 	// its own pane; ↑ ↓ move and open rows, / searches.
 	import { store, M } from '#lib/store.svelte.ts';
@@ -132,7 +134,7 @@
 					Filters{#if store.filterCount > 0}<span class="badge">{store.filterCount}</span>{/if}
 				</button>
 				{#each store.filterChips as c (c.id)}
-					<Chip active onclick={() => store.removeChip(c.id)} title="Remove this filter">{c.label} <Icon name="close" size={12} /></Chip>
+<span class="chip-wrap" animate:flip={{ duration: 240, easing: quintOut }} in:popIn={{ duration: 260 }} out:popIn={{ duration: 140 }}><Chip active onclick={() => store.removeChip(c.id)} title="Remove this filter">{c.label} <Icon name="close" size={12} /></Chip></span>
 				{/each}
 				{#if store.filterChips.length > 0}<button class="link" onclick={() => store.clearFilters()}>Clear all</button>{/if}
 			</div>

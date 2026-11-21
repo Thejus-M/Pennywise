@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { quintOut } from '#lib/motion.ts';
+	import { slide } from 'svelte/transition';
 	// Category and subcategory filter, shared by the wide filters pane and the
 	// phone filter sheet. Tap a category to filter by it (its subcategories
 	// open under it); tap a subcategory to narrow further; tap again to undo.
@@ -28,10 +30,10 @@
 			<span class="n">{c.n}</span>
 		</button>
 		{#if on && c.subs.length > 1 || (on && c.subs.length === 1 && c.subs[0][0] !== '(none)')}
-			<div class="subs" role="group" aria-label="{c.name} subcategories">
+			<div class="subs" transition:slide={{ duration: 260, easing: quintOut }} role="group" aria-label="{c.name} subcategories">
 				{#each c.subs as [s, n] (s)}
 					{@const son = store.subcategory === s}
-					<button class="sub" class:on={son} aria-pressed={son} onclick={() => store.pickCategory(c.name, son ? '' : s)}>
+					<button class="sub stagger-in" style="--i: {Math.min(c.subs.findIndex((x) => x[0] === s), 8)}" class:on={son} aria-pressed={son} onclick={() => store.pickCategory(c.name, son ? '' : s)}>
 						{#if s !== '(none)'}<CatAvatar category={c.name} sub={s} amount={-1} size={22} badge={false} />{/if}
 						<span class="cname">{s === '(none)' ? 'No subcategory' : s}</span>
 						<span class="n">{n}</span>
