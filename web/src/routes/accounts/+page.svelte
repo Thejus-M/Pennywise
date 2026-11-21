@@ -6,6 +6,7 @@
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import Header from '#lib/sections/Header.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import AccountLock from '#lib/ui/AccountLock.svelte';
 	import { press } from '#lib/motion.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(n);
@@ -49,16 +50,16 @@
 						{@const st = store.fetchStatus[b.id]}
 						{@const f = store.freshOf(b)}
 						{@const lines = [
-							...accountsOf(b.txdb).map((a: any) => ({ id: a.accountId, label: 'Savings ••' + a.last4, amount: rupees(a.balance), word: '', tone: '' })),
+							...accountsOf(b.txdb).map((a: any) => ({ id: a.accountId, label: 'Savings ••' + a.last4, amount: rupees(a.balance), word: '', tone: '', lockable: true })),
 							...cardsOf(b.txdb).map((c: any) => {
 								const p = M.billParts(c);
-								return { id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? rupees(Math.abs(p.payNow)) : p.payNow > 0 ? rupees(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
+								return { lockable: false, id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? rupees(Math.abs(p.payNow)) : p.payNow > 0 ? rupees(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
 							})
 						]}
-						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '' }] as l, i (l.id)}
+						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '', lockable: false }] as l, i (l.id)}
 							<tr class:first={i === 0}>
 								<td>{#if i === 0}<span class="bk"><BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
-								<td class="sub">{l.label}</td>
+								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
 								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
 								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
 								<td class="grow sub">{#if i === 0 && st?.message}{summary(st.message)}{/if}</td>
@@ -111,7 +112,7 @@
 					{/if}
 					<ul>
 						{#each accountsOf(b.txdb) as a (a.accountId)}
-							<li><span>Savings ••{a.last4}</span><span class="num">{rupees(a.balance)}</span></li>
+							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} /></span><span class="num">{rupees(a.balance)}</span></li>
 						{/each}
 						{#each cardsOf(b.txdb) as c (c.last4)}
 							{@const p = M.billParts(c)}
