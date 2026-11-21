@@ -2,14 +2,16 @@
 	// Category and subcategory filter, shared by the wide filters pane and the
 	// phone filter sheet. Tap a category to filter by it (its subcategories
 	// open under it); tap a subcategory to narrow further; tap again to undo.
-	// Counts come from every transaction, so empty choices never show.
+	// Counts follow the other filter parts (month, direction, search…), so a
+	// count is the number of rows the pick will show. The current pick stays
+	// listed (with 0) when nothing matches it.
 	import { store } from '#lib/store.svelte.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 	import { categoryCounts } from '#lib/categories.ts';
 
 	let { compact = false }: { compact?: boolean } = $props();
 
-	const cats = $derived(categoryCounts(store.transactions, [store.category]));
+	const cats = $derived(categoryCounts(store.beforeCategory, store.category, store.subcategory));
 	let showAll = $state(false);
 	const shown = $derived(compact && !showAll ? cats.filter((c, i) => i < 6 || c.name === store.category) : cats);
 </script>

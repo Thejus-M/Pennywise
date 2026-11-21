@@ -27,11 +27,11 @@ export function filterByCategory<T extends Row>(rows: T[], c: string, s = ''): T
 
 export type CatCount = { name: string; n: number; subs: [string, number][] };
 
-/** Row counts per category and subcategory, largest first. Categories in
- *  `keep` are listed with 0 when no row has them (the current pick). */
-export function categoryCounts(rows: Row[], keep: string[] = []): CatCount[] {
+/** Row counts per category and subcategory, largest first. The current pick
+ *  (`keep`, and its subcategory `keepSub`) is listed with 0 when no row has it. */
+export function categoryCounts(rows: Row[], keep = '', keepSub = ''): CatCount[] {
 	const by = new Map<string, { n: number; subs: Map<string, number> }>();
-	for (const k of keep) if (k) by.set(k, { n: 0, subs: new Map() });
+	if (keep) by.set(keep, { n: 0, subs: new Map(keepSub ? [[keepSub, 0]] : []) });
 	for (const t of rows) {
 		if (isTransferRow(t)) continue;
 		const k = catOf(t);
