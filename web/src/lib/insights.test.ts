@@ -157,3 +157,12 @@ describe('left out of spending', () => {
 		expect(transfersOut(rows, '2026-11')).toBe(7300);
 	});
 });
+
+describe('bank charge on a transfer', () => {
+	const rows = [{ date: '2026-11-03', amount: -2010, transferId: 'b', transferFee: 10 }, { date: '2026-11-03', amount: 2000, transferId: 'b' }];
+	it('counts only the fee as spending, under bank fees', () => {
+		expect(dailySpend(rows, '2026-11')[2]).toBe(10);
+		expect(categorySpend(rows, '2026-11')).toEqual([{ name: 'Bank & Card Fees', amount: 10, count: 1, share: 1 }]);
+		expect(periodSummary(rows, '2026-11', M.monthSummary).spent).toBe(10);
+	});
+});

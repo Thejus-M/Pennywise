@@ -8,6 +8,7 @@
 	const meta = $derived(M.transferMeta(M.transferKind(x)) ?? { tag: '', pips: 0, tone: 'accent', certainty: '' });
 	const open = $derived(store.openId === x.id);
 	const amount = $derived(Math.abs(x.out?.amount ?? x.in?.amount ?? 0));
+	const fee = $derived(x.out?.transferFee ?? 0);
 	const pill = (t: any) => (t.ghost ? t.bank || 'other bank' : M.accountChipText(t, store.cardOverviews, store.accountNames));
 	const legs = $derived([x.out, x.in].filter((l: any) => l && !l.ghost));
 	const tagText = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
@@ -49,6 +50,7 @@
 					<span class="arrow">→</span>
 					<span class="leg" class:ghost={x.in?.ghost}><BankMark bank={x.in?.bank} size={10} />{pill(x.in)}</span>
 				</span>
+				{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
 				{#if meta.tag}<span class="tag" class:amber={meta.tone === 'amber'} title={meta.certainty}>{tagText(meta.tag)}</span>{/if}
 			</span>
 		</span>
@@ -64,6 +66,7 @@
 				<p class="raw">{l.merchant}</p>
 			{/each}
 			<p class="dim">Not counted as spending or income{meta.certainty ? ` · match: ${meta.certainty}` : ''}.</p>
+			{#if fee > 0}<p class="dim">The bank charged <span class="num">₹{M.formatGrouped(fee)}</span> on this transfer. That part counts as spending, under Bank &amp; Card Fees.</p>{/if}
 			{#if !x.oneSided}
 				<button class="link" onclick={() => store.splitTransfer(legs.map((l: any) => l.id))}>Not a transfer</button>
 			{/if}
