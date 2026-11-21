@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as M from './model/widget.js';
-import { filterToQuery, queryToFilter } from './urlFilter';
+import { filterToQuery, queryToFilter, sameQuery } from './urlFilter';
 
 describe('filters in the URL', () => {
 	it('round-trips every part', () => {
@@ -18,5 +18,17 @@ describe('filters in the URL', () => {
 	it('drops unknown values and accounts', () => {
 		const back = queryToFilter(new URLSearchParams('dir=sideways&acct=zzz&month=2026-13&min=-5'), M.defaultFilter(), ['a'])!;
 		expect(back.filter).toEqual(M.defaultFilter());
+	});
+	it('compares queries without caring for order or the "?"', () => {
+		expect(sameQuery('dir=out&q=a', '?q=a&dir=out')).toBe(true);
+		expect(sameQuery('', '')).toBe(true);
+		expect(sameQuery('', '?')).toBe(true);
+		expect(sameQuery('q=a+b', '?q=a%20b')).toBe(true);
+		expect(sameQuery('dir=out', '?dir=in')).toBe(false);
+		expect(sameQuery('dir=out', '')).toBe(false);
+	});
+	it('a query read back writes the same query (no rewrite loop)', () => {
+		const back = queryToFilter(new URLSearchParams('dir=out&q=a&tracked=untracked'), M.defaultFilter(), [])!;
+		expect(sameQuery(filterToQuery(back.filter, back.category), '?dir=out&q=a&tracked=untracked')).toBe(true);
 	});
 });

@@ -59,3 +59,14 @@ export function queryToFilter(params: URLSearchParams, base: any, accountKeys: s
 	}
 	return { filter: f, category: (params.get('cat') ?? '').slice(0, 80) };
 }
+
+/** Two query strings ask for the same thing: same parameters, any order,
+ *  with or without the leading "?". */
+export function sameQuery(a: string, b: string): boolean {
+	const norm = (s: string) => {
+		const p = new URLSearchParams(s.replace(/^\?/, ''));
+		p.sort();
+		return p.toString();
+	};
+	return norm(a) === norm(b);
+}
