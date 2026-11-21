@@ -40,7 +40,7 @@
 <section class="card" aria-labelledby="acc-title">
 	<h2 class="card-title" id="acc-title">
 		<span>Accounts <span class="sub">· <span class="num">{r(total)}</span> cash</span></span>
-		<a href="/accounts">Manage</a>
+		<a class="hit" href="/accounts">Manage</a>
 	</h2>
 	{#if shown.length === 0}
 		<p class="empty">No bank set up yet. <a href="/settings">Add one in Settings</a>.</p>

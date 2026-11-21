@@ -19,7 +19,7 @@
 	} = $props();
 </script>
 
-<button class="chip" class:active class:dim {title} aria-pressed={active} {onclick} {oncontextmenu} use:press>
+<button class="chip hit" class:active class:dim {title} aria-pressed={active} {onclick} {oncontextmenu} use:press>
 	{@render children()}
 </button>
 

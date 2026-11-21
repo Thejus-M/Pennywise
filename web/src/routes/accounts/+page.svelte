@@ -121,8 +121,8 @@
 					{#if f === 'mismatch'}<p class="msg">{store.bankProblems(b.txdb)} running-balance mismatch{store.bankProblems(b.txdb) > 1 ? 'es' : ''}. A row may be missing or changed.</p>{/if}
 					{#if st?.message}
 						<p class="msg">{summary(st.message)}</p>
-						{#if /mismatch/i.test(st.message)}<a class="mm" href="/transactions" onclick={() => store.clearFilters()}>Check the rows in Transactions</a>{/if}
-						<details class="log"><summary>Fetch log <Icon name="down" size={14} /></summary><pre>{st.message}</pre></details>
+						{#if /mismatch/i.test(st.message)}<a class="mm hit" href="/transactions" onclick={() => store.clearFilters()}>Check the rows in Transactions</a>{/if}
+						<details class="log"><summary class="hit">Fetch log <Icon name="down" size={14} /></summary><pre>{st.message}</pre></details>
 					{/if}
 					<ul>
 						{#each accountsOf(b.txdb) as a (a.accountId)}
