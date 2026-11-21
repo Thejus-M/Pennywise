@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FetchGlyph from '#lib/ui/FetchGlyph.svelte';
 	// Phone: the month in one glance, then one chip per bank (the logo
 	// fetches that bank). The fetch progress, QR and OTP live in the shell.
 	import { store, M } from '#lib/store.svelte.ts';
@@ -37,12 +38,13 @@
 		<button
 			class="fetch-all"
 			class:spin={!!store.running}
+			class:ok={store.fetchOutcome?.ok === true}
 			title={store.running ? 'Fetching…' : 'Fetch all banks'}
 			aria-label="Fetch all banks"
 			disabled={!!store.running}
 			onclick={() => store.fetchAll()}
 		>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg>
+			<FetchGlyph />
 		</button>
 	</div>
 
@@ -109,7 +111,7 @@
 		display: grid;
 		place-items: center;
 	}
-	.fetch-all svg {
+	.fetch-all :global(svg) {
 		width: 22px;
 		height: 22px;
 		fill: none;
@@ -118,7 +120,7 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	.spin svg {
+	.spin :global(svg) {
 		animation: spin 900ms linear infinite;
 	}
 	@keyframes spin {
@@ -158,5 +160,10 @@
 	}
 	.none a {
 		color: var(--accent-text);
+	}
+	.fetch-all.ok {
+		background: color-mix(in srgb, var(--credit) 22%, var(--surface));
+		color: var(--credit);
+		transition: background-color var(--t-slow) var(--ease-out), color var(--t-slow) var(--ease-out);
 	}
 </style>

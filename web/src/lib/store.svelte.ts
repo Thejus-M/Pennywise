@@ -257,8 +257,10 @@ class Store {
 			this.offline = false;
 			this.refreshError = '';
 			if (res) {
+				const before = this.snap && !this.partial ? new Set<string>(this.transactions.map((t: Any) => t.id)) : null;
 				this.snap = JSON.parse(res.text);
 				this.partial = false;
+				if (before) this.markFresh(before);
 				this.etag = res.etag;
 				this.cachedAt = new Date().toISOString();
 				cacheSet(SNAP_KEY, res.text);
@@ -276,6 +278,19 @@ class Store {
 			this.loading = false;
 			this.refreshing = false;
 		}
+	}
+
+	/** Rows that arrived with the last refresh (a fetch): they slide in and
+	 *  glow for a moment (.arrive). Only a handful: a first sync of hundreds
+	 *  of rows is not "new rows arriving". */
+	fresh = $state.raw<Set<string>>(new Set());
+	private freshTimer: ReturnType<typeof setTimeout> | undefined;
+	private markFresh(before: Set<string>) {
+		const added = this.transactions.filter((t: Any) => !before.has(t.id)).map((t: Any) => t.id);
+		if (added.length === 0 || added.length > 40) return;
+		this.fresh = new Set(added);
+		clearTimeout(this.freshTimer);
+		this.freshTimer = setTimeout(() => (this.fresh = new Set()), 2600);
 	}
 
 	/** The last banks and about answers, so Accounts and Settings draw at once. */
@@ -401,6 +416,15 @@ class Store {
 		return this.fetchQueue.length > 0;
 	}
 
+	/** How the last fetch ended, for a moment (the fetch button's tick or cross). */
+	fetchOutcome = $state<{ ok: boolean } | null>(null);
+	private outcomeTimer: ReturnType<typeof setTimeout> | undefined;
+	private showOutcome(ok: boolean) {
+		this.fetchOutcome = { ok };
+		clearTimeout(this.outcomeTimer);
+		this.outcomeTimer = setTimeout(() => (this.fetchOutcome = null), 1600);
+	}
+
 	private fetchDone(d: Any) {
 		this.running = null;
 		this.fetchStatus = { ...this.fetchStatus, [d.bank]: d.status };
@@ -410,6 +434,7 @@ class Store {
 		if (stage === 'cancelled') {
 			this.fetchQueue = [];
 		} else if (run?.outcome === 'done' || stage === 'done') {
+			if (this.fetchQueue.length === 0) this.showOutcome(true);
 			const n = typeof run?.added === 'number' ? run.added : null;
 			const total = typeof run?.total === 'number' ? ` · ${run.total} saved in total` : '';
 			this.toast(
@@ -417,6 +442,7 @@ class Store {
 				'credit'
 			);
 		} else {
+			this.showOutcome(false);
 			this.toast(`${label} fetch failed${d.status?.message ? ': ' + d.status.message : ''}`, 'debit');
 		}
 		this.loadBanks();

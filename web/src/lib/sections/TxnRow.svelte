@@ -59,6 +59,7 @@
 <div class="wrap">
 	<div
 		class="row"
+		class:arrive={store.fresh.has(t.id)}
 		class:selected
 		class:current={open && store.wide}
 		class:closed={t.accountClosed}
