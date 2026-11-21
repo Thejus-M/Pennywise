@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { billView, fmtDate, fmtMoney, tidy } from './bills';
+import { billDetails, billView, canMarkPaid, fmtDate, fmtMoney, tidy } from './bills';
 
 describe('bank text formatting', () => {
 	it('money', () => {
@@ -34,5 +34,19 @@ describe('part-paid and overdue bills', () => {
 	it('leaves a bill with nothing paid, or marked paid, as the widget shows it', () => {
 		expect(billView(card({ paidSinceBill: 0 }), false, '2026-11-21').partPaid).toBeNull();
 		expect(billView(card(), true, '2026-11-21').partPaid).toBeNull();
+	});
+});
+
+describe('a paid bill (R1-6)', () => {
+	const paid = { last4: '1111', bank: 'HDFC', total_outstanding: '₹ 0.00', last_statement_amount: '₹ 5000.00', unbilled_purchases: '₹ 0.00', dueDate: '2026-11-21', payment_status: 'PAID' };
+	const owing = { ...paid, total_outstanding: '₹ 5000.00', payment_status: '' };
+	it('has no pay-by countdown and no Mark as paid', () => {
+		expect(billDetails(paid, []).some((r) => r.k === 'Pay by')).toBe(false);
+		expect(canMarkPaid(paid, undefined)).toBe(false);
+	});
+	it('a bill still owed keeps both, and a hand mark can be undone', () => {
+		expect(billDetails(owing, []).some((r) => r.k === 'Pay by')).toBe(true);
+		expect(canMarkPaid(owing, undefined)).toBe(true);
+		expect(canMarkPaid(paid, { markedPaid: true })).toBe(true);
 	});
 });

@@ -4,7 +4,7 @@
 	// Bills: one card per credit card with every detail, and the credit
 	// limit pools. FEATURES §5.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { billDetails, tidy, billView } from '#lib/bills.ts';
+	import { billDetails, tidy, billView, canMarkPaid } from '#lib/bills.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import NetworkMark from '#lib/ui/NetworkMark.svelte';
 	import Header from '#lib/sections/Header.svelte';
@@ -100,9 +100,11 @@
 							<td></td>
 							{#each cols as col (col.c.last4)}
 								<td class="r">
-									<button class="btn small" use:press onclick={() => store.setBillPaid(col.c.last4, !store.bills[col.c.last4]?.markedPaid)}>
-										{store.bills[col.c.last4]?.markedPaid ? 'Mark unpaid' : 'Mark paid'}
-									</button>
+									{#if canMarkPaid(col.c, store.bills[col.c.last4])}
+										<button class="btn small" use:press onclick={() => store.setBillPaid(col.c.last4, !store.bills[col.c.last4]?.markedPaid)}>
+											{store.bills[col.c.last4]?.markedPaid ? 'Mark unpaid' : 'Mark paid'}
+										</button>
+									{/if}
 								</td>
 							{/each}
 						</tr>
@@ -156,9 +158,11 @@
 						<dd><Money text={r.v} /></dd>
 					{/each}
 				</dl>
-				<button class="btn" onclick={() => store.setBillPaid(c.last4, !store.bills[c.last4]?.markedPaid)}>
-					{store.bills[c.last4]?.markedPaid ? 'Mark as unpaid' : 'Mark as paid'}
-				</button>
+				{#if canMarkPaid(c, store.bills[c.last4])}
+					<button class="btn" onclick={() => store.setBillPaid(c.last4, !store.bills[c.last4]?.markedPaid)}>
+						{store.bills[c.last4]?.markedPaid ? 'Mark as unpaid' : 'Mark as paid'}
+					</button>
+				{/if}
 			</article>
 		{/each}
 
