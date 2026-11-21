@@ -34,6 +34,8 @@
 	});
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) open = false; }} />
+
 {#if open}
 	<button class="scrim" aria-label="Close menu" onclick={() => (open = false)}></button>
 	<div class="sheet" role="dialog" aria-label="More">
