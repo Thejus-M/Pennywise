@@ -37,6 +37,7 @@ describe('category filter', () => {
 		expect(counts.reduce((s, c) => s + c.n, 0)).toBe(5); // 3 transfer rows left out
 	});
 	it('the current pick stays in the list with 0', () => {
-		expect(categoryCounts([], ['Food'])).toEqual([{ name: 'Food', n: 0, subs: [] }]);
+		expect(categoryCounts([], 'Food')).toEqual([{ name: 'Food', n: 0, subs: [] }]);
+		expect(categoryCounts([rows[1]], 'Food', 'Lunch')).toEqual([{ name: 'Food', n: 1, subs: [['(none)', 1], ['Lunch', 0]] }]);
 	});
 });
