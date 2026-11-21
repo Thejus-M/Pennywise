@@ -13,6 +13,7 @@
 	import LoginDialog from '#lib/shell/LoginDialog.svelte';
 	import CommandPalette from '#lib/shell/CommandPalette.svelte';
 	import TabBar from '#lib/shell/TabBar.svelte';
+	import KeyHelp from '#lib/shell/KeyHelp.svelte';
 
 	let { children } = $props();
 	let state = $state<'checking' | 'in' | 'out'>('checking');
@@ -73,6 +74,7 @@
 	{#if !store.wide}<TabBar />{/if}
 	<LoginDialog />
 	<CommandPalette />
+	{#if store.wide}<KeyHelp />{/if}
 {:else if state === 'out'}
 	<Login onlogin={start} />
 {/if}
