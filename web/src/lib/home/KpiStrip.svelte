@@ -2,7 +2,8 @@
 	// The month in eight figures (Miller: one glance, no more than 7 ± 2),
 	// with the month switcher at the left. Numbers count to new values.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay } from '#lib/insights.ts';
+	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
+	import { goto } from '$app/navigation';
 	import { countUp, press } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
@@ -13,6 +14,13 @@
 	const day = $derived(isNow ? Number(store.today.slice(8, 10)) : 31);
 	const prev = $derived(fy ? 0 : spentToDay(store.transactions, shiftYm(ym, -1), day));
 	const pace = $derived(prev > 0 ? (ms.spent - prev) / prev : null);
+	const moved = $derived(transfersOut(store.transactions, ym));
+	function showTransfers() {
+		const [from, to] = periodRange(ym);
+		store.clearFilters();
+		store.filter = M.filterWithPart(M.filterWithPeriod(store.filter, from, to), 'transfers', 'only');
+		goto('/transactions');
+	}
 	// Month ⇄ FY: the FY that holds the month; back to this month, or the
 	// FY's last month when it is a past year.
 	function toFy() {
@@ -45,6 +53,7 @@
 		<span class="label">Spent</span>
 		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
 		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
+		{#if moved > 0}<button class="sub excl" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
 	</div>
 	<div class="kpi">
 		<span class="label">Money in</span>
@@ -179,6 +188,17 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.excl {
+		padding: 0;
+		background: none;
+		border: 0;
+		text-align: left;
+		cursor: pointer;
+	}
+	.excl:hover {
+		color: var(--fg);
+		text-decoration: underline;
 	}
 	.sub.up {
 		color: var(--debit);
