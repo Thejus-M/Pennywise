@@ -138,6 +138,25 @@ fn schema_version(path: &Path) -> Option<i64> {
     conn.query_row("PRAGMA user_version", [], |r| r.get(0)).ok()
 }
 
+/// The quick first read for a page with nothing saved yet: the snapshot with
+/// only the transactions since `since` (an ISO date) and without each
+/// receipt's raw text. Every account, card, bill and balance field stays.
+pub fn summary(body: &[u8], since: &str) -> Result<Vec<u8>, String> {
+    let mut v: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
+    if let Some(obj) = v.as_object_mut() {
+        if let Some(rows) = obj.get_mut("transactions").and_then(Value::as_array_mut) {
+            rows.retain(|t| t["date"].as_str().is_some_and(|d| d >= since));
+        }
+        if let Some(rows) = obj.get_mut("receipts").and_then(Value::as_array_mut) {
+            for r in rows.iter_mut().filter_map(Value::as_object_mut) {
+                r.remove("rawText");
+            }
+        }
+        obj.insert("partial".into(), Value::Bool(true));
+    }
+    serde_json::to_vec(&v).map_err(|e| e.to_string())
+}
+
 fn strip_dev_fields(v: &mut Value, module_on: &impl Fn(&str) -> bool) {
     let Some(obj) = v.as_object_mut() else { return };
     for (module, keys) in DEV_TOP_FIELDS {
@@ -168,6 +187,22 @@ fn strip_dev_fields(v: &mut Value, module_on: &impl Fn(&str) -> bool) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn summary_keeps_recent_rows_and_every_other_field() {
+        let body = serde_json::to_vec(&json!({
+            "transactions": [{"id": "new", "date": "2026-11-20"}, {"id": "old", "date": "2026-01-02"}],
+            "cardOverviews": [{"last4": "0220"}], "balances": [{"accountId": "A"}], "bills": {"0220": {}},
+            "receipts": [{"id": "r", "rawText": "long", "items": [1]}]
+        }))
+        .unwrap();
+        let v: Value = serde_json::from_slice(&summary(&body, "2026-09-21").unwrap()).unwrap();
+        assert_eq!(v["transactions"], json!([{"id": "new", "date": "2026-11-20"}]));
+        assert_eq!(v["cardOverviews"], json!([{"last4": "0220"}]));
+        assert_eq!(v["balances"], json!([{"accountId": "A"}]));
+        assert_eq!(v["receipts"], json!([{"id": "r", "items": [1]}]));
+        assert_eq!(v["partial"], json!(true));
+    }
 
     #[test]
     fn dev_fields_go_when_module_off() {

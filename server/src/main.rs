@@ -275,9 +275,19 @@ async fn calendar_feed(State(app): State<Shared>, axum::extract::Query(q): axum:
         .into_response()
 }
 
+/// The ISO date `n` days ago (UTC is close enough for a 60-day window).
+fn days_ago(n: i64) -> String {
+    let s = chrono_stamp_at(-n * 86_400);
+    format!("{}-{}-{}", &s[0..4], &s[4..6], &s[6..8])
+}
+
 /// Now as an iCalendar UTC stamp, `YYYYMMDDTHHMMSSZ`, without a date crate.
 fn chrono_stamp() -> String {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    chrono_stamp_at(0)
+}
+
+fn chrono_stamp_at(offset_secs: i64) -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64 + offset_secs;
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // civil-from-days (Howard Hinnant)
     let z = days + 719_468;
@@ -373,12 +383,30 @@ async fn snapshot_loop(app: Shared) {
     }
 }
 
-async fn snapshot(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Response> {
+#[derive(Deserialize)]
+struct SnapQuery {
+    part: Option<String>,
+}
+
+async fn snapshot(
+    State(app): State<Shared>,
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<SnapQuery>,
+) -> ApiResult<Response> {
     let snap = app.snap.read().await.clone();
     let Some(snap) = snap else {
         let err = app.snap_error.read().await.clone().unwrap_or_else(|| "loading".into());
         return Err(ApiError(StatusCode::SERVICE_UNAVAILABLE, err));
     };
+    if q.part.as_deref() == Some("summary") {
+        let since = days_ago(60);
+        let body = txdb::summary(&snap.body, &since).map_err(bad)?;
+        return Ok((
+            [(header::CONTENT_TYPE, HeaderValue::from_static("application/json")), (header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+            body,
+        )
+            .into_response());
+    }
     let etag = HeaderValue::from_str(&snap.etag).unwrap();
     if headers.get(header::IF_NONE_MATCH) == Some(&etag) {
         return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response());

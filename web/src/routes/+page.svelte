@@ -13,6 +13,7 @@
 	import CategoriesCard from '#lib/home/CategoriesCard.svelte';
 	import TopPayees from '#lib/home/TopPayees.svelte';
 	import RecentCard from '#lib/home/RecentCard.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
 
 	import { goto } from '$app/navigation';
 
@@ -37,7 +38,18 @@
 <svelte:window onkeydown={keys} />
 <svelte:head><title>penniwise</title></svelte:head>
 
-{#if store.wide}
+{#if !store.snap}
+	<main class={store.wide ? 'home' : 'feed'}>
+		{#if !store.wide}<Header />{/if}
+		<Skeleton kind="kpi" rows={store.wide ? 8 : 2} />
+		<div class={store.wide ? 'sk-grid' : 'sk-col'}>
+			<Skeleton height={store.wide ? 260 : 180} />
+			<Skeleton rows={4} />
+			<Skeleton kind="rows" rows={8} />
+			<Skeleton rows={6} />
+		</div>
+	</main>
+{:else if store.wide}
 	<main class="home">
 		<KpiStrip />
 		<div class="grid">
@@ -111,6 +123,15 @@
 				'recent recent recent recent recent recent recent recent recent recent recent recent'
 				'payees payees payees payees payees payees payees payees payees payees payees payees';
 		}
+	}
+	.sk-grid {
+		display: grid;
+		grid-template-columns: 7fr 5fr;
+		gap: var(--s-3);
+	}
+	.sk-col {
+		display: grid;
+		gap: 14px;
 	}
 	.feed {
 		width: min(100%, 560px);

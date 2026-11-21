@@ -2,13 +2,30 @@
 // as they are first fetched; the shell is refreshed from the network on each
 // load. /api is never cached here (the page keeps the last snapshot itself).
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = 'pw-shell-v1';
+// The app shell and the files the page loads first are stored at install,
+// so a cold start on the phone opens from the cache. Hashed build files
+// change names on each build, so old ones are simply never asked for.
+const CACHE = 'pw-shell-v2';
+
+/** The page and every /_app/ file it names (scripts, styles, preloads). */
+async function shellFiles(): Promise<string[]> {
+	const out = ['/', '/icon.svg', '/manifest.webmanifest', '/fonts/jbm-nf-Regular.woff2', '/fonts/jbm-nf-Bold.woff2', '/fonts/figtree.woff2'];
+	try {
+		const html = await (await fetch('/', { cache: 'no-store' })).text();
+		for (const m of html.matchAll(/["'](\/_app\/[^"']+)["']/g)) out.push(m[1]);
+	} catch {
+		/* offline at install: cache as files are fetched */
+	}
+	return [...new Set(out)];
+}
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(
 		caches
 			.open(CACHE)
-			.then((c) => c.addAll(['/', '/icon.svg', '/fonts/jbm-nf-Regular.woff2', '/fonts/jbm-nf-Bold.woff2']))
+			.then(async (c) => {
+				for (const f of await shellFiles()) await c.add(f).catch(() => undefined);
+			})
 			.then(() => sw.skipWaiting())
 	);
 });

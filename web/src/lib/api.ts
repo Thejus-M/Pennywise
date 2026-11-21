@@ -41,8 +41,8 @@ export const api = {
 };
 
 /** GET /api/snapshot with an ETag. Returns null when unchanged (304). */
-export async function getSnapshot(etag: string | null): Promise<{ text: string; etag: string } | null> {
-	const res = await fetch('/api/snapshot', {
+export async function getSnapshot(etag: string | null, part?: 'summary'): Promise<{ text: string; etag: string } | null> {
+	const res = await fetch(part ? `/api/snapshot?part=${part}` : '/api/snapshot', {
 		headers: etag ? { 'if-none-match': etag } : {},
 		credentials: 'same-origin'
 	});
