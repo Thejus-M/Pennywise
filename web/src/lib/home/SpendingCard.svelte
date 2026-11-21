@@ -4,11 +4,17 @@
 	// its figures; click to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, isFy, monthName, periodMonths, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
 
 	const W = 600;
 	const H = 120;
-	const ym = $derived(store.homeMonth);
+	// FY mode: one bar per month of the financial year; a click opens that month.
+	const fy = $derived(isFy(store.homeMonth));
+	const fyMonths = $derived(
+		fy ? periodMonths(store.homeMonth).map((m) => ({ m, v: M.monthSummary(store.transactions, m + '-01').spent, future: m > store.today.slice(0, 7) })) : []
+	);
+	const fyMax = $derived(Math.max(1, ...fyMonths.map((x) => x.v)));
+	const ym = $derived(fy ? store.today.slice(0, 7) : store.homeMonth);
 	const isNow = $derived(ym === store.today.slice(0, 7));
 	const lastDay = $derived(isNow ? Number(store.today.slice(8, 10)) : daysInMonth(ym));
 	const days = $derived(dailySpend(store.transactions, ym));
@@ -45,11 +51,22 @@
 <section class="card" aria-labelledby="sp-title">
 	<h2 class="card-title" id="sp-title">
 		<span>Spending</span>
-		<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
+		{#if fy}<span class="legend">spend per month · click a month to open it</span>{:else}<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
 			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
 			<i class="inc"></i>money in <i class="now"></i>this month <i class="last"></i>last month{#if ideal.length}<i class="ideal"></i>usual pace{/if}
-		</span>
+		</span>{/if}
 	</h2>
+	{#if fy}
+		<div class="months" role="group" aria-label="Spend per month">
+			{#each fyMonths as x (x.m)}
+				<button class="mbar" class:future={x.future} disabled={x.future} title="{monthName(x.m)}: {rupees(x.v)}" onclick={() => (store.homeMonth = x.m)}>
+					<span class="amt num">{x.v > 0 ? '₹' + M.formatGrouped(Math.round(x.v / 1000)) + 'k' : ''}</span>
+					<span class="col"><span style="height: {(x.v / fyMax) * 100}%"></span></span>
+					<span class="mn">{monthName(x.m, false).slice(0, 3)}</span>
+				</button>
+			{/each}
+		</div>
+	{:else}
 	<div class="chart">
 		<!-- Mouse extra: every day is also reachable through the heat strip buttons below. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -109,6 +126,7 @@
 			></button>
 		{/each}
 	</div>
+	{/if}
 </section>
 
 <style>
@@ -151,6 +169,47 @@
 	}
 	.chart {
 		position: relative;
+	}
+	.months {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		gap: 4px;
+		height: 170px;
+	}
+	.mbar {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+		gap: 4px;
+		min-width: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		color: var(--dim-2);
+		font-size: 11px;
+	}
+	.mbar .amt {
+		font-size: 10px;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.mbar .col {
+		display: flex;
+		align-items: flex-end;
+		border-radius: 4px;
+		background: var(--track);
+		overflow: hidden;
+	}
+	.mbar .col span {
+		display: block;
+		width: 100%;
+		background: var(--accent);
+		border-radius: 4px 4px 0 0;
+	}
+	.mbar:hover:not(:disabled) .col span {
+		background: var(--accent-text);
+	}
+	.mbar.future {
+		opacity: 0.35;
 	}
 	.ideal {
 		fill: none;

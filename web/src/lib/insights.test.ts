@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -113,5 +113,33 @@ describe('heat strip', () => {
 		expect(weekSpend(days, '2026-11', 0)).toBe(10); // Sun 1st: its week starts in October
 		expect(weekSpend(days, '2026-11', 1)).toBe(70); // Mon 2nd to Sun 8th
 		expect(weekSpend(days, '2026-11', 29)).toBe(10); // Mon 30th, alone in November
+	});
+});
+
+describe('financial year', () => {
+	it('splits on 1 April', () => {
+		expect(fyOf('2026-03-31')).toBe('FY-2025');
+		expect(fyOf('2026-04-01')).toBe('FY-2026');
+		expect(fyLabel('FY-2026')).toBe('FY 26-27');
+		expect(fyLabel('FY-1999')).toBe('FY 99-00');
+	});
+	it('holds April to March', () => {
+		expect(inPeriod('2026-04-01', 'FY-2026')).toBe(true);
+		expect(inPeriod('2027-03-31', 'FY-2026')).toBe(true);
+		expect(inPeriod('2026-03-31', 'FY-2026')).toBe(false);
+		expect(periodMonths('FY-2026')[0]).toBe('2026-04');
+		expect(periodMonths('FY-2026')[11]).toBe('2027-03');
+	});
+	it('sums the months and counts category spend over the year', () => {
+		const rows = [
+			{ date: '2026-04-02', amount: -100, category: 'Food' },
+			{ date: '2027-01-02', amount: -50, category: 'Food' },
+			{ date: '2026-03-30', amount: -999, category: 'Food' },
+			{ date: '2026-06-01', amount: 1000 }
+		];
+		const s = periodSummary(rows, 'FY-2026', M.monthSummary);
+		expect(s.spent).toBe(150);
+		expect(s.income).toBe(1000);
+		expect(categorySpend(rows, 'FY-2026')[0].amount).toBe(150);
 	});
 });

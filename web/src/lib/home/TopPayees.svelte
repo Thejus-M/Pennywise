@@ -17,7 +17,7 @@
 </script>
 
 <section class="card" aria-labelledby="pay-title">
-	<h2 class="card-title" id="pay-title"><span>Top payees</span><span class="sub">this month</span></h2>
+	<h2 class="card-title" id="pay-title"><span>Top payees</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : 'this month'}</span></h2>
 	{#if list.length === 0}
 		<p class="empty">No payments this month yet.</p>
 	{:else}

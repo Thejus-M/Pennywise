@@ -549,8 +549,17 @@ class Store {
 		this.filter = M.filterWithPeriod(M.defaultFilter(), date, date);
 	}
 	showCategory(name: string, ym: string) {
-		this.filter = M.filterWithPart(M.defaultFilter(), 'month', ym);
+		if (ym.startsWith('FY-')) {
+			const y = Number(ym.slice(3));
+			this.filter = M.filterWithPeriod(M.defaultFilter(), `${y}-04-01`, `${y + 1}-03-31`);
+		} else this.filter = M.filterWithPart(M.defaultFilter(), 'month', ym);
 		this.category = name;
+	}
+	/** Transactions of one financial year (April to March). */
+	showFy(fy: string) {
+		const y = Number(fy.slice(3));
+		this.filter = M.filterWithPeriod(this.filter, `${y}-04-01`, `${y + 1}-03-31`);
+		this.saveFilter();
 	}
 	showReview() {
 		this.category = '';

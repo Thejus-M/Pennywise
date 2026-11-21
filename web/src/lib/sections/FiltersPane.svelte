@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fyOf, periodRange } from '#lib/insights.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	// Permanent filter panel for the Transactions page (big screens).
 	import { store, M } from '#lib/store.svelte.ts';
@@ -60,6 +61,7 @@
 			<button class:on={!f.month && !f.from} onclick={() => store.setFilterPart('month', '')}>All</button>
 			<button class:on={f.month === store.today.slice(0, 7)} onclick={() => store.setFilterPart('month', store.today.slice(0, 7))}>This month</button>
 			<button class:on={f.month === '30d'} onclick={() => store.setFilterPart('month', '30d')}>30 days</button>
+			<button class:on={!f.month && f.from === periodRange(fyOf(store.today))[0] && f.to === periodRange(fyOf(store.today))[1]} title="April to March" onclick={() => store.showFy(fyOf(store.today))}>This FY</button>
 		</div>
 	</div>
 

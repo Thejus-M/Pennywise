@@ -2,16 +2,26 @@
 	// The month in eight figures (Miller: one glance, no more than 7 ± 2),
 	// with the month switcher at the left. Numbers count to new values.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { monthName, shiftYm, spentToDay } from '#lib/insights.ts';
+	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay } from '#lib/insights.ts';
 	import { countUp, press } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const ym = $derived(store.homeMonth);
-	const isNow = $derived(ym === store.today.slice(0, 7));
-	const ms = $derived(M.monthSummary(store.transactions, ym + '-01'));
+	const fy = $derived(isFy(ym));
+	const isNow = $derived(ym === (fy ? fyOf(store.today) : store.today.slice(0, 7)));
+	const ms = $derived(periodSummary(store.transactions, ym, M.monthSummary));
 	const day = $derived(isNow ? Number(store.today.slice(8, 10)) : 31);
-	const prev = $derived(spentToDay(store.transactions, shiftYm(ym, -1), day));
+	const prev = $derived(fy ? 0 : spentToDay(store.transactions, shiftYm(ym, -1), day));
 	const pace = $derived(prev > 0 ? (ms.spent - prev) / prev : null);
+	// Month ⇄ FY: the FY that holds the month; back to this month, or the
+	// FY's last month when it is a past year.
+	function toFy() {
+		if (!fy) store.homeMonth = fyOf(ym + '-01');
+	}
+	function toMonth() {
+		if (!fy) return;
+		store.homeMonth = inPeriod(store.today, ym) ? store.today.slice(0, 7) : periodRange(ym)[1].slice(0, 7);
+	}
 	const cash = $derived(store.balances.filter((b: any) => b.accountType !== 'credit').reduce((s: number, b: any) => s + (b.balance || 0), 0));
 	const used = $derived(store.creditTotal?.percent ?? 0);
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(n)));
@@ -20,12 +30,15 @@
 
 <header class="strip">
 	<div class="month">
-		<button class="nav hit" aria-label="Previous month" use:press onclick={() => (store.homeMonth = shiftYm(ym, -1))}><Icon name="left" /></button>
+		<button class="nav hit" aria-label={fy ? 'Previous year' : 'Previous month'} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
 		<div class="mname">
-			<span class="label">{isNow ? 'This month' : 'Month'}</span>
-			<span class="title">{monthName(ym)}</span>
+			<span class="seg" role="group" aria-label="Period">
+				<button class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
+				<button class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
+			</span>
+			<span class="title">{periodName(ym)}</span>
 		</div>
-		<button class="nav hit" aria-label="Next month" disabled={isNow} use:press onclick={() => (store.homeMonth = shiftYm(ym, 1))}><Icon name="right" /></button>
+		<button class="nav hit" aria-label={fy ? 'Next year' : 'Next month'} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
 	</div>
 
 	<div class="kpi main">
@@ -94,6 +107,28 @@
 	.title {
 		font-size: 15px;
 		font-weight: 700;
+	}
+	.seg {
+		display: inline-flex;
+		justify-content: center;
+		gap: 2px;
+	}
+	.seg button {
+		padding: 1px 8px;
+		border-radius: 8px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--dim-3);
+	}
+	.seg button.on {
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	@media (max-width: 899px) {
+		.seg button {
+			padding: 6px 12px;
+			font-size: 13px;
+		}
 	}
 	.nav {
 		width: 28px;

@@ -20,6 +20,55 @@ export function shiftYm(ym: string, delta: number): string {
 	return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
 }
 
+// ---- periods: a month "YYYY-MM" or an Indian financial year "FY-YYYY"
+// (April YYYY to March YYYY+1) -------------------------------------------
+
+export const isFy = (p: string) => p.startsWith('FY-');
+
+/** The financial year a date falls in: 2026-03-31 is FY-2025, 2026-04-01 is FY-2026. */
+export function fyOf(dateIso: string): string {
+	const y = Number(dateIso.slice(0, 4));
+	return `FY-${Number(dateIso.slice(5, 7)) >= 4 ? y : y - 1}`;
+}
+
+/** "FY 26-27". */
+export function fyLabel(p: string): string {
+	const y = Number(p.slice(3));
+	return `FY ${String(y % 100).padStart(2, '0')}-${String((y + 1) % 100).padStart(2, '0')}`;
+}
+
+/** First and last day of a period, inclusive. */
+export function periodRange(p: string): [string, string] {
+	if (isFy(p)) {
+		const y = Number(p.slice(3));
+		return [`${y}-04-01`, `${y + 1}-03-31`];
+	}
+	return [`${p}-01`, `${p}-${String(daysInMonth(p)).padStart(2, '0')}`];
+}
+
+export function inPeriod(dateIso: string | undefined, p: string): boolean {
+	if (!dateIso) return false;
+	if (!isFy(p)) return dateIso.slice(0, 7) === p;
+	const [a, b] = periodRange(p);
+	const d = dateIso.slice(0, 10);
+	return d >= a && d <= b;
+}
+
+export function shiftPeriod(p: string, delta: number): string {
+	return isFy(p) ? `FY-${Number(p.slice(3)) + delta}` : shiftYm(p, delta);
+}
+
+/** The months of a period, oldest first. */
+export function periodMonths(p: string): string[] {
+	if (!isFy(p)) return [p];
+	const y = Number(p.slice(3));
+	return Array.from({ length: 12 }, (_, i) => shiftYm(`${y}-04`, i));
+}
+
+export function periodName(p: string): string {
+	return isFy(p) ? fyLabel(p) : monthName(p);
+}
+
 export function monthName(ym: string, long = true): string {
 	const [y, m] = ym.split('-').map(Number);
 	return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: long ? 'long' : 'short', year: 'numeric' });
@@ -47,12 +96,12 @@ export function cumulative(days: number[]): number[] {
 
 export type CategorySlice = { name: string; amount: number; share: number; count: number };
 
-/** This month's spend by category, largest first. Uncategorised rows go
+/** Spend by category in a period (a month or an FY), largest first. Uncategorised rows go
  *  under "Uncategorized". Refunds are taken off their own category. */
 export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
 	const by = new Map<string, { amount: number; count: number }>();
 	for (const t of rows) {
-		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		if (!inPeriod(t.date, ym) || isTransfer(t)) continue;
 		let v = 0;
 		if (t.amount < 0) v = -t.amount;
 		else if (isRefund(t)) v = -t.amount;
@@ -123,7 +172,7 @@ export const freshnessText: Record<Freshness, string> = {
 export function categoryUsual(rows: Txn[], ym: string, months = 3): Map<string, number> {
 	const per: Map<string, number[]> = new Map();
 	for (let k = 1; k <= months; k++) {
-		const m = shiftYm(ym, -k);
+		const m = shiftPeriod(ym, -k);
 		const seen = new Set<string>();
 		for (const c of categorySpend(rows, m)) {
 			if (!per.has(c.name)) per.set(c.name, []);
@@ -148,7 +197,7 @@ export type Payee = { key: string; name: string; amount: number; count: number; 
 export function topPayees(rows: Txn[], ym: string, nameOf: (t: Txn) => string, limit = 8): Payee[] {
 	const by = new Map<string, Payee>();
 	for (const t of rows) {
-		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		if (!inPeriod(t.date, ym) || isTransfer(t)) continue;
 		if (t.amount > 0 && !isRefund(t)) continue;
 		const key = t.groupKey || t.merchant;
 		const cur = by.get(key) ?? { key, name: nameOf(t), amount: 0, count: 0, category: t.category || '' };
@@ -221,4 +270,17 @@ export function usualMonthSpend(rows: Txn[], ym: string, months = 3): number {
  *  (index 0 = day 1, the last day = the whole usual month). */
 export function idealPace(usual: number, days: number): number[] {
 	return Array.from({ length: days }, (_, i) => Math.round(((usual * (i + 1)) / days) * 100) / 100);
+}
+
+/** Spent, money in, refunded and net for a month or an FY (the widget's
+ *  monthSummary rules, month by month). */
+export function periodSummary(rows: Txn[], p: string, monthSummary: (rows: Txn[], ref: string) => any) {
+	let spent = 0, income = 0, refunded = 0;
+	for (const m of periodMonths(p)) {
+		const s = monthSummary(rows, m + '-01');
+		spent += s.spent;
+		income += s.income;
+		refunded += s.refunded;
+	}
+	return { spent, income, refunded, net: income - spent };
 }
