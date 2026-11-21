@@ -78,6 +78,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && panelOpen && !e.defaultPrevented) panelOpen = false; }} />
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="bar" onkeydown={keys} role="search">
 	<label class="search">
@@ -348,7 +350,7 @@
 			display: block;
 			position: fixed;
 			inset: 0;
-			z-index: 39;
+			z-index: 44;
 			background: var(--scrim);
 			animation: fade 180ms var(--ease);
 		}
@@ -378,7 +380,8 @@
 			left: 0;
 			right: 0;
 			bottom: 0;
-			z-index: 40;
+			/* Above the tab bar (40), under toasts (50) (QA R1-7). */
+			z-index: 45;
 			max-height: 80vh;
 			overflow: auto;
 			border-radius: 12px 12px 0 0;
