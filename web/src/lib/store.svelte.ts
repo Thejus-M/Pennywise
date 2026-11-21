@@ -97,7 +97,31 @@ class Store {
 	creditTotal: Any = $derived(M.creditLimitTotal(this.creditPools));
 	anyBillDue: boolean = $derived(this.cardList.some((c) => !M.isBillPaid(c, this.bills[c.last4])));
 
-	accountOptions: Any[] = $derived(M.accountOptions(this.transactions, this.cardOverviews, this.accountNames));
+	/** Bank rank from the order set on the Accounts page (AN7). */
+	bankRank(bank: string): number {
+		const i = this.banks.findIndex((b) => b.txdb === bank);
+		return i === -1 ? 99 : i;
+	}
+	accountOptions: Any[] = $derived(
+		[...M.accountOptions(this.transactions, this.cardOverviews, this.accountNames)].sort(
+			(a: Any, b: Any) => this.bankRank(String(a.bank ?? '').toUpperCase()) - this.bankRank(String(b.bank ?? '').toUpperCase())
+		)
+	);
+	/** Moves a bank up (-1) or down (+1); the order is saved on the server. */
+	async moveBank(id: string, delta: number) {
+		const list = [...this.banks];
+		const i = list.findIndex((b) => b.id === id);
+		const j = i + delta;
+		if (i === -1 || j < 0 || j >= list.length) return;
+		[list[i], list[j]] = [list[j], list[i]];
+		this.banks = list;
+		try {
+			await api.post('/bank-order', { ids: list.map((b) => b.id) });
+		} catch (e) {
+			this.toast(`Could not save the order: ${(e as Error).message}`, 'debit');
+			this.loadBanks();
+		}
+	}
 	filterChips: Any[] = $derived(M.activeFilterChips(this.filter, this.accountOptions));
 	filterBounds: Any = $derived(M.filterBounds(this.transactions));
 
