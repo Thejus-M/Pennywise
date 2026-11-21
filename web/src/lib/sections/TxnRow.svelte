@@ -129,8 +129,10 @@
 		outline-offset: -2px;
 		transition: background-color 120ms var(--ease);
 	}
-	.row:hover {
-		background: var(--fill-hover);
+	@media (hover: hover) {
+		.row:hover {
+			background: var(--fill-hover);
+		}
 	}
 	.row:active {
 		background: var(--fill-pressed);
