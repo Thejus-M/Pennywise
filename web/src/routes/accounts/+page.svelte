@@ -12,6 +12,8 @@
 	import { filterToQuery } from '#lib/urlFilter.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(n);
+	// Card dues in whole rupees, as on Bills and Home (QA R1-19).
+	const whole = (n: number) => '₹' + M.formatGrouped(Math.round(n));
 	// AN7: arrange mode shows up and down buttons beside each bank.
 	let arranging = $state(false);
 	const accountsOf = (txdb: string) => store.balances.filter((x: any) => x.bank === txdb && x.accountType !== 'credit');
@@ -77,7 +79,7 @@
 							...accountsOf(b.txdb).map((a: any) => ({ id: a.accountId, label: 'Savings ••' + a.last4, amount: rupees(a.balance), word: '', tone: '', lockable: true })),
 							...cardsOf(b.txdb).map((c: any) => {
 								const p = M.billParts(c);
-								return { lockable: false, id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? rupees(Math.abs(p.payNow)) : p.payNow > 0 ? rupees(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
+								return { lockable: false, id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? whole(Math.abs(p.payNow)) : p.payNow > 0 ? whole(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
 							})
 						]}
 						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '', lockable: false }] as l, i (l.id)}
@@ -146,7 +148,7 @@
 							<li>
 								<span>Card ••{c.last4}</span>
 								<span class:debit={p.payNow > 0 && !p.inCredit} class:credit={p.inCredit}>
-									{#if p.inCredit}<span class="num">{rupees(Math.abs(p.payNow))}</span> in credit{:else if p.payNow > 0}<span class="num">{rupees(p.payNow)}</span> due{:else}no dues{/if}
+									{#if p.inCredit}<span class="num">{whole(Math.abs(p.payNow))}</span> in credit{:else if p.payNow > 0}<span class="num">{whole(p.payNow)}</span> due{:else}no dues{/if}
 								</span>
 							</li>
 						{/each}
