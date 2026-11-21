@@ -59,7 +59,7 @@
 		<span class="label">Cash in banks</span>
 		<span class="v" use:countUp={{ value: cash, format: r }}></span>
 	</a>
-	<a class="kpi link lift-on-hover" href="/transactions" onclick={() => store.showReview()}>
+	<a class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
 		<span class="label">To review</span>
 		<span class="v" class:accent={store.toReview > 0}>{store.toReview}</span>
 		<span class="sub">{store.toReview ? 'rows to check' : 'all done'}</span>

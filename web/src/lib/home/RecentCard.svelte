@@ -35,7 +35,11 @@
 				To review{#if store.toReview > 0}<span class="count">{store.toReview}</span>{/if}
 			</button>
 		</span>
-		<a href="/transactions" onclick={() => (tab === 'review' ? store.showReview() : store.clearFilters())}>All</a>
+		{#if tab === 'review' && store.toReview > 0}
+			<a href="/transactions" title="R" onclick={() => store.startReview()}>Start review</a>
+		{:else}
+			<a href="/transactions" onclick={() => (tab === 'review' ? store.showReview() : store.clearFilters())}>All</a>
+		{/if}
 	</h2>
 	{#if rows.length === 0}
 		<p class="empty">{tab === 'review' ? 'Nothing to review. Every row is checked.' : 'No transactions yet.'}</p>

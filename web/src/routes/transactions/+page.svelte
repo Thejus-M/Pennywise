@@ -7,6 +7,7 @@
 	import TxnList from '#lib/sections/TxnList.svelte';
 	import RowPanel from '#lib/sections/RowPanel.svelte';
 	import Header from '#lib/sections/Header.svelte';
+	import ReviewBar from '#lib/sections/ReviewBar.svelte';
 
 	let scroller = $state<HTMLElement>();
 	let q = $state(store.filter.q ?? '');
@@ -25,7 +26,8 @@
 		if ((e.key === '/' && !typing) || (e.key === 'f' && (e.ctrlKey || e.metaKey))) {
 			e.preventDefault();
 			searchEl?.focus();
-		} else if (e.key === 'Escape' && !typing && store.openId) store.closeRow();
+		} else if (e.key === 'Escape' && !typing && store.reviewRun) store.stopReview();
+		else if (e.key === 'Escape' && !typing && store.openId) store.closeRow();
 	}
 </script>
 
@@ -40,6 +42,7 @@
 				<h1>Transactions</h1>
 				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span></span>
 			</div>
+			<ReviewBar />
 			<label class="search">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
 				<input
@@ -81,6 +84,7 @@
 {:else}
 	<main class="feed">
 		<Header back />
+		<ReviewBar />
 		<FilterBar bind:searchEl />
 		<TxnList rows={store.rows} />
 	</main>

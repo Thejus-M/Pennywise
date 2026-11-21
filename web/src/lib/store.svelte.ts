@@ -425,6 +425,42 @@ class Store {
 		}));
 	}
 
+	// ---- review run (TR2) -------------------------------------------------
+
+	/** A pass through the rows to review: each opens in edit mode, and a
+	 *  category pick (or "Mark reviewed") moves on to the next one. */
+	reviewRun = $state(false);
+	private reviewSkipped = new Set<string>();
+	reviewLeft: number = $derived(this.reviewRun ? this.toReview : 0);
+
+	startReview() {
+		this.showReview();
+		this.reviewSkipped.clear();
+		this.reviewRun = true;
+		this.reviewNext();
+	}
+	/** Marks `doneId` reviewed (when given) and opens the next row to review. */
+	reviewNext(doneId?: string) {
+		if (doneId) this.setReviewed([doneId], true);
+		const next = this.transactions.find(
+			(t: Any) => !t.tracked && !t.accountClosed && t.id !== doneId && !this.reviewSkipped.has(t.id)
+		);
+		if (!next) {
+			this.stopReview();
+			this.toast(this.toReview ? 'Review run finished. Skipped rows stay to review.' : 'Review done. Every row is checked.', 'credit');
+			return;
+		}
+		this.edit(next.id);
+	}
+	skipReview() {
+		if (this.openId) this.reviewSkipped.add(this.openId);
+		this.reviewNext();
+	}
+	stopReview() {
+		this.reviewRun = false;
+		this.closeRow();
+	}
+
 	/** Opens the row in edit mode (F2, ✎). */
 	edit(id: string) {
 		this.openId = id;

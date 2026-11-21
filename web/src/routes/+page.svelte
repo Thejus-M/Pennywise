@@ -14,11 +14,19 @@
 	import TopPayees from '#lib/home/TopPayees.svelte';
 	import RecentCard from '#lib/home/RecentCard.svelte';
 
+	import { goto } from '$app/navigation';
+
 	let searchEl = $state<HTMLInputElement>();
 
 	function keys(e: KeyboardEvent) {
-		if (store.wide) return;
 		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+		if (e.key === 'r' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && store.toReview > 0) {
+			e.preventDefault();
+			store.startReview();
+			goto('/transactions');
+			return;
+		}
+		if (store.wide) return;
 		if ((e.key === '/' && !typing) || (e.key === 'f' && (e.ctrlKey || e.metaKey))) {
 			e.preventDefault();
 			searchEl?.focus();
