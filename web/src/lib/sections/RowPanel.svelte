@@ -23,7 +23,12 @@
 	const info = $derived(store.infoId === t.id);
 	const explain = $derived(
 		M.txnExplain(t, { accountTag: account, userNote: note }).rows.map((r: any) =>
-			r.k === 'Status' ? { k: 'Status', v: t.tracked ? 'Reviewed' : 'Not reviewed yet' } : r
+			r.k === 'Status'
+				? { k: 'Status', v: t.tracked ? 'Reviewed' : 'Not reviewed yet' }
+				: // The widget points at its pencil key; here the Edit tab writes it (QA R1-16).
+					r.k === 'Note' && /✎/.test(r.v)
+					? { k: 'Note', v: 'none  ·  add one under Edit' }
+					: r
 		)
 	);
 
