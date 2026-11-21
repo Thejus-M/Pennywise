@@ -61,7 +61,7 @@
 				<p>
 					<b>{l.amount < 0 ? 'Out' : 'In'}</b>
 					{M.formatFullDate(l.date)} · {pill(l)} · <span class="num">{M.formatAmount(l)}</span>
-					{#if l.balance != null}<span class="dim"> · balance after <span class="num">₹{M.formatGrouped(l.balance)}</span></span>{/if}
+					{#if l.balance != null}<span class="dim">{' · '}balance after <span class="num">₹{M.formatGrouped(l.balance)}</span></span>{/if}
 				</p>
 				<p class="raw">{l.merchant}</p>
 			{/each}

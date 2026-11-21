@@ -46,7 +46,7 @@
 				<span class="d" class:sub={l.kind === 'sub'}>
 					{l.label}{#if l.workedOut}<span class="wo" title="Worked out by pennywise so the bill adds up">worked out</span>{/if}
 				</span>
-				<span class="a" class:off={!!l.note}>{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small> {l.note}</small>{/if}</span>
+				<span class="a" class:off={!!l.note}>{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small>{' ' + l.note}</small>{/if}</span>
 			{/each}
 		</div>
 	{/if}

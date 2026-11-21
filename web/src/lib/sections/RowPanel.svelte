@@ -359,7 +359,7 @@
 				{#if t.category}<p><span class="dim2">Category:</span> {t.category}{t.subcategory ? ' › ' + t.subcategory : ''}</p>{/if}
 				{#if t.balance != null}
 					<p>
-						<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3"> · worked out, not read from the statement</span>{/if}
+						<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3">{' · '}worked out, not read from the statement</span>{/if}
 					</p>
 				{/if}
 			</div>
