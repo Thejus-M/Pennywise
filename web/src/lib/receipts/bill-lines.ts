@@ -97,7 +97,7 @@ const m2 = (x: number) => Math.round(x * 100) / 100;
 /** Every line under the items, in bill order, and the gap between what the
  *  bill says was paid and what the lines add up to (same rule as the
  *  widget's receiptParts: tax counts unless the item prices already hold
- *  it). Lines that penniwise worked out (receipt.workedOut) are marked. */
+ *  it). Lines that pennywise worked out (receipt.workedOut) are marked. */
 export function slipLines(r: any): {
 	lines: SlipLine[];
 	computed: number;

@@ -17,7 +17,7 @@ describe('csv export', () => {
 		expect(lines[1]).toBe('2026-11-02,"Shop, Kochi",-125050.5,Food Out,,••0220,HDFC,,yes,no,"Shop, Kochi",a');
 	});
 	it('names the file by the FY of the newest row', () => {
-		expect(csvFileName([{ date: '2026-03-31' }], '2026-11-21')).toBe('penniwise-FY25-26-2026-11-21.csv');
-		expect(csvFileName([], '2026-04-01')).toBe('penniwise-FY26-27-2026-04-01.csv');
+		expect(csvFileName([{ date: '2026-03-31' }], '2026-11-21')).toBe('pennywise-FY25-26-2026-11-21.csv');
+		expect(csvFileName([], '2026-04-01')).toBe('pennywise-FY26-27-2026-04-01.csv');
 	});
 });

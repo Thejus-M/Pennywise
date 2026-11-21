@@ -1,5 +1,5 @@
 ---
-name: penniwise
+name: pennywise
 description: "A calm, Cashew-inspired money app, dense on big screens: a KPI strip, flat tonal cards and compact tables; a single feed on the phone."
 colors:
   graphite-ground: "#0f1012"
@@ -215,13 +215,13 @@ components:
     padding: "24px"
 ---
 
-# Design System: penniwise
+# Design System: pennywise
 
 ## Overview
 
 **Creative North Star: "The Quiet Ledger, Dense"**
 
-penniwise v3 keeps the calm, Material-You-like world of v2 and packs it tight. Graphite surfaces sit in tonal steps on a near-black ground. One amber seed marks what is current, selected or actionable. Coral and green speak only about money direction, and gold only about things still pending. Everything else is grey.
+pennywise v3 keeps the calm, Material-You-like world of v2 and packs it tight. Graphite surfaces sit in tonal steps on a near-black ground. One amber seed marks what is current, selected or actionable. Coral and green speak only about money direction, and gold only about things still pending. Everything else is grey.
 
 The big screen now shows a lot of data in a small area. Home opens with a strip of eight figures and a month switcher, then a 12-column grid of flat cards that hold compact tables: bills, recent rows, accounts, categories and top payees, with the spending chart and its day heat strip at the top left. Home fits one 1440 by 900 screen down to the Recent table. Transactions stays a three-pane ledger, and the phone keeps its single feed.
 

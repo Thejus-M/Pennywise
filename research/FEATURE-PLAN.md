@@ -1,11 +1,11 @@
-# Feature plan: what other budget apps do, and where it goes in penniwise
+# Feature plan: what other budget apps do, and where it goes in pennywise
 
 Written 2026-11-20. Source: `research/BUDGET-APPS-RESEARCH.md`, the research file. Nothing in this file is built yet. The user picks items later.
 
 ## Contents
 
 1. [How to read](#1-how-to-read)
-2. [Already in penniwise](#2-already-in-penniwise)
+2. [Already in pennywise](#2-already-in-penniwise)
 3. [Feature tables by theme](#3-feature-tables-by-theme)
 4. [Dashboard catalogue](#4-dashboard-catalogue)
 5. [Roadmap](#5-roadmap)
@@ -20,9 +20,9 @@ Written 2026-11-20. Source: `research/BUDGET-APPS-RESEARCH.md`, the research fil
 
 | Verdict | Meaning |
 |---------|---------|
-| Have | penniwise has it already. Section 2 names the file. |
-| Adopt | Build it as the source app does it, in the penniwise look. |
-| Adapt | Build it, but change it for penniwise: local data, card-heavy users, Indian banks. |
+| Have | pennywise has it already. Section 2 names the file. |
+| Adopt | Build it as the source app does it, in the pennywise look. |
+| Adapt | Build it, but change it for pennywise: local data, card-heavy users, Indian banks. |
 | Later | Worth doing, but not before the items it needs, or not before PORTFOLIO. |
 | Skip | Do not build. The row gives the reason, and section 6 repeats it. |
 
@@ -49,9 +49,9 @@ Written 2026-11-20. Source: `research/BUDGET-APPS-RESEARCH.md`, the research fil
 
 ---
 
-## 2. Already in penniwise
+## 2. Already in pennywise
 
-| Feature | From apps | Where in penniwise |
+| Feature | From apps | Where in pennywise |
 |---------|-----------|--------------------|
 | Reviewed mark, a To review count and a review queue | Monarch 2; Copilot dashboard | `lib/home/RecentCard.svelte` To review tab, `lib/home/KpiStrip.svelte` To review tile, `lib/shell/Rail.svelte` badge, `store.setReviewed` and the txdb `set-tracked` commands |
 | One list of every bank and card, newest first, with search and filters by direction, date, account and amount | hledger 2; Fold 5; Jupiter 1 | `routes/transactions`, `lib/sections/TxnList.svelte`, `lib/sections/FiltersPane.svelte`, `lib/sections/FilterBar.svelte` |
@@ -88,7 +88,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.1 Transactions and review
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | TR1 | Reviewed mark, review count and To review queue | Monarch 2; Copilot dashboard | Have | `lib/home/RecentCard.svelte`, `lib/home/KpiStrip.svelte`, `lib/shell/Rail.svelte` | Present. See section 2. | | |
 | TR2 | Review run: one key starts a pass through the rows to review | Copilot dashboard | Adopt | `routes/transactions`, `lib/sections/RowPanel.svelte`, `lib/shell/CommandPalette.svelte` | `r` on Home opens Transactions with the review filter and the first row open. After a category save, the next row to review opens. No server change. | S | P1 |
@@ -107,11 +107,11 @@ Some of these rows are only part of what the source app does. The feature tables
 | TR15 | Transfers that carry a bank charge | Sure 6 | Adopt | `txdb/transfers.py`, `lib/sections/TransferRow.svelte` | Let a pair match when the amount out is the amount in plus a small fee. Store the fee as spend in a bank-charges category, and show it on the transfer card. | S | P1 |
 | TR16 | Merge two payees into one | Sure 6 | Adopt | new `merchant-merge` command in txdb, `lib/sections/RowPanel.svelte` | Map one group key to another, so names, taught categories and Top payees treat them as one payee. Offer the merge when a rename matches a name that exists. | S | P1 |
 | TR17 | One list of all accounts, newest first, with search and filters | hledger 2; Fold 5; Jupiter 1 | Have | `routes/transactions`, `lib/sections/TxnList.svelte`, `lib/sections/FiltersPane.svelte` | Present. See section 2. | | |
-| TR18 | Cheque numbers from two cheque books | HomeBank 6 | Skip | | penniwise reads bank rows and does not write cheques. | | |
+| TR18 | Cheque numbers from two cheque books | HomeBank 6 | Skip | | pennywise reads bank rows and does not write cheques. | | |
 
 ### 3.2 Rules and categories
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | RU1 | A category taught for a payee from your own edit | HomeBank 1; Tiller 2; Actual 1 | Have | txdb `txn-category`, `lib/sections/RowPanel.svelte` | Present. See section 2. | | |
 | RU2 | Rules editor with conditions, actions, order and stages | Actual 2; Actual 3; Firefly 1; Lunch Money 1; Sure 2; Copilot 3 | Adopt | new Rules section in `routes/settings`, the txdb user rules file from ROADMAP §5, new `rule-save`, `rule-move` and `rule-test` commands | Conditions: is, contains, regex and one of, on the raw bank text, the amount in or out, and the account. Actions: set category, rename, add tag, add note. Rules run in order in `pre`, `default` and `post` stages, with "stop processing" and an all or any switch. A rule can have a date window, which covers Copilot's standing instructions. No expression engine. | M | P2 |
@@ -122,7 +122,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.3 Bills, cards and subscriptions
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | BC1 | Card statement day, due day, credit used, limit pools, Mark as paid | Paisa 3; Realbyte 1; INDmoney 4 | Have | `routes/bills`, `lib/home/BillsCard.svelte`, `txdb/ingest.py` | Present. See section 2. | | |
 | BC2 | Part-paid and overdue state on a bill | Realbyte 1 | Adopt | `lib/home/BillsCard.svelte`, `routes/bills`, `lib/bills.ts` | The card overview has `paidSinceBill`, and `lib/model/widget.js` uses it for the awaiting state. Show "₹X of ₹Y paid", and an overdue state in grey after the due date. | S | P1 |
@@ -137,7 +137,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.4 Budgets and goals
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | BG1 | Watchlists: a limit on a category, payee or tag | Simplifi 3 | Adopt | new `watch` table and `watch-set` command in txdb, a new Home card in the `side` slot, `lib/home/CategoriesCard.svelte` | A monthly limit on any category, payee or tag, with a bar and the amount left. It is lighter than a budget, and other categories need no setup. | M | P2 |
 | BG2 | Free to spend: one number that shows its parts | PocketGuard 1; PocketGuard 2; Simplifi 1; Spendee 2 | Adapt | title row of `lib/home/SpendingCard.svelte`, `lib/insights.ts` | Cash in banks, plus income expected before the next salary, minus card bills due and recurring rows still expected. Show the parts, and an amount per day with the days left. Hide the number when an account is stale, so a wrong headline never shows. Goals do not take part until BG8 exists. | M | P2 |
@@ -149,13 +149,13 @@ Some of these rows are only part of what the source app does. The feature tables
 | BG8 | Goals and savings targets | Simplifi 4; Firefly 3; INDmoney 3; Paisa 7; PocketGuard 2 | Later | `routes/plan` | A goal has a target, a date and the monthly amount it needs. Progress needs investment balances, which come with PORTFOLIO. | M | P3 |
 | BG9 | Zero-based envelopes and funding next month | YNAB 5; EveryDollar 1; Goodbudget 1; Sure 7 | Skip | | Cash-based envelope method, wrong for credit-card users, and it needs heavy setup. | | |
 | BG10 | Age of Money | YNAB 1 | Skip | | Cash-based. It stalls when most spending goes on cards. | | |
-| BG11 | Pots and automatic saving | Jupiter 3; Rocket Money 3 | Skip | | Moves money. penniwise only reads banks. | | |
+| BG11 | Pots and automatic saving | Jupiter 3; Rocket Money 3 | Skip | | Moves money. pennywise only reads banks. | | |
 
 ### 3.5 Cash flow and forecast
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
-| CF1 | Forecast to the next salary, with a shortfall flag | Simplifi 2; HomeBank 5; MMEX 5; Monarch 3; Sure 3; EveryDollar 2; Emma 2; Wallet 2 | Adapt | new `forecast` in `lib/insights.ts`, future days in `lib/home/SpendingCard.svelte`, the new Home `upcoming` slot | A balance line from today to the next salary date, from card dues, recurring series and EMIs. Look 30 days ahead, not 12 months. Flag the first day that cash goes below zero. It must use every planned item penniwise knows, which is the Wallet problem in the research. Waits for BC4. | M | P2 |
+| CF1 | Forecast to the next salary, with a shortfall flag | Simplifi 2; HomeBank 5; MMEX 5; Monarch 3; Sure 3; EveryDollar 2; Emma 2; Wallet 2 | Adapt | new `forecast` in `lib/insights.ts`, future days in `lib/home/SpendingCard.svelte`, the new Home `upcoming` slot | A balance line from today to the next salary date, from card dues, recurring series and EMIs. Look 30 days ahead, not 12 months. Flag the first day that cash goes below zero. It must use every planned item pennywise knows, which is the Wallet problem in the research. Waits for BC4. | M | P2 |
 | CF2 | Pace line with an ideal pace | Copilot dashboard | Adopt | `lib/home/SpendingCard.svelte`, `lib/insights.ts` | The chart has a dashed last-month line. Add a dotted line for the usual month spread over the days, with recurring rows still expected left out. | S | P1 |
 | CF3 | Month to date against the same day last month | Copilot dashboard | Have | `lib/home/KpiStrip.svelte`, `spentToDay` in `lib/insights.ts` | Present. See section 2. | | |
 | CF4 | Calendar of daily spend and income | Lunch Money 8; Realbyte 2; Actual 6 | Adopt | heat strip in `lib/home/SpendingCard.svelte`, `heatDays` in `lib/insights.ts` | The heat strip shows spend per day and card due days. Add a mark for days with income, and a week total in the hover tooltip. | S | P1 |
@@ -164,7 +164,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.6 Reports and analysis
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | RA1 | Spending against usual: a ranked list of rises and falls | Sure 1 | Adopt | `lib/home/CategoriesCard.svelte`, `categoryUsual` in `lib/insights.ts` | The card shows this month against the 3-month median already. Add a Changed tab, sorted by the size of the change, with ▲ or ▼, and a click that opens the rows. No treemap. | S | P1 |
 | RA2 | Reports page | YNAB 4; Actual 6 | Adopt | new `routes/reports`, `lib/insights.ts` | Spending by category share, income against expense by month, and net worth from AN4. Flag a category with more money in than out, which shows reimbursements. Each report exports as CSV or TSV through DI1. | M | P2 |
@@ -176,7 +176,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.7 Accounts and net worth
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | AN1 | Freshness dots with a failed balance check | Fava 2 | Adopt | `lib/home/AccountsCard.svelte`, `freshness` in `lib/insights.ts`, `reconcile` in `txdb/queries.py` | The dot shows fresh, stale, failed or never today. Add a red state when the balance check fails, and make the stale age a setting. | S | P1 |
 | AN2 | Reconcile and lock | Actual 5; GnuCash 1; GnuCash 3 | Adopt | `reconcile` in `txdb/queries.py`, a new `locked_through` date per account and `account-lock` command, `lib/sections/TxnRow.svelte` | When a running balance matches the bank, store that date as locked. A fetch does not replace rows inside a locked window, and those rows show a lock glyph. Unlock needs a confirm. | S | P1 |
@@ -188,19 +188,19 @@ Some of these rows are only part of what the source app does. The feature tables
 | AN8 | Last three rows under each account | Fold dashboard | Adopt | `lib/home/AccountsCard.svelte` | An account row opens to show its last three transactions. | S | P1 |
 | AN9 | Manual assets: deposits, property, a car | Realbyte 3; Paisa 1 | Later | a new manual account type in txdb, `routes/accounts` | An account with a value that the user types, with its date. It counts in net worth with a "manual" mark. | M | P3 |
 | AN10 | Loans and debt payoff | YNAB 3; Sure 4; PocketGuard 3; Goodbudget 2 | Later | a new loan account type in txdb, `routes/accounts` | Find EMI rows. Show principal, interest, the payoff date and what an extra payment saves. Avalanche or snowball order when there are several loans. | L | P3 |
-| AN11 | Many currencies | Toshl 2; Lunch Money 2 | Skip | | penniwise reads INR accounts only. Card forex rows arrive in INR. | | |
-| AN12 | Account Aggregator data | Fold 1; INDmoney 1 | Skip | | Needs a company. penniwise reads banks through local fetchers. | | |
+| AN11 | Many currencies | Toshl 2; Lunch Money 2 | Skip | | pennywise reads INR accounts only. Card forex rows arrive in INR. | | |
+| AN12 | Account Aggregator data | Fold 1; INDmoney 1 | Skip | | Needs a company. pennywise reads banks through local fetchers. | | |
 
 ### 3.8 Receipts and attachments
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | RC1 | Receipt photo that fills amount, date and category, linked to a row | Spendee 3; Realbyte 3; ezBookkeeping 3; ezBookkeeping 4 | Have | `routes/receipts`, `lib/receipts/ReceiptView.svelte`, `lib/receipts/LinkPicker.svelte`, `server/src/main.rs` | Present. See section 2. Reading uses the local receipt reader. | | |
 | RC2 | Drop a file on a row to attach it | Fava 3 | Adopt | `lib/sections/RowPanel.svelte`, `routes/receipts` | A drop zone on the row panel uploads through `/api/receipts/upload`, then links the receipt to the row with `receipt-link`. | S | P1 |
 
 ### 3.9 Privacy and security
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | PS1 | Hide amounts | YNAB dashboard; Ghostfolio 3 | Adopt | `lib/prefs.ts`, a class on the root element, `lib/shell/Rail.svelte`, `lib/shell/CommandPalette.svelte` | The `h` key and a palette command set a class that blurs every amount. The setting stays on each device. Charts keep their shape and lose their figures. | S | P1 |
 | PS2 | Passkey or fingerprint login | ezBookkeeping 5; Cashew 6; Sure 7 | Adapt | `server/src/auth.rs`, `lib/shell/LoginDialog.svelte` | Add WebAuthn as a second way in, beside the password. The phone's fingerprint then opens the PWA. | M | P2 |
@@ -215,7 +215,7 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.10 Data, import and export
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | DI1 | Export the filtered list as CSV | YNAB 4; Fava 1; Fava 4 | Adopt | toolbar in `routes/transactions`, `lib/store.svelte.ts` | Write the rows that the current filter shows, in the browser, with rupee amounts and the FY in the file name. This is F16.7. XLSX and ODS are not needed. | S | P1 |
 | DI2 | Plain-text journal export for Ledger or Beancount | Tiller 1; research idea 18 | Adopt | a new `txdb export-ledger` command, a button in `routes/settings` | One command writes a journal with accounts, payees, categories and balance checks. The user owns the data in an open format, which is the point of Tiller's own spreadsheet, without Google Sheets. | M | P2 |
@@ -223,15 +223,15 @@ Some of these rows are only part of what the source app does. The feature tables
 | DI4 | PDF statement templates | Paisa 2 | Later | a txdb importer | Turn PDF statements into rows with a template for each bank. | L | P3 |
 | DI5 | Backup copy to a folder the user picks | Cashew 6 | Adapt | `backup` in `txdb/cli.py`, `routes/settings` | txdb keeps 14 backups after each fetch. Add a second folder, for example on an external drive. No cloud. | S | P2 |
 | DI6 | Offline read | YNAB 6 | Have | `service-worker.ts` | Present. See section 2. | | |
-| DI7 | Reading bank SMS | Walnut 1; Walnut 2; ET Money 1; Money View 1 | Skip | | Needs a phone app with SMS access. penniwise reads the bank sites from the PC. | | |
-| DI8 | Reading card statement e-mails | CRED 4 | Skip | | Mail access widens what penniwise can read. The fetchers read the card sites already. | | |
+| DI7 | Reading bank SMS | Walnut 1; Walnut 2; ET Money 1; Money View 1 | Skip | | Needs a phone app with SMS access. pennywise reads the bank sites from the PC. | | |
+| DI8 | Reading card statement e-mails | CRED 4 | Skip | | Mail access widens what pennywise can read. The fetchers read the card sites already. | | |
 | DI9 | Run from a USB stick | MMEX 1 | Skip | | The fetchers need Python, uv and Chromium on the machine. | | |
 | DI10 | Choice of database back end | GnuCash 7 | Skip | | SQLite only. txdb owns the schema. | | |
 | DI11 | Source editor | Fava 4 | Skip | | The data is SQLite, not a text file. DI2 gives a text copy. | | |
 
 ### 3.11 Notifications
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | NO1 | Reminders before bills, renewals and cancel dates | CRED 1; PocketGuard 4; Wallet 2; Simplifi 4; Wallos 2 | Adopt | a new `server/src/notify.rs`, the bill-due job in F17, a Notifications section in `routes/settings` | Web Push as F2.5 plans. A bill-due notice fires once per card per day. Renewal and cancel-by reminders come from the BC4 series. | M | P2 |
 | NO2 | Channels: ntfy, Gotify, Telegram, Discord, Pushover, e-mail, webhooks | Wallos 2; Firefly 4 | Adapt | `server/src/notify.rs` | One sender interface with Web Push, ntfy, Gotify, Telegram and a webhook. Each channel is opt-in, and messages carry no amounts unless the user turns them on. | M | P2 |
@@ -240,14 +240,14 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.12 Collaboration
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | CO1 | Shared household or family view | Monarch 4; YNAB 6; Goodbudget 1; Spendee 1; INDmoney 2; Kuvera 3 | Later | `server/src/main.rs`, a new `routes/family` | The rule is one user per install, ROADMAP §1. A later family view can read the snapshot of a second install, read-only, and show a combined total. | L | P3 |
 | CO2 | Invoices, receivables and payables | GnuCash 6 | Skip | | Business accounting. | | |
 
 ### 3.13 UX details
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | UX1 | Command palette on Ctrl+K | Fold 5 | Have | `lib/shell/CommandPalette.svelte` | Present. See section 2. | | |
 | UX2 | Keyboard help on `?` | hledger 7 | Adopt | a new `lib/shell/KeyHelp.svelte`, `routes/+layout.svelte` | `?` opens the keys of the current page, from the F15.1 key map. | S | P1 |
@@ -261,13 +261,13 @@ Some of these rows are only part of what the source app does. The feature tables
 
 ### 3.14 India-specific
 
-| # | Feature | From apps | Verdict | Where in penniwise | How | Effort | Phase |
+| # | Feature | From apps | Verdict | Where in pennywise | How | Effort | Phase |
 |---|---------|-----------|---------|--------------------|-----|--------|-------|
 | IN1 | Financial-year view, April to March | Realbyte problem note | Adopt | month switcher in `lib/home/KpiStrip.svelte`, `lib/sections/FiltersPane.svelte`, `lib/insights.ts` | A Month or FY switch. FY mode sums April to March under the label "FY 26-27". The filters pane gets "This FY", and DI1 puts the FY in file names. | S | P1 |
 | IN2 | Indian digit grouping, amount input in k, l and cr | research common needs | Have | `lib/model/widget.js`, `lib/sections/FiltersPane.svelte` | Present. See section 2. | | |
 | IN3 | UPI reference from the narration | research India notes | Have | `txdb/transfers.py`, `lib/sections/RowPanel.svelte` | Present. See section 2. | | |
 | IN4 | Portfolio: funds, NPS, stocks, CAS import, returns, risk, fund look-through, capital gains, tax harvesting, retirement | Kuvera 1; Kuvera 2; Paisa 1; Paisa 6; Paisa 7; Ghostfolio 1; Ghostfolio 2; Simplifi 4; INDmoney 1 | Later | PORTFOLIO, ROADMAP §1 | Out of scope now. Start from CAS import, which needs no login. Price look-ups are an outbound call, so PS4 must list them. | L | P3 |
-| IN5 | Fund suggestions and personal loans | ET Money 2; ET Money 3 | Skip | | Sells products. penniwise shows no offers. | | |
+| IN5 | Fund suggestions and personal loans | ET Money 2; ET Money 3 | Skip | | Sells products. pennywise shows no offers. | | |
 
 ---
 
@@ -452,17 +452,17 @@ Tests: budget rollovers across a month end; loan schedules against a known EMI t
 
 - Age of Money, YNAB 1: cash-based, wrong for credit-card users.
 - Zero-based envelopes and funding next month, YNAB 5, EveryDollar 1, Goodbudget 1, Sure 7: cash-based and setup-heavy, wrong for credit-card users.
-- Pots and automatic saving, Jupiter 3, Rocket Money 3: moves money, and penniwise only reads banks.
+- Pots and automatic saving, Jupiter 3, Rocket Money 3: moves money, and pennywise only reads banks.
 - Cancelling subscriptions and negotiating bills, Rocket Money 1, Rocket Money 2: needs a company and a service.
 - Credit score alerts, Rocket Money 3: needs a credit bureau link and a company.
-- Pricing models, Rocket Money 4: penniwise is self-hosted and has no price.
-- Ads, YNAB 6: penniwise shows no ads, so there is nothing to build.
+- Pricing models, Rocket Money 4: pennywise is self-hosted and has no price.
+- Ads, YNAB 6: pennywise shows no ads, so there is nothing to build.
 - Many currencies, Toshl 2, Lunch Money 2: INR accounts only.
 - Account Aggregator, Fold 1, INDmoney 1: needs a company.
 - SMS reading, Walnut 1, Walnut 2, ET Money 1, Money View 1: needs a phone app with SMS access.
-- Card statement e-mail access, CRED 4: widens what penniwise can read, and the fetchers already read the card sites.
+- Card statement e-mail access, CRED 4: widens what pennywise can read, and the fetchers already read the card sites.
 - Fund suggestions and personal loans, ET Money 2, ET Money 3: sells products.
-- Cheque numbers, HomeBank 6: penniwise does not write cheques.
+- Cheque numbers, HomeBank 6: pennywise does not write cheques.
 - Run from a USB stick, MMEX 1: the fetchers need tools on the machine.
 - Database back-end choice, GnuCash 7: SQLite only.
 - Source editor, Fava 4: the data is not a text file.

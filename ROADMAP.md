@@ -1,13 +1,13 @@
-# penniwise — roadmap
+# pennywise — roadmap
 
-This file says **what penniwise builds, for whom, and in which order**.
+This file says **what pennywise builds, for whom, and in which order**.
 `FEATURES.md` is the reference list of every widget feature and stays unchanged. This file refers to it by section number (for example "F10.7" = FEATURES.md section 10.7).
 
 ---
 
 ## 1. Product scope
 
-- **Self-hosted.** Each person installs penniwise on their own PC. One user per install. Bank logins and data never leave that machine.
+- **Self-hosted.** Each person installs pennywise on their own PC. One user per install. Bank logins and data never leave that machine.
 - **Access:** the PC's browser, plus the phone on the same home network as an installed PWA (F16.2).
 - **Banks supported:** the banks that have a fetcher today: **HDFC, Axis, SBI, ICICI**. A new bank means a new fetcher that writes the same `txdb` shape.
 - **Look:** the same UI and theme as the `home.transactions` widget. Minimal, functional, responsive (section 6).
@@ -118,7 +118,7 @@ Each developer module is one folder on each side:
 
 ## 4. Bank fetchers (reuse the existing scripts)
 
-The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they are. penniwise starts them, watches them and talks to them, exactly as the widget does (F4).
+The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they are. pennywise starts them, watches them and talks to them, exactly as the widget does (F4).
 
 ### 4.1 Settings → Banks
 - **Add bank:** pick HDFC, Axis, SBI or ICICI, then pick the fetcher folder.
@@ -134,16 +134,16 @@ The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they
   2. `uv pip install -r requirements.txt` (SBI needs `--torch-backend=cpu`)
   3. `.venv/bin/python -m playwright install chromium`
 - **Test:** runs a fetch and shows the result.
-- **Remove bank:** removes it from penniwise only. The fetcher folder and its data stay.
+- **Remove bank:** removes it from pennywise only. The fetcher folder and its data stay.
 
 ### 4.2 Data folder for each install
 - Fetchers import `txdb` and write to the folder in `TXDB_HOME`.
-- penniwise starts each fetcher with `TXDB_HOME` set to its own `txdb_home`, so a new user gets their own database.
-- On the owner's PC, `txdb_home` points to the widget repo, so the widget and penniwise share one database during the move.
+- pennywise starts each fetcher with `TXDB_HOME` set to its own `txdb_home`, so a new user gets their own database.
+- On the owner's PC, `txdb_home` points to the widget repo, so the widget and pennywise share one database during the move.
 
 ### 4.3 Install for a new user (target)
 1. Install the system tools: Python 3, uv, Chromium dependencies for Playwright, and optionally Ollama.
-2. Download the penniwise binary (or build it with `just build`).
+2. Download the pennywise binary (or build it with `just build`).
 3. Clone the fetchers they need.
 4. Run `penniwise setup`. It asks for a password, a port and the data folder, then writes `~/.config/penniwise/config.toml`.
 5. Open `https://<pc>:<port>` and add banks in Settings.
@@ -153,7 +153,7 @@ The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they
 ## 5. Data and `txdb`
 
 - **Phase 1:** `txdb_home` in the config points to a folder that holds `txdb/`, `bin/txdb` and `data/`. On the owner's PC that is the widget repo. A new user's database is created by the `txdb` migrations on first run.
-- **Phase 2:** copy `txdb` into `penniwise/py/txdb`, so penniwise no longer needs the widget repo:
+- **Phase 2:** copy `txdb` into `penniwise/py/txdb`, so pennywise no longer needs the widget repo:
   - Split `cashew_rules.json` into `rules.default.json` (generic rules, shipped) and a user rules file (edited in Settings → Categories).
   - Rename `cashew_categories.json` to `categories.json`. The category list is generic.
   - Move the personal code (`cashew_*.py`, `zen_tabs.py`, the HDFC default) behind the developer modules.
@@ -209,7 +209,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - Optional: **Import Omarchy theme** reads `~/.local/state/omarchy/current/theme/colors.toml` and maps it to the tokens.
 
 ### 6.4 Type
-- One family everywhere: **JetBrainsMono Nerd Font**, served by penniwise as a woff2 file (a subset with Latin, ₹ and the Nerd Font glyphs used), with `monospace` as the fallback.
+- One family everywhere: **JetBrainsMono Nerd Font**, served by pennywise as a woff2 file (a subset with Latin, ₹ and the Nerd Font glyphs used), with `monospace` as the fallback.
 - Sizes in dp: caption 10, body 12, subtitle 13, title 14. The pills use caption − 1.
 - Weight: bold (700) or regular only.
 - Labels such as `BILLS`, `RECENT` and the pills are typed in capitals. CSS `text-transform` is not used.
@@ -304,7 +304,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - Peek cards (F10.6), bill lines from a note.
 - Push notifications (F2.5), bill-due reminder (F5.5).
 - Optional AI features with Ollama (F13.8, F14 reparse).
-- Copy `txdb` into penniwise, the rules editor (section 5).
+- Copy `txdb` into pennywise, the rules editor (section 5).
 
 ### Phase 3 — developer modules
 - `dev.cashew`: sync control, Cashew marks, Cashew page, recurring drawer (F7.2, F8, F13).

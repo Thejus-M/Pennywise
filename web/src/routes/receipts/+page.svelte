@@ -67,7 +67,7 @@
 	};
 </script>
 
-<svelte:head><title>Receipts · penniwise</title></svelte:head>
+<svelte:head><title>Receipts · pennywise</title></svelte:head>
 
 <main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}

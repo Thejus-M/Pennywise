@@ -49,10 +49,10 @@ export function toCsv(rows: any[], h: CsvHelpers): string {
 	return '﻿' + lines.join('\r\n') + '\r\n';
 }
 
-/** "penniwise-FY26-27-2026-11-21.csv": the FY of the newest row shown. */
+/** "pennywise-FY26-27-2026-11-21.csv": the FY of the newest row shown. */
 export function csvFileName(rows: any[], today: string): string {
 	const newest = rows.reduce((m: string, t: any) => (t.date > m ? t.date : m), '') || today;
-	return `penniwise-${fyLabel(fyOf(newest)).replace(' ', '')}-${today}.csv`;
+	return `pennywise-${fyLabel(fyOf(newest)).replace(' ', '')}-${today}.csv`;
 }
 
 export function download(text: string, name: string) {

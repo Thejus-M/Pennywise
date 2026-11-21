@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The bill slip: a torn top edge, every item (names wrap), then the bill's own lines (discount, charges, GST, round off)
-	// and the total. Lines penniwise worked out so the bill adds up carry a
+	// and the total. Lines pennywise worked out so the bill adds up carry a
 	// small mark. When the lines still do not add up, the gap shows, with a
 	// button that fills it in (txdb receipt-balance).
 	import { M, store } from '#lib/store.svelte.ts';
@@ -44,7 +44,7 @@
 		<div class="rows extra">
 			{#each s.lines as l, i (i)}
 				<span class="d" class:sub={l.kind === 'sub'}>
-					{l.label}{#if l.workedOut}<span class="wo" title="Worked out by penniwise so the bill adds up">worked out</span>{/if}
+					{l.label}{#if l.workedOut}<span class="wo" title="Worked out by pennywise so the bill adds up">worked out</span>{/if}
 				</span>
 				<span class="a" class:off={!!l.note}>{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small> {l.note}</small>{/if}</span>
 			{/each}
