@@ -126,7 +126,7 @@
 		<Header back />
 		<h1 class="ptitle">Transactions</h1>
 		<ReviewBar />
-		<FilterBar bind:searchEl />
+		<FilterBar bind:searchEl showCount={false} />
 		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={() => store.exportCsv()}>Export CSV</button></p>
 		<TxnList rows={store.rows} />
 	</main>

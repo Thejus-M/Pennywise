@@ -127,7 +127,13 @@ class Store {
 			this.loadBanks();
 		}
 	}
-	filterChips: Any[] = $derived(M.activeFilterChips(this.filter, this.accountOptions));
+	/** The filter chips, with the category (it lives outside the filter) as one more chip. */
+	filterChips: Any[] = $derived([
+		...M.activeFilterChips(this.filter, this.accountOptions),
+		...(this.category ? [{ id: 'category', label: this.category }] : [])
+	]);
+	/** Active parts besides the search text (the Filter button's count). */
+	filterCount: number = $derived(M.countActive(this.filter) + (this.category ? 1 : 0));
 	filterBounds: Any = $derived(M.filterBounds(this.transactions));
 
 	billText: Record<string, string> = $derived.by(() => {
@@ -739,6 +745,10 @@ class Store {
 		this.filter = M.filterWithPart(M.defaultFilter(), 'tracked', 'untracked');
 	}
 	removeChip(id: string) {
+		if (id === 'category') {
+			this.category = '';
+			return;
+		}
 		this.filter = M.removeFilterPart(this.filter, id);
 		this.saveFilter();
 	}
