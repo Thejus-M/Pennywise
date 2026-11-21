@@ -85,6 +85,18 @@
 		billMode = '';
 	}
 
+	// The note, edited in place (no trip to the Edit tab).
+	let noting = $state(false);
+	let noteDraft = $state('');
+	function startNote() {
+		noteDraft = note || '';
+		noting = true;
+	}
+	function saveNote() {
+		if (noteDraft.trim() !== (note || '').trim()) store.setNote(t.id, noteDraft);
+		noting = false;
+	}
+
 	function saveEdit() {
 		if ((store.merchantNames[t.groupKey] || '') !== nameText.trim() && t.groupKey) store.rename(t.groupKey, nameText);
 		if (noteText.trim() !== (note || remark || '').trim()) store.setNote(t.id, noteText);
@@ -255,22 +267,37 @@
 			{#if t.groupKeyOrig}
 				<p class="dim2">Merged with another payee. <button class="link" onclick={() => store.unmergePayee(t.groupKeyOrig)}>Undo merge</button></p>
 			{/if}
-			<p><span class="dim2">Raw:</span> {t.merchant}</p>
-			<p class="dim1">{M.formatFullDate(t.date)} · {account}</p>
-			{#if note}<p><span class="dim2">Note:</span> {note}</p>{/if}
-			{#if remark && remark !== note}<p><span class="dim2">Remark:</span> {remark}</p>{/if}
-			{#if t.category}<p><span class="dim2">Category:</span> {t.category}{t.subcategory ? ' › ' + t.subcategory : ''}</p>{/if}
-			{#if t.balance != null}
-				<p>
-					<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3"> · worked out, not read from the statement</span>{/if}
-				</p>
-			{/if}
-			<div class="sect">
+			<div class="sect note-sect">
 				<div class="sect-head">
 					<span class="lbl">Note</span>
-					<button class="link" onclick={() => store.edit(t.id)}>{note ? 'Edit note' : 'Add note'}</button>
+					{#if !noting}<button class="link" onclick={startNote}>{note ? 'Edit' : 'Add note'}</button>{/if}
 				</div>
-				{#if note}<p class="note-text">{note}</p>{:else if remark}<p class="dim3">Bank remark: {remark}</p>{:else}<p class="dim3">No note yet.</p>{/if}
+				{#if noting}
+					<!-- svelte-ignore a11y_autofocus -->
+					<textarea
+						class="note-input"
+						bind:value={noteDraft}
+						rows="3"
+						maxlength="500"
+						placeholder={remark ? `Bank remark: ${remark}` : 'What was this for?'}
+						aria-label="Note"
+						autofocus
+						onkeydown={(e) => {
+							if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveNote();
+							if (e.key === 'Escape') { e.stopPropagation(); noting = false; }
+						}}
+					></textarea>
+					<div class="note-acts">
+						{#if note}<button class="btn small ghost danger-text" onclick={() => { noteDraft = ''; saveNote(); }}>Delete</button>{/if}
+						<span class="spacer"></span>
+						<button class="btn small ghost" onclick={() => (noting = false)}>Cancel</button>
+						<button class="btn small" onclick={saveNote}>Save</button>
+					</div>
+				{:else if note}
+					<button class="note-card" onclick={startNote} title="Edit the note">{note}</button>
+				{:else}
+					<button class="note-empty" onclick={startNote}>{remark ? `Bank remark: ${remark}` : 'No note yet. Tap to add one.'}</button>
+				{/if}
 			</div>
 
 			{#if t.amount < 0 && !isLeg}
@@ -324,6 +351,18 @@
 					{/if}
 				</div>
 			{/if}
+
+			<div class="sect">
+				<div class="sect-head"><span class="lbl">Details</span></div>
+				<p><span class="dim2">Raw:</span> {t.merchant}</p>
+				<p class="dim1">{M.formatFullDate(t.date)} · {account}</p>
+				{#if t.category}<p><span class="dim2">Category:</span> {t.category}{t.subcategory ? ' › ' + t.subcategory : ''}</p>{/if}
+				{#if t.balance != null}
+					<p>
+						<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3"> · worked out, not read from the statement</span>{/if}
+					</p>
+				{/if}
+			</div>
 
 			{#if side}
 				<dl class="more">
@@ -487,10 +526,6 @@
 	}
 	.sect p {
 		margin: 0;
-	}
-	.note-text {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
 	}
 	.slip-link {
 		display: block;
@@ -728,5 +763,59 @@
 	}
 	.offer .btn {
 		justify-self: start;
+	}
+	.note-card,
+	.note-empty {
+		display: block;
+		width: 100%;
+		padding: 10px 12px;
+		border-radius: 12px;
+		border: 0;
+		text-align: left;
+		font: inherit;
+		font-size: 14px;
+		line-height: 1.45;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		cursor: text;
+	}
+	.note-card {
+		background: color-mix(in srgb, var(--mark-note, var(--accent)) 12%, var(--raised));
+		color: var(--fg);
+		border-left: 3px solid var(--mark-note, var(--accent));
+	}
+	.note-empty {
+		background: none;
+		border: 1px dashed var(--sep);
+		color: var(--dim-3);
+	}
+	.note-input {
+		width: 100%;
+		min-height: 80px;
+		padding: 10px 12px;
+		border-radius: 12px;
+		border: 1px solid var(--accent);
+		background: var(--raised);
+		color: var(--fg);
+		font: inherit;
+		font-size: 14px;
+		line-height: 1.45;
+		resize: vertical;
+	}
+	.note-acts {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.note-acts .spacer {
+		flex: 1;
+	}
+	.danger-text {
+		color: var(--debit);
+	}
+	@media (pointer: coarse) {
+		.note-acts .btn {
+			min-height: 44px;
+		}
 	}
 </style>
