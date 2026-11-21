@@ -115,9 +115,17 @@
 	--ease-in: cubic-bezier(0.5, 0, 0.75, 0);
 	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 	--ease-settle: cubic-bezier(0.22, 1, 0.36, 1); /* ease-out-quint; overshoot lives in the keyframes */
+	--t-xfast: 90ms;
 	--t-fast: 120ms;
 	--t-mid: 180ms;
 	--t-slow: 240ms;
+	--t-xslow: 360ms;
+	--t-hero: 560ms;
+	/* A soft spring: about 4% overshoot, settles by 80%. linear() where the
+	   browser has it; the settle curve otherwise. */
+	--ease-spring: var(--ease-settle);
+	--ease-exit: cubic-bezier(0.4, 0, 1, 1);
+	--stagger: 28ms;
 	--elev: 0 12px 40px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
 	color-scheme: dark;
 }
@@ -540,12 +548,119 @@ a {
 	white-space: nowrap;
 }
 
+@supports (transition-timing-function: linear(0, 1)) {
+	:root {
+		--ease-spring: linear(0, 0.12 4%, 0.38 9%, 0.66 15%, 0.86 21%, 0.98 28%, 1.035 36%, 1.045 42%, 1.03 52%, 1.008 66%, 0.998 80%, 1);
+	}
+}
+
+/* ---- motion library (lib/motion.ts uses these) ------------------------- */
+
+/* Staging: a list that appears as a list rises in one after another. The
+   delay is capped at 8 steps so a long list never makes you wait. */
+@keyframes pw-rise {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.stagger-in {
+	animation: pw-rise var(--t-xslow) var(--ease-out) both;
+	animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+/* First data: content replaces the skeleton with a soft fade and rise. */
+.enter {
+	animation: pw-rise var(--t-slow) var(--ease-out) both;
+}
+/* Something new arrived (a fetch): it slides down into place and glows,
+   then the glow fades (secondary action). */
+@keyframes pw-arrive {
+	0% {
+		opacity: 0;
+		transform: translateY(-14px);
+		background-color: rgb(var(--accent-rgb) / 0.28);
+	}
+	30% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		background-color: rgb(var(--accent-rgb) / 0);
+	}
+}
+.arrive {
+	animation: pw-arrive 2400ms var(--ease-out) both;
+	border-radius: 16px;
+}
+/* A value changed in place (a figure, a pill): a short lift and settle. */
+@keyframes pw-bump {
+	40% {
+		transform: translateY(-2px) scale(1.04);
+	}
+}
+.bump {
+	animation: pw-bump var(--t-slow) var(--ease-spring);
+}
+/* Accordion: height without animating height. Wrap the body in .fold; the
+   inner child must have min-height: 0 (the .fold > * rule sets it). */
+.fold {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows var(--t-slow) var(--ease-out),
+		opacity var(--t-mid) var(--ease-out);
+}
+.fold.open {
+	grid-template-rows: 1fr;
+	opacity: 1;
+}
+.fold > * {
+	min-height: 0;
+	overflow: hidden;
+}
+/* Shared indicator (use:glide): one pill moves between the options. */
+.glide-host {
+	position: relative;
+	isolation: isolate;
+}
+.glide-pill {
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: -1;
+	border-radius: var(--glide-radius, 10px);
+	background: var(--glide-bg, var(--accent-container));
+	pointer-events: none;
+	transition:
+		transform var(--t-xslow) var(--ease-spring),
+		width var(--t-xslow) var(--ease-spring),
+		height var(--t-xslow) var(--ease-spring),
+		opacity var(--t-fast) linear;
+}
+.glide-pill.instant {
+	transition: none;
+}
+/* Focus rings fade in instead of snapping. */
+:focus-visible {
+	transition: outline-offset var(--t-fast) var(--ease-out);
+}
+
+/* Reduced motion: no movement at all. Opacity and colour changes that carry
+   meaning stay, as short fades (The Still Screen Rule). */
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
 	*::after {
 		transition-duration: 0ms !important;
 		animation-duration: 0ms !important;
+		animation-delay: 0ms !important;
+	}
+	.fold,
+	.glide-pill,
+	.rm-fade {
+		transition-property: opacity !important;
+		transition-duration: 120ms !important;
 	}
 }
 
