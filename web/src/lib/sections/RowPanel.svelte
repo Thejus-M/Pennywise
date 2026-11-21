@@ -51,6 +51,19 @@
 			.sort((a: any, b: any) => a.diff - b.diff || a.d - b.d)
 			.slice(0, 6)
 	);
+	// Unlink asks for a second tap within 4 s (QA R2-5).
+	let unlinkArmed = $state(false);
+	let unlinkTimer: ReturnType<typeof setTimeout> | undefined;
+	function unlink(id: string) {
+		clearTimeout(unlinkTimer);
+		if (!unlinkArmed) {
+			unlinkArmed = true;
+			unlinkTimer = setTimeout(() => (unlinkArmed = false), 4000);
+			return;
+		}
+		unlinkArmed = false;
+		store.unlinkReceipt(id);
+	}
 	function saveBill() {
 		const lines = billLines(billRows);
 		if (!lines) return;
@@ -268,9 +281,10 @@
 							<span class="acts"></span>
 						{:else if receipt}
 							<span class="acts">
-								<button class="link" onclick={editBill}>Edit bill</button>
 								<a class="link" href="/receipts?id={receipt.id}">Open</a>
-								<button class="link" onclick={() => store.unlinkReceipt(receipt.id)}>Unlink</button>
+								<button class="link" onclick={editBill}>Edit bill</button>
+								<!-- QA R2-5: away from Open, and a second tap to confirm. -->
+								<button class="link unlink" class:armed={unlinkArmed} onclick={() => unlink(receipt.id)}>{unlinkArmed ? 'Tap again to unlink' : 'Unlink'}</button>
 							</span>
 						{:else if billMode === ''}
 							<span class="acts">
@@ -442,7 +456,30 @@
 	}
 	.acts {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 12px;
+	}
+	.unlink {
+		margin-left: 12px;
+	}
+	.unlink.armed {
+		color: var(--debit);
+	}
+	/* Touch: every text link in the panel is a 44 px target (QA R2-5). */
+	@media (pointer: coarse) {
+		.link {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+			padding: 0 4px;
+		}
+		.acts {
+			gap: 8px 16px;
+		}
+		.unlink {
+			margin-left: 16px;
+		}
 	}
 	.sect p {
 		margin: 0;

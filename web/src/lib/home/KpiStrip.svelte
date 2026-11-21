@@ -53,7 +53,7 @@
 		<span class="label">Spent</span>
 		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
 		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
-		{#if moved > 0}<button class="sub excl" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
+		{#if moved > 0}<button class="sub excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
 	</div>
 	<div class="kpi">
 		<span class="label">Money in</span>
@@ -192,6 +192,7 @@
 	/* Wraps instead of cutting the word (QA R1-14). */
 	.excl {
 		white-space: normal;
+		overflow: visible; /* the 44 px .hit area must not be clipped (QA R2-5) */
 		padding: 0;
 		background: none;
 		border: 0;
