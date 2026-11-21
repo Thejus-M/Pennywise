@@ -10,6 +10,8 @@
 	const items = $derived(receipt.items ?? []);
 	const s = $derived(slipLines(receipt));
 	const r = (n: number | null | undefined) => (n == null ? '' : (n < 0 ? '-' : '') + '₹' + M.formatGrouped(Math.abs(Number(n))));
+	/** 2, 0.486, 1.098: whole counts plain, weights to three places at most. */
+	const qtyText = (q: number) => (Number.isInteger(q) ? String(q) : String(Math.round(q * 1000) / 1000));
 	function balance() {
 		store.write(['receipt-balance', receipt.id]);
 		store.toast('Filling in what the bill is missing…');
@@ -28,11 +30,11 @@
 	<div class="rule"></div>
 	<div class="rows">
 		{#each items as it, i (i)}
+			{@const q = Number(it.qty)}
+			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
 			<span class="d">
-				{it.description || it.name || 'Item'}
-				{#if (it.qty && it.qty !== 1) || (it.rate && it.qty && Math.abs(it.rate * it.qty - (it.amount ?? 0)) < 0.01 && it.qty !== 1)}
-					<small>{it.qty} × {r(it.rate ?? (it.amount ?? 0) / it.qty)}</small>
-				{/if}
+				<span class="name">{it.description || it.name || 'Item'}</span>
+				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
 			</span>
 			<span class="a">{r(it.amount)}</span>
 		{/each}
@@ -117,10 +119,17 @@
 		min-width: 0;
 		line-height: 1.35;
 	}
-	.d small {
+	.name {
 		display: block;
-		font-family: var(--mono);
-		font-size: 11px;
+	}
+	/* Quantity x price under the item name: same font as the name, figures
+	   in fixed-width digits, so it lines up with the name above it. */
+	.qty {
+		display: block;
+		margin-top: 1px;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0;
 		color: var(--dim-3);
 	}
 	.a {
