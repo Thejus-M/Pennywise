@@ -76,7 +76,7 @@
 	<a class="kpi link lift-on-hover" href="/bills">
 		<span class="label">Credit used</span>
 		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
-		<span class="meter"><span style="width: {Math.min(100, used)}%"></span></span>
+		<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
 	</a>
 	<a class="kpi link lift-on-hover" href="/accounts">
 		<span class="label">Cash in banks</span>

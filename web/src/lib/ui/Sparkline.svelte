@@ -3,6 +3,7 @@
 	// by txdb, not read from the statement, are named in the title.
 	import { store, M } from '#lib/store.svelte.ts';
 	import { balanceSeries } from '#lib/insights.ts';
+	import { drawPath } from '#lib/motion.ts';
 
 	let { accountId, days = 90, width = 120, height = 28 }: { accountId: string; days?: number; width?: number; height?: number } = $props();
 	const s = $derived(balanceSeries(store.transactions, accountId, store.today, days));
@@ -29,7 +30,7 @@
 {#if s.points.length > 1}
 	<svg class="spark" viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label={title}>
 		<title>{title}</title>
-		<path d={path} class:derived={s.derived} />
+		<path d={path} class:derived={s.derived} use:drawPath={{ duration: 900, key: accountId }} />
 	</svg>
 {:else}
 	<span class="none" title={title}>–</span>

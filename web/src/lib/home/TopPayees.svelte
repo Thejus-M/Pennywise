@@ -38,11 +38,11 @@
 		<table class="tbl">
 			<thead><tr><th>Payee</th><th class="r">Times</th><th class="r">Total</th></tr></thead>
 			<tbody>
-				{#each list as p (p.key)}
+				{#each list as p, i (p.key)}
 					<tr class="click" onclick={() => open(p.name)}>
 						<td class="grow">
 							<span class="who"><CatAvatar category={p.category} amount={tab === 'in' ? 1 : -1} size={20} /><span class="name">{p.name}</span></span>
-							<span class="bar-cell thin"><span style="width: {(p.amount / max) * 100}%; background: {tab === 'in' ? 'var(--credit)' : 'var(--accent)'}"></span></span>
+							<span class="bar-cell thin"><span style="--i: {i}; width: {(p.amount / max) * 100}%; background: {tab === 'in' ? 'var(--credit)' : 'var(--accent)'}"></span></span>
 						</td>
 						<td class="r sub">{p.count}×</td>
 						<td class="r num" class:credit={tab === 'in'}>{tab === 'in' ? '+' : ''}{r(p.amount)}</td>

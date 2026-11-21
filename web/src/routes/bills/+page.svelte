@@ -125,7 +125,7 @@
 									<b style="color: {limitTone(p.percent)}">{Math.round(p.percent)}%</b>
 								{/if}
 							</div>
-							<div class="bar"><span style="width: max(2px, {Math.min(100, p.percent)}%); background: {limitTone(p.percent)}"></span></div>
+							<div class="bar"><span class="grow-x" style="width: max(2px, {Math.min(100, p.percent)}%); background: {limitTone(p.percent)}"></span></div>
 							{#if p.cards > 1}<p class="shared">One limit shared by {p.cards} cards</p>{/if}
 						</div>
 					{/each}
@@ -180,7 +180,7 @@
 								<b style="color: {limitTone(p.percent)}">{Math.round(p.percent)}%</b>
 							{/if}
 						</div>
-						<div class="bar"><span style="width: max(2px, {Math.min(100, p.percent)}%); background: {limitTone(p.percent)}"></span></div>
+						<div class="bar"><span class="grow-x" style="width: max(2px, {Math.min(100, p.percent)}%); background: {limitTone(p.percent)}"></span></div>
 						{#if p.cards > 1}<p class="shared">One limit shared by {p.cards} cards</p>{/if}
 					</div>
 				{/each}
