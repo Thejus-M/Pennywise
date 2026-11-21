@@ -25,13 +25,19 @@
 
 	// Pose to pose: the page swap runs as a view transition where supported.
 	onNavigate((nav) => {
-		const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
+		const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void> } };
 		if (!doc.startViewTransition || reduced() || nav.from?.url.pathname === nav.to?.url.pathname) return;
+		// The page gets its view-transition-name only while a swap runs. A
+		// name kept all the time makes the whole page one isolated layer
+		// (QA R1-2 residual: blank bands while flinging a long list).
+		const root = document.documentElement;
+		root.classList.add('vt');
 		return new Promise((resolve) => {
-			doc.startViewTransition!(async () => {
+			const t = doc.startViewTransition!(async () => {
 				resolve();
 				await nav.complete;
 			});
+			t.finished.finally(() => root.classList.remove('vt'));
 		});
 	});
 
@@ -88,6 +94,8 @@
 	.content {
 		flex: 1;
 		min-width: 0;
+	}
+	:global(html.vt) .content {
 		view-transition-name: main;
 	}
 	.activity {
