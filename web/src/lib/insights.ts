@@ -163,17 +163,42 @@ export function topPayees(rows: Txn[], ym: string, nameOf: (t: Txn) => string, l
 		.slice(0, limit);
 }
 
-/** One cell per day of the month: spend, a 0..4 level for colour (share of
- *  the month's biggest day), and
- *  whether a card bill falls due that day. */
-export function heatDays(rows: Txn[], ym: string, dueDates: string[] = []): { day: number; date: string; spend: number; level: number; due: boolean }[] {
+/** Money in for each day of the month (index 0 = day 1): credits that are
+ *  not transfers between your own accounts and not refunds. */
+export function dailyIncome(rows: Txn[], ym: string): number[] {
+	const out = new Array(daysInMonth(ym)).fill(0);
+	for (const t of rows) {
+		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t) || isRefund(t) || t.amount <= 0) continue;
+		const d = Number(t.date.slice(8, 10)) - 1;
+		if (d >= 0 && d < out.length) out[d] += t.amount;
+	}
+	return out.map((v) => Math.round(v * 100) / 100);
+}
+
+/** Spend of the Monday-to-Sunday week that holds day `i` (0-based), inside
+ *  the month. */
+export function weekSpend(days: number[], ym: string, i: number): number {
+	const [y, m] = ym.split('-').map(Number);
+	const dow = (new Date(y, m - 1, i + 1).getDay() + 6) % 7; // Monday = 0
+	let s = 0;
+	for (let k = Math.max(0, i - dow); k <= Math.min(days.length - 1, i - dow + 6); k++) s += days[k] ?? 0;
+	return Math.round(s * 100) / 100;
+}
+
+export type HeatDay = { day: number; date: string; spend: number; income: number; level: number; due: boolean };
+
+/** One cell per day of the month: spend, money in, a 0..4 level for colour
+ *  (share of the month's biggest day), and whether a card bill falls due
+ *  that day. */
+export function heatDays(rows: Txn[], ym: string, dueDates: string[] = []): HeatDay[] {
 	const days = dailySpend(rows, ym);
+	const income = dailyIncome(rows, ym);
 	const max = Math.max(0, ...days);
 	const due = new Set(dueDates);
 	return days.map((v, i) => {
 		const date = `${ym}-${String(i + 1).padStart(2, '0')}`;
 		const level = v <= 0 || max <= 0 ? 0 : Math.max(1, Math.ceil((4 * v) / max));
-		return { day: i + 1, date, spend: v, level, due: due.has(date) };
+		return { day: i + 1, date, spend: v, income: income[i], level, due: due.has(date) };
 	});
 }
 

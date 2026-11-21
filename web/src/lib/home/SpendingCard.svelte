@@ -4,7 +4,7 @@
 	// its figures; click to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, shiftYm, usualMonthSpend } from '#lib/insights.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
 
 	const W = 600;
 	const H = 120;
@@ -47,7 +47,7 @@
 		<span>Spending</span>
 		<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
 			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
-			<i class="now"></i>this month <i class="last"></i>last month{#if ideal.length}<i class="ideal"></i>usual pace{/if}
+			<i class="inc"></i>money in <i class="now"></i>this month <i class="last"></i>last month{#if ideal.length}<i class="ideal"></i>usual pace{/if}
 		</span>
 	</h2>
 	<div class="chart">
@@ -86,6 +86,8 @@
 			<div class="tip" class:low={py < 0.5} class:flip={px > 55} style="left: {px}%">
 				<b>{M.formatDate(dateOf(hover))}</b>
 				<span>day <span class="num">{rupees(days[hover] ?? 0)}</span></span>
+				<span>week <span class="num">{rupees(weekSpend(days, ym, hover))}</span></span>
+				{#if heat[hover]?.income > 0}<span class="credit">in <span class="num">+{rupees(heat[hover].income)}</span></span>{/if}
 				{#if hover < run.length}<span>so far <span class="num">{rupees(run[hover])}</span></span>{/if}
 				<span class="dim">last month <span class="num">{rupees(prev[hover] ?? prev[prev.length - 1] ?? 0)}</span></span>
 				{#if ideal.length}<span class="dim">usual pace <span class="num">{rupees(ideal[hover] ?? 0)}</span></span>{/if}
@@ -97,9 +99,10 @@
 			<button
 				class="cell l{d.level}"
 				class:due={d.due}
+				class:income={d.income > 0}
 				class:future={isNow && d.day > lastDay}
-				title="{M.formatDate(d.date)}: {rupees(d.spend)}{d.due ? ' · bill due' : ''}"
-				aria-label="{M.formatDate(d.date)}, spent {rupees(d.spend)}{d.due ? ', a card bill is due' : ''}"
+				title="{M.formatDate(d.date)}: {rupees(d.spend)}{d.income > 0 ? ' · in +' + rupees(d.income) : ''}{d.due ? ' · bill due' : ''}"
+				aria-label="{M.formatDate(d.date)}, spent {rupees(d.spend)}{d.income > 0 ? ', money in ' + rupees(d.income) : ''}{d.due ? ', a card bill is due' : ''}"
 				onpointerenter={() => (hover = d.day - 1)}
 				onpointerleave={() => (hover = null)}
 				onclick={() => open(d.day - 1)}
@@ -134,6 +137,12 @@
 	}
 	.legend .last {
 		background: var(--dim-4);
+	}
+	.legend .inc {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--credit);
 	}
 	.legend .ideal {
 		height: 0;
@@ -233,7 +242,7 @@
 		grid-auto-flow: column;
 		grid-auto-columns: 1fr;
 		gap: 3px;
-		margin-top: 8px;
+		margin-top: 12px;
 	}
 	.cell {
 		height: 14px;
@@ -259,6 +268,18 @@
 	}
 	.cell.future {
 		opacity: 0.35;
+	}
+	/* Money in: a small green tick above the day. */
+	.cell.income::before {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: -6px;
+		width: 4px;
+		height: 4px;
+		margin-left: -2px;
+		border-radius: 50%;
+		background: var(--credit);
 	}
 	.cell.due::after {
 		content: '';
