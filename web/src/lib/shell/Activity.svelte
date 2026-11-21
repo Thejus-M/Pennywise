@@ -64,6 +64,13 @@
 		font-size: 12px;
 		font-weight: 600;
 	}
+	/* Phone: above the tab bar, clear of the header word mark (QA R2-10). */
+	@media (max-width: 899px) {
+		.line {
+			top: auto;
+			bottom: calc(65px + 10px + env(safe-area-inset-bottom));
+		}
+	}
 	.pulse {
 		width: 7px;
 		height: 7px;
