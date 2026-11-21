@@ -10,7 +10,7 @@
 	import ReviewBar from '#lib/sections/ReviewBar.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { filterToQuery, queryToFilter, sameQuery } from '#lib/urlFilter.ts';
@@ -53,6 +53,14 @@
 	// button opens it over the list, and the active filters show as chips.
 	let paneOpen = $state(false);
 	let paneBtn = $state<HTMLButtonElement>();
+	let paneEl = $state<HTMLDivElement>();
+	/** Opens the pane and moves focus into it (QA R3-8). */
+	async function togglePane() {
+		if (paneOpen) return closePane();
+		paneOpen = true;
+		await tick();
+		paneEl?.querySelector<HTMLElement>('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')?.focus();
+	}
 	function closePane() {
 		paneOpen = false;
 		paneBtn?.focus();
@@ -96,7 +104,7 @@
 {#if store.wide}
 	<div class="page">
 		{#if paneOpen}<button class="pane-scrim" aria-label="Close filters" onclick={closePane}></button>{/if}
-		<div class="filters" class:open={paneOpen}><FiltersPane /></div>
+		<div class="filters" class:open={paneOpen} bind:this={paneEl}><FiltersPane /></div>
 		<section class="center" aria-label="Transactions">
 			<div class="top">
 				<h1>Transactions</h1>
@@ -119,7 +127,7 @@
 				/>
 			</label>
 			<div class="midbar">
-				<button class="btn small" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={() => (paneOpen = !paneOpen)}>
+				<button class="btn small" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={togglePane}>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
 					Filters{#if store.filterCount > 0}<span class="badge">{store.filterCount}</span>{/if}
 				</button>
