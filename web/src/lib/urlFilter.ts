@@ -44,7 +44,8 @@ export function queryToFilter(params: URLSearchParams, base: any, accountKeys: s
 		if (v && ok.includes(v)) f[k] = v;
 	}
 	const acct = params.get('acct');
-	if (acct) f.accounts = acct.split(',').filter((a) => accountKeys.includes(a));
+	// No accounts known yet (a cold load before the data is in): keep them all.
+	if (acct) f.accounts = acct.split(',').filter((a) => a && (accountKeys.length === 0 || accountKeys.includes(a)));
 	for (const k of ['min', 'max']) {
 		const v = Number(params.get(k));
 		if (params.has(k) && Number.isFinite(v) && v > 0) f[k] = v;
