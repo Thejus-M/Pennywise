@@ -352,6 +352,8 @@
 <style>
 	.panel {
 		position: relative;
+		min-width: 0;
+		max-width: 100%;
 		padding: calc(6 * var(--dp)) var(--row-px) calc(10 * var(--dp)) calc(58 * var(--dp));
 		animation: open 200ms var(--ease);
 	}
@@ -438,6 +440,8 @@
 	}
 	.sect {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
 		gap: 6px;
 		margin: 10px 0 0;
 		padding-top: 10px;
@@ -490,6 +494,7 @@
 	}
 	.slip-link {
 		display: block;
+		min-width: 0;
 		margin-top: 6px;
 		text-decoration: none;
 		color: inherit;
