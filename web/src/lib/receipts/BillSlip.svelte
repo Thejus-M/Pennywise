@@ -1,6 +1,5 @@
 <script lang="ts">
-	// The widget's bill slip: a torn top edge, every item with dotted
-	// leaders, then the bill's own lines (discount, charges, GST, round off)
+	// The bill slip: a torn top edge, every item (names wrap), then the bill's own lines (discount, charges, GST, round off)
 	// and the total. Lines penniwise worked out so the bill adds up carry a
 	// small mark. When the lines still do not add up, the gap shows, with a
 	// button that fills it in (txdb receipt-balance).
@@ -19,28 +18,43 @@
 
 <div class="slip">
 	<div class="head">
-		<b>{receipt.merchant || 'Bill'}</b>
-		<span>{receipt.date ? M.formatDate(receipt.date) : ''}{receipt.time ? ' · ' + M.formatClock(receipt.time) : ''}</span>
+		<b class="shop">{receipt.merchant || 'Bill'}</b>
+		<span class="meta">
+			{[receipt.date ? M.formatDate(receipt.date) : '', receipt.time ? M.formatClock(receipt.time) : '', receipt.platform || '', receipt.invoiceNo ? 'Bill ' + receipt.invoiceNo : '']
+				.filter(Boolean)
+				.join(' · ')}
+		</span>
 	</div>
-	{#each items as it, i (i)}
-		<div class="line">
-			<span class="d">{it.description || it.name || 'Item'}{it.qty && it.qty !== 1 ? ' × ' + it.qty : ''}</span>
-			<span class="dots"></span>
+	<div class="rule"></div>
+	<div class="rows">
+		{#each items as it, i (i)}
+			<span class="d">
+				{it.description || it.name || 'Item'}
+				{#if (it.qty && it.qty !== 1) || (it.rate && it.qty && Math.abs(it.rate * it.qty - (it.amount ?? 0)) < 0.01 && it.qty !== 1)}
+					<small>{it.qty} × {r(it.rate ?? (it.amount ?? 0) / it.qty)}</small>
+				{/if}
+			</span>
 			<span class="a">{r(it.amount)}</span>
-		</div>
-	{/each}
+		{/each}
+	</div>
 	{#if s.lines.length}
 		<div class="rule thin"></div>
-		{#each s.lines as l, i (i)}
-			<div class="line" class:sub={l.kind === 'sub'} class:off={!!l.note}>
-				<span class="d">{l.label}{#if l.workedOut}<span class="wo" title="Worked out by penniwise so the bill adds up"> · worked out</span>{/if}</span>
-				<span class="dots"></span>
-				<span class="a">{l.note === 'free' ? 'free' : r(l.amount)}{l.note && l.note !== 'free' ? ` (${l.note})` : ''}</span>
-			</div>
-		{/each}
+		<div class="rows extra">
+			{#each s.lines as l, i (i)}
+				<span class="d" class:sub={l.kind === 'sub'}>
+					{l.label}{#if l.workedOut}<span class="wo" title="Worked out by penniwise so the bill adds up">worked out</span>{/if}
+				</span>
+				<span class="a" class:off={!!l.note}>{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small> {l.note}</small>{/if}</span>
+			{/each}
+		</div>
 	{/if}
 	<div class="rule"></div>
-	<div class="line total"><span class="d">TOTAL</span><span class="dots"></span><span class="a">{r(s.printed ?? receipt.total)}</span></div>
+	<div class="rows total"><span class="d">Total</span><span class="a">{r(s.printed ?? receipt.total)}</span></div>
+	{#if receipt.paymentMethod || receipt.saved}
+		<p class="foot">
+			{#if receipt.paymentMethod}Paid by {receipt.paymentMethod}{/if}{#if receipt.paymentMethod && receipt.saved} · {/if}{#if receipt.saved}You saved <span class="num">{r(receipt.saved)}</span>{/if}
+		</p>
+	{/if}
 	{#if s.taxDoubtful}
 		<p class="doubt">These tax lines look wrong as read. Check them against the bill.</p>
 	{/if}
@@ -53,17 +67,21 @@
 </div>
 
 <style>
+	/* A paper bill: torn top edge, the shop centred, items whose names wrap
+	   (never cut off), figures in one right-hand column, a dashed rule and
+	   the total. It never grows wider than its container. */
 	.slip {
 		position: relative;
-		padding: 14px 12px 10px;
-		border-radius: 0 0 10px 10px;
+		min-width: 0;
+		max-width: 100%;
+		padding: 16px 14px 12px;
+		border-radius: 0 0 12px 12px;
 		background: var(--raised);
-		font-family: var(--mono);
-		font-size: 12px;
+		font-size: 13px;
 		display: grid;
-		gap: 3px;
+		gap: 8px;
+		overflow-wrap: anywhere;
 	}
-	/* Torn top edge. */
 	.slip::before {
 		content: '';
 		position: absolute;
@@ -74,54 +92,88 @@
 		background: radial-gradient(circle at 5px 0, transparent 4px, var(--raised) 4.5px) 0 0 / 10px 10px repeat-x;
 	}
 	.head {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		font-family: var(--sans);
-		font-size: 13px;
-		margin-bottom: 4px;
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		text-align: center;
 	}
-	.head span {
-		color: var(--dim-2);
+	.shop {
+		font-size: 14px;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.meta {
 		font-size: 12px;
+		color: var(--dim-2);
 	}
-	.line {
-		display: flex;
+	.rows {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 12px;
+		row-gap: 6px;
 		align-items: baseline;
-		gap: 6px;
 	}
 	.d {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		max-width: 70%;
+		min-width: 0;
+		line-height: 1.35;
 	}
-	.dots {
-		flex: 1;
-		border-bottom: 1px dotted rgb(var(--fg-rgb) / 0.25);
-		transform: translateY(-3px);
+	.d small {
+		display: block;
+		font-family: var(--mono);
+		font-size: 11px;
+		color: var(--dim-3);
 	}
 	.a {
+		font-family: var(--mono);
+		font-variant-numeric: tabular-nums;
+		text-align: right;
 		white-space: nowrap;
 	}
-	.line.sub {
+	.a small {
+		font-family: var(--sans);
+		font-size: 11px;
+		color: var(--dim-3);
+	}
+	.extra {
+		color: var(--dim-1);
+		font-size: 12px;
+	}
+	.d.sub {
 		color: var(--dim-2);
 	}
-	.line.off .a {
+	.a.off {
 		color: var(--dim-3);
 	}
 	.wo {
+		display: inline-block;
+		margin-left: 6px;
+		padding: 0 6px;
+		border-radius: 6px;
+		background: var(--accent-container);
 		color: var(--accent-text);
-		font-family: var(--sans);
-		font-size: 11px;
+		font-size: 10px;
+		font-weight: 700;
+		vertical-align: 1px;
+	}
+	.rule {
+		border-top: 1px dashed rgb(var(--fg-rgb) / 0.3);
 	}
 	.rule.thin {
 		border-top-style: dotted;
 		opacity: 0.6;
 	}
+	.total {
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.foot {
+		margin: 0;
+		text-align: center;
+		font-size: 12px;
+		color: var(--dim-2);
+	}
 	.doubt {
-		margin: 6px 0 0;
-		font-family: var(--sans);
+		margin: 0;
 		font-size: 12px;
 		color: var(--pending);
 	}
@@ -131,26 +183,18 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 6px;
-		margin-top: 6px;
 		padding: 6px 8px;
 		border-radius: 8px;
 		background: color-mix(in srgb, var(--pending) 14%, transparent);
-		font-family: var(--sans);
+		font-size: 12px;
 	}
 	.fix {
-		min-height: 32px;
-		padding: 0 10px;
-		border-radius: 8px;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-weight: 700;
 		border: 0;
-	}
-	.rule {
-		margin: 4px 0 2px;
-		border-top: 1px dashed rgb(var(--fg-rgb) / 0.3);
-	}
-	.total {
-		font-weight: 700;
 	}
 </style>
