@@ -265,7 +265,7 @@
 
 	<section class="card">
 		<h2>About</h2>
-		<button class="version" onclick={tapVersion}>
+		<button class="version hit" onclick={tapVersion}>
 			pennywise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}
 		</button>
 		{#if about?.dataFolder}<p class="cap dim2">Data folder: <code>{about.dataFolder}</code></p>{/if}
