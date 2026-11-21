@@ -324,7 +324,10 @@
 	.cell {
 		height: 14px;
 		border-radius: 3px;
-		background: var(--track);
+		/* background-color only (never the shorthand): the shorthand would
+		   reset background-clip, and on touch the cell draws inside a
+		   44 px hit area (QA R2-3). */
+		background-color: var(--track);
 		position: relative;
 		transition: transform var(--t-fast) var(--ease-settle);
 	}
@@ -343,27 +346,18 @@
 			padding: 15px 0;
 			background-clip: content-box;
 		}
-		.cell.income::before {
-			top: 9px;
-		}
-		.cell.due::after {
-			bottom: 9px;
-		}
-		.cell[data-armed] {
-			background-color: var(--fg);
-		}
 	}
 	.cell.l1 {
-		background: rgb(var(--accent-rgb) / 0.25);
+		background-color: rgb(var(--accent-rgb) / 0.25);
 	}
 	.cell.l2 {
-		background: rgb(var(--accent-rgb) / 0.45);
+		background-color: rgb(var(--accent-rgb) / 0.45);
 	}
 	.cell.l3 {
-		background: rgb(var(--accent-rgb) / 0.7);
+		background-color: rgb(var(--accent-rgb) / 0.7);
 	}
 	.cell.l4 {
-		background: var(--accent);
+		background-color: var(--accent);
 	}
 	.cell.future {
 		opacity: 0.35;
@@ -390,5 +384,17 @@
 		margin-left: -2px;
 		border-radius: 50%;
 		background: var(--debit);
+	}
+	@media (pointer: coarse) {
+		/* After the rules above, so the dots sit next to the drawn cell. */
+		.cell.income::before {
+			top: 9px;
+		}
+		.cell.due::after {
+			bottom: 9px;
+		}
+		.cell[data-armed] {
+			background-color: var(--fg);
+		}
 	}
 </style>
