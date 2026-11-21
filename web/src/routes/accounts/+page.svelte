@@ -88,7 +88,7 @@
 								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
 								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
 								<td>{#if l.lockable}<Sparkline accountId={l.id} />{/if}</td>
-								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
+								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
 								<td class="grow sub">{#if i === 0 && st?.message}{summary(st.message)}{/if}</td>
 								<td class="r act">
 									{#if i === 0}
@@ -131,11 +131,13 @@
 				{:else if !b.installed}
 					<p class="muted">Not installed yet. <a href="/settings">Install it in Settings</a>.</p>
 				{:else}
-					<p class="state {f}"><span class="dot"></span>{stateText[f]} · {ago(store.lastFetched[b.txdb])}</p>
-					{#if f === 'mismatch'}<p class="msg">{store.bankProblems(b.txdb)} running-balance mismatch{store.bankProblems(b.txdb) > 1 ? 'es' : ''}. A row may be missing or changed.</p>{/if}
+					<p class="state {f}"><span class="dot"></span>{stateText[f]} · {ago(store.lastFetched[b.txdb], store.now)}</p>
+					<!-- The link follows the mismatch state, not the last fetch message (QA R2-11). -->
+					{#if f === 'mismatch'}<p class="msg">{store.bankProblems(b.txdb)} running-balance mismatch{store.bankProblems(b.txdb) > 1 ? 'es' : ''}. A row may be missing or changed.</p>
+						<a class="mm hit" href={checkHref(b.txdb)}>Check the rows in Transactions</a>{/if}
 					{#if st?.message}
 						<p class="msg">{summary(st.message)}</p>
-						{#if /mismatch/i.test(st.message)}<a class="mm hit" href={checkHref(b.txdb)}>Check the rows in Transactions</a>{/if}
+						{#if f !== 'mismatch' && /mismatch/i.test(st.message)}<a class="mm hit" href={checkHref(b.txdb)}>Check the rows in Transactions</a>{/if}
 						<details class="log"><summary class="hit">Fetch log <Icon name="down" size={14} /></summary><pre>{st.message}</pre></details>
 					{/if}
 					<ul>

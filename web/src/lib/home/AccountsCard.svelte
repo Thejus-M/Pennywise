@@ -64,7 +64,7 @@
 							<td class="r" class:debit={a.tone === 'debit'} class:credit={a.tone === 'credit'}>
 								{#if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
 							</td>
-							<td class="r sub">{#if i === 0}<span class="dot {f}" title={freshnessText[f]} aria-label={freshnessText[f]}></span><span class="wide-only">{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
+							<td class="r sub">{#if i === 0}<span class="dot {f}" title={freshnessText[f]} aria-label={freshnessText[f]}></span><span class="wide-only">{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
 							<td class="r">
 								{#if i === 0}
 									<button
