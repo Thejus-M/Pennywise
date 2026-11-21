@@ -13,6 +13,14 @@
 
 	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'all';
 	let tab = $state<Tab>(store.toLink > 0 ? 'unmatched' : 'all');
+	// The first tab once the data is in, so a cold load and an in-app visit
+	// open the same tab (QA R1-18). A tab the user picked stays.
+	let tabSettled = !!store.snap;
+	$effect(() => {
+		if (tabSettled || !store.snap) return;
+		tabSettled = true;
+		tab = store.toLink > 0 ? 'unmatched' : 'all';
+	});
 	const tabs: [Tab, string][] = [
 		['unmatched', 'To link'],
 		['linked', 'Linked'],
@@ -24,7 +32,21 @@
 	const list = $derived(tab === 'all' ? store.receipts : store.receipts.filter((r: any) => r.state === tab));
 	const selId = $derived(page.url.searchParams.get('id'));
 	const sel = $derived(selId ? store.receipts.find((r: any) => r.id === selId) : store.wide ? list[0] : null);
-	const open = (id: string | null) => goto(id ? `/receipts?id=${id}` : '/receipts', { replaceState: true });
+	// Phone: opening a receipt adds a history entry, so Back closes it and
+	// stays on Receipts (QA R1-5). Big screens switch in place.
+	let pushed = false;
+	const open = (id: string | null) => {
+		if (!store.wide && id && !selId) {
+			pushed = true;
+			return goto(`/receipts?id=${id}`);
+		}
+		if (!store.wide && !id && pushed) {
+			pushed = false;
+			history.back();
+			return;
+		}
+		return goto(id ? `/receipts?id=${id}` : '/receipts', { replaceState: true });
+	};
 
 	let reader = $state<{ reader: boolean; inbox: string } | null>(null);
 	let fileEl = $state<HTMLInputElement>();
@@ -55,7 +77,7 @@
 			<p class="lead">Photos of shop bills. Link each one to the payment it was for.</p>
 		</div>
 		<div class="add">
-			<input bind:this={fileEl} type="file" accept="image/*" capture="environment" multiple hidden onchange={add} />
+			<input bind:this={fileEl} type="file" accept="image/*" multiple hidden onchange={add} />
 			<button class="btn primary" use:press onclick={() => fileEl?.click()}>Add receipt</button>
 		</div>
 	</header>
@@ -71,7 +93,7 @@
 
 	<nav class="tabs" aria-label="Receipt groups">
 		{#each tabs as [t, label] (t)}
-			<button class:on={tab === t} use:press onclick={() => (tab = t)}>{label} <span class="n">{count(t)}</span></button>
+			<button class:on={tab === t} use:press onclick={() => { tabSettled = true; tab = t; }}>{label} <span class="n">{count(t)}</span></button>
 		{/each}
 	</nav>
 
@@ -200,6 +222,16 @@
 		font-weight: 600;
 		color: var(--dim-1);
 		background: var(--chip);
+	}
+	/* Phone: one row that scrolls sideways, 44 px targets (QA R1-18, R1-9). */
+	.page:not(.wide) .tabs {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.page:not(.wide) .tabs button {
+		flex: none;
+		height: 44px;
 	}
 	.tabs button.on {
 		background: var(--accent-container);
