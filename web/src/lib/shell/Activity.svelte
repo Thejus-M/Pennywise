@@ -41,12 +41,22 @@
 {/if}
 
 <style>
+	/* A floating pill: it takes no room in the page, so it cannot push the
+	   content down and back (QA R1-11). Taps go through it. */
 	.line {
+		position: fixed;
+		top: calc(6px + env(safe-area-inset-top));
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 30;
+		pointer-events: none;
+		white-space: nowrap;
+		box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		width: fit-content;
-		margin: 6px auto 0;
+		margin: 0;
 		padding: 4px 12px;
 		border-radius: 999px;
 		background: var(--raised);
