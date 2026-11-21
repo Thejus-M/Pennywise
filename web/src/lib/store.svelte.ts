@@ -5,6 +5,7 @@ import * as M from '#lib/model/widget.js';
 import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
 import { freshness, type Freshness } from '#lib/insights.ts';
 import { csvFileName, download, toCsv } from '#lib/csv.ts';
+import { cacheGet, cacheSet } from '#lib/cache.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -21,6 +22,10 @@ class Store {
 	loading = $state(true);
 	/** The server could not be reached; data is from the cache. */
 	offline = $state(false);
+	/** A refresh is on its way (the "updating…" line). */
+	refreshing = $state(false);
+	/** Only the recent summary is in; the full list is still coming. */
+	partial = $state(false);
 	/** The last refresh failed (RECENT · NOT REFRESHED). */
 	refreshError = $state('');
 	cachedAt = $state('');
@@ -176,22 +181,26 @@ class Store {
 	// ---- loading ---------------------------------------------------------
 
 	init() {
-		const cached = load(SNAP_KEY);
-		if (cached) {
-			try {
-				this.snap = JSON.parse(cached);
-				this.etag = load(ETAG_KEY);
-				this.cachedAt = load('pw.cachedAt') ?? '';
-				this.loading = false;
-			} catch {
-				save(SNAP_KEY, null);
+		// Saved data first (IndexedDB), then the server. Small things (banks,
+		// about) come from localStorage at once.
+		this.restoreSmall();
+		cacheGet(SNAP_KEY).then((cached) => {
+			if (cached && !this.snap) {
+				try {
+					this.snap = JSON.parse(cached);
+					this.etag = load(ETAG_KEY);
+					this.cachedAt = load('pw.cachedAt') ?? '';
+					this.loading = false;
+					this.restoreFilter();
+				} catch {
+					cacheSet(SNAP_KEY, null);
+				}
 			}
-		}
+			this.refresh().then(() => this.restoreFilter());
+		});
 		const mq = window.matchMedia('(min-width: 900px)');
 		this.wide = mq.matches;
 		mq.addEventListener('change', (e) => (this.wide = e.matches));
-		this.restoreFilter();
-		this.refresh().then(() => this.restoreFilter());
 		this.connect();
 		this.loadAbout();
 		this.loadBanks();
@@ -213,15 +222,30 @@ class Store {
 			this.stale = true;
 			return;
 		}
+		this.refreshing = true;
 		try {
-			const res = await getSnapshot(force ? null : this.etag);
+			// Nothing saved yet: draw from the small recent summary first.
+			if (!this.snap) {
+				try {
+					const sum = await getSnapshot(null, 'summary');
+					if (sum && !this.snap) {
+						this.snap = JSON.parse(sum.text);
+						this.partial = true;
+						this.loading = false;
+					}
+				} catch {
+					/* the full read below reports the error */
+				}
+			}
+			const res = await getSnapshot(force || this.partial ? null : this.etag);
 			this.offline = false;
 			this.refreshError = '';
 			if (res) {
 				this.snap = JSON.parse(res.text);
+				this.partial = false;
 				this.etag = res.etag;
 				this.cachedAt = new Date().toISOString();
-				save(SNAP_KEY, res.text);
+				cacheSet(SNAP_KEY, res.text);
 				save(ETAG_KEY, res.etag);
 				save('pw.cachedAt', this.cachedAt);
 				this.applyPendingLinks();
@@ -234,6 +258,23 @@ class Store {
 			}
 		} finally {
 			this.loading = false;
+			this.refreshing = false;
+		}
+	}
+
+	/** The last banks and about answers, so Accounts and Settings draw at once. */
+	private restoreSmall() {
+		try {
+			const b = load('pw.banks');
+			if (b) this.banks = JSON.parse(b);
+			const a = load('pw.about');
+			if (a) {
+				const x = JSON.parse(a);
+				this.developer = !!x.developer;
+				this.modules = x.modules ?? {};
+			}
+		} catch {
+			/* old or broken value */
 		}
 	}
 
@@ -288,6 +329,7 @@ class Store {
 			const a = await api.get<Any>('/about');
 			this.developer = !!a.developer;
 			this.modules = a.modules ?? {};
+			save('pw.about', JSON.stringify({ developer: a.developer, modules: a.modules }));
 		} catch {
 			/* offline */
 		}
@@ -297,6 +339,7 @@ class Store {
 		try {
 			const b = await api.get<Any>('/banks');
 			this.banks = b.banks;
+			save('pw.banks', JSON.stringify(b.banks));
 			this.running = b.running;
 			const st: Record<string, Any> = {};
 			for (const x of b.banks) st[x.id] = x.status;

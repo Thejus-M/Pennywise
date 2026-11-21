@@ -9,6 +9,7 @@
 	import AccountsCard from '#lib/home/AccountsCard.svelte';
 	import CategoriesCard from '#lib/home/CategoriesCard.svelte';
 	import TopPayees from '#lib/home/TopPayees.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
 
 	$effect(() => {
 		if (store.wide) goto('/', { replaceState: true });
@@ -20,11 +21,18 @@
 <main class="feed">
 	<Header />
 	<h1>Insights</h1>
-	<KpiStrip />
-	<SpendingCard />
-	<CategoriesCard limit={12} />
-	<TopPayees limit={10} />
-	<AccountsCard />
+	{#if store.snap}
+		<KpiStrip />
+		<SpendingCard />
+		<CategoriesCard limit={12} />
+		<TopPayees limit={10} />
+		<AccountsCard />
+	{:else}
+		<Skeleton kind="kpi" rows={8} />
+		<Skeleton height={200} />
+		<Skeleton rows={8} />
+		<Skeleton rows={6} />
+	{/if}
 </main>
 
 <style>

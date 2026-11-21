@@ -8,6 +8,7 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import TxnRow from './TxnRow.svelte';
 	import TransferRow from './TransferRow.svelte';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
 
 	let { rows, scroller }: { rows: any[]; scroller?: HTMLElement } = $props();
 
@@ -94,7 +95,12 @@
 	{/each}
 </div>
 
-{#if !store.loading && rows.length === 0}
+{#if !store.snap}
+	<Skeleton kind="rows" rows={10} />
+{:else if store.partial}
+	<p class="empty">Loading older rows…</p>
+{/if}
+{#if store.snap && !store.loading && rows.length === 0 && !store.partial}
 	{#if store.transactions.length === 0}
 		<p class="empty">No transactions yet. Fetch a bank to start.</p>
 	{:else}

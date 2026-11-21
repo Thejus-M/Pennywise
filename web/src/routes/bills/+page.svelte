@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import Money from '#lib/ui/Money.svelte';
 	// Bills: one card per credit card with every detail, and the credit
 	// limit pools. FEATURES §5.
@@ -52,7 +53,9 @@
 		</div>
 	</header>
 
-	{#if store.cardList.length === 0}
+	{#if !store.snap}
+		<Skeleton rows={6} height={220} />
+	{:else if store.cardList.length === 0}
 		<p class="empty">No credit cards yet. They appear after a bank fetch that reads a card.</p>
 	{/if}
 

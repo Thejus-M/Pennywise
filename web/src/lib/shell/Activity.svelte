@@ -4,6 +4,7 @@
 	// last error. The QR and OTP steps open LoginDialog.
 	import { store } from '#lib/store.svelte.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
+	import { ago } from '#lib/insights.ts';
 
 	const runBank = $derived(store.banks.find((b) => b.id === store.running));
 	const status = $derived(store.running ? store.fetchStatus[store.running] : null);
@@ -12,7 +13,18 @@
 	const errorKey = $derived(errorBank ? errorBank.id + (store.fetchStatus[errorBank.id]?.updated ?? '') : '');
 </script>
 
-{#if runBank}
+{#if !runBank && !(errorBank && errorKey !== dismissed) && store.snap && (store.partial || store.offline || (store.refreshing && store.cachedAt))}
+	<div class="line" role="status" aria-live="polite">
+		<span class="pulse" class:still={store.offline}></span>
+		{#if store.offline}
+			Offline · showing saved data from {ago(store.cachedAt)}
+		{:else if store.partial}
+			Showing the last 60 days · loading the rest…
+		{:else}
+			Showing saved data from {ago(store.cachedAt)} · updating…
+		{/if}
+	</div>
+{:else if runBank}
 	<div class="bar" role="status" aria-live="polite">
 		<BankMark bank={runBank.txdb} size={14} />
 		<span class="msg" class:debit={status?.stage === 'error'}><b>{runBank.label}</b> {status?.message || 'starting…'}</span>
@@ -29,6 +41,38 @@
 {/if}
 
 <style>
+	.line {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: fit-content;
+		margin: 6px auto 0;
+		padding: 4px 12px;
+		border-radius: 999px;
+		background: var(--raised);
+		color: var(--dim-2);
+		font-size: 12px;
+		font-weight: 600;
+	}
+	.pulse {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+	.pulse.still {
+		background: var(--dim-4);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.pulse:not(.still) {
+			animation: blink 1s ease-in-out infinite;
+		}
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0.3;
+		}
+	}
 	.bar {
 		position: relative;
 		display: flex;
