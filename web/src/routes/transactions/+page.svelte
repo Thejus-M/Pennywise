@@ -58,6 +58,15 @@
 		paneBtn?.focus();
 	}
 
+	// A cold load keeps every account key from the URL (none are known
+	// yet). Once they are, an unknown key is dropped (QA R2-16).
+	$effect(() => {
+		const known = store.accountOptions.map((o: any) => o.key);
+		if (known.length === 0) return;
+		const stale = store.filter.accounts.filter((k: string) => !known.includes(k));
+		untrack(() => stale.forEach((k: string) => store.removeChip('acct:' + k)));
+	});
+
 	let scroller = $state<HTMLElement>();
 	let q = $state(store.filter.q ?? '');
 	let searchEl = $state<HTMLInputElement>();
