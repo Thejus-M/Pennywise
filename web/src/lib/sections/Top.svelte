@@ -30,7 +30,7 @@
 <section class="top">
 	<div class="hero">
 		<div class="figures">
-			<span class="month">{ms.monthLabel}</span>
+			<span class="month">{new Date(store.today + 'T00:00:00').toLocaleString('en-IN', { month: 'long' })}</span>
 			<span class="spent num">{rupees(ms.spent)}</span>
 			<span class="sub"><span class="label">spent</span> · <span class="credit num">+{rupees(ms.income)}</span> in</span>
 		</div>
