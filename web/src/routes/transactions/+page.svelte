@@ -8,6 +8,28 @@
 	import RowPanel from '#lib/sections/RowPanel.svelte';
 	import Header from '#lib/sections/Header.svelte';
 	import ReviewBar from '#lib/sections/ReviewBar.svelte';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
+	import { filterToQuery, queryToFilter } from '#lib/urlFilter.ts';
+
+	// TR11: the filter lives in the query string too. A link opens with its
+	// filter; every change rewrites the URL in place (no history entry).
+	let urlReady = $state(false);
+	onMount(() => {
+		const got = queryToFilter(new URLSearchParams(page.url.search), M.defaultFilter(), store.accountOptions.map((o: any) => o.key));
+		if (got) {
+			store.useUrlFilter(got.filter, got.category);
+			q = got.filter.q ?? '';
+		}
+		urlReady = true;
+	});
+	$effect(() => {
+		if (!urlReady) return;
+		const qs = filterToQuery(store.filter, store.category);
+		if (qs === page.url.search.replace(/^\?/, '')) return;
+		replaceState(qs ? `?${qs}` : page.url.pathname, page.state);
+	});
 
 	let scroller = $state<HTMLElement>();
 	let q = $state(store.filter.q ?? '');

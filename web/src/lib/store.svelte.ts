@@ -676,6 +676,12 @@ class Store {
 		save(FILTER_KEY, M.serializeFilter(this.filter, ''));
 	}
 	private filterRestored = false;
+	/** A filter from the URL wins over the one saved on this device. */
+	useUrlFilter(filter: Any, category: string) {
+		this.filterRestored = true;
+		this.filter = filter;
+		this.category = category;
+	}
 	/** Once, after the accounts are known, so a saved account that no longer
 	 *  exists is dropped. The search text and the month are never restored. */
 	private restoreFilter() {
