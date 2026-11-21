@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { firstTime } from '#lib/motion.ts';
 	// Home. Big screens: a dense dashboard (KPI strip, then tables).
 	// Phones: the single-column feed (summary, bank chips, bills, recent).
 	import { store } from '#lib/store.svelte.ts';
@@ -18,6 +19,8 @@
 	import { goto } from '$app/navigation';
 
 	let searchEl = $state<HTMLInputElement>();
+	// Motion: the cards rise in turn the first time data is shown.
+	const intro = $derived(!!store.snap && firstTime('home-cards'));
 
 	function keys(e: KeyboardEvent) {
 		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
@@ -53,22 +56,22 @@
 	<main class="home">
 		<KpiStrip />
 		<div class="grid">
-			<div class="spend"><SpendingCard /></div>
-			<div class="bills"><BillsCard /></div>
-			<div class="recent"><RecentCard count={12} /></div>
-			<div class="side">
+			<div class="spend" class:stagger-in={intro} style="--i: 1"><SpendingCard /></div>
+			<div class="bills" class:stagger-in={intro} style="--i: 2"><BillsCard /></div>
+			<div class="recent" class:stagger-in={intro} style="--i: 3"><RecentCard count={12} /></div>
+			<div class="side" class:stagger-in={intro} style="--i: 4">
 				<AccountsCard />
 				<CategoriesCard limit={7} />
 			</div>
-			<div class="payees"><TopPayees limit={7} /></div>
+			<div class="payees" class:stagger-in={intro} style="--i: 5"><TopPayees limit={7} /></div>
 		</div>
 	</main>
 {:else}
 	<main class="feed">
 		<Header />
-		<Top />
-		<PhoneBills />
-		<Recent bind:searchEl />
+		<div class:stagger-in={intro} style="--i: 0"><Top /></div>
+		<div class:stagger-in={intro} style="--i: 1"><PhoneBills /></div>
+		<div class:stagger-in={intro} style="--i: 2"><Recent bind:searchEl /></div>
 	</main>
 {/if}
 

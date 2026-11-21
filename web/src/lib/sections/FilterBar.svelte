@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { popIn, quintOut } from '#lib/motion.ts';
+	import { flip } from 'svelte/animate';
 	import CategoryFilter from './CategoryFilter.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { untrack } from 'svelte';
@@ -112,9 +114,9 @@
 {#if store.filterChips.length > 0}
 	<div class="chips">
 		{#each store.filterChips as c (c.id)}
-			<Chip active onclick={() => store.removeChip(c.id)} oncontextmenu={(e) => { e.preventDefault(); store.removeChip(c.id); }} title="Remove this filter">
+<span class="chip-wrap" animate:flip={{ duration: 240, easing: quintOut }} in:popIn={{ duration: 260 }} out:popIn={{ duration: 140 }}><Chip active onclick={() => store.removeChip(c.id)} oncontextmenu={(e) => { e.preventDefault(); store.removeChip(c.id); }} title="Remove this filter">
 				{chipText(c)} <Icon name="close" size={12} />
-			</Chip>
+			</Chip></span>
 		{/each}
 		{#if showCount}<span class="cap dim1 count-line">{store.filtered.length} of {store.transactions.length} rows</span>{/if}
 		<button class="link cap clear" onclick={() => store.clearFilters()}>Clear all</button>

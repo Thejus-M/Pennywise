@@ -22,11 +22,11 @@
 	<Header />
 	<h1>Insights</h1>
 	{#if store.snap}
-		<KpiStrip />
-		<SpendingCard />
-		<CategoriesCard limit={12} />
-		<TopPayees limit={10} />
-		<AccountsCard />
+		<div class="stagger-in" style="--i: 0"><KpiStrip /></div>
+		<div class="stagger-in" style="--i: 1"><SpendingCard /></div>
+		<div class="stagger-in" style="--i: 2"><CategoriesCard limit={12} /></div>
+		<div class="stagger-in" style="--i: 3"><TopPayees limit={10} /></div>
+		<div class="stagger-in" style="--i: 4"><AccountsCard /></div>
 	{:else}
 		<Skeleton kind="kpi" rows={8} />
 		<Skeleton height={200} />

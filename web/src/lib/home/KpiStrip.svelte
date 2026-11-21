@@ -4,10 +4,21 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
 	import { goto } from '$app/navigation';
-	import { countUp, press, glide } from '#lib/motion.ts';
+	import { countUp, press, glide, firstTime, rise } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const ym = $derived(store.homeMonth);
+	// Motion: tiles rise in one by one the first time; stepping months
+	// slides the month name the way you moved (secondary action: every
+	// figure counts to its new value).
+	const intro = firstTime('kpi-strip');
+	let dir = $state(0);
+	let lastYm = '';
+	$effect(() => {
+		const now = ym;
+		if (lastYm) dir = now > lastYm ? 1 : now < lastYm ? -1 : 0;
+		lastYm = now;
+	});
 	const fy = $derived(isFy(ym));
 	const isNow = $derived(ym === (fy ? fyOf(store.today) : store.today.slice(0, 7)));
 	const ms = $derived(periodSummary(store.transactions, ym));
@@ -44,45 +55,45 @@
 				<button class="hit" class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
 				<button class="hit" class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
 			</span>
-			<span class="title">{periodName(ym)}</span>
+			<span class="title-wrap">{#key ym}<span class="title" in:rise={{ x: dir * 18, y: 0, duration: 300 }}>{periodName(ym)}</span>{/key}</span>
 		</div>
 		<button class="nav hit" aria-label={fy ? 'Next year' : 'Next month'} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
 	</div>
 
-	<div class="kpi main">
+	<div style="--i: 0" class:stagger-in={intro} class="kpi main">
 		<span class="label">Spent</span>
 		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
 		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
 		{#if moved > 0}<button class="sub excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
 	</div>
-	<div class="kpi">
+	<div style="--i: 1" class:stagger-in={intro} class="kpi">
 		<span class="label">Money in</span>
 		<span class="v credit" use:countUp={{ value: ms.income, format: r }}></span>
 	</div>
-	<div class="kpi">
+	<div style="--i: 2" class:stagger-in={intro} class="kpi">
 		<span class="label">Net</span>
 		<span class="v" class:credit={ms.net >= 0} class:debit={ms.net < 0} use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
 	</div>
-	<div class="kpi">
+	<div style="--i: 3" class:stagger-in={intro} class="kpi">
 		<span class="label">Refunded</span>
 		<span class="v" use:countUp={{ value: ms.refunded, format: r }}></span>
 		<span class="sub" title="A refund is neither money in nor spending: it and the refunded part of its purchase are left out">not counted</span>
 	</div>
-	<a class="kpi link lift-on-hover" href="/bills">
+	<a style="--i: 4" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">To pay</span>
 		<span class="v" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
 		<span class="sub"><span class="num">{r(store.billsNext)}</span> this cycle</span>
 	</a>
-	<a class="kpi link lift-on-hover" href="/bills">
+	<a style="--i: 5" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">Credit used</span>
 		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
 		<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
 	</a>
-	<a class="kpi link lift-on-hover" href="/accounts">
+	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
 		<span class="label">Cash in banks</span>
 		<span class="v" use:countUp={{ value: cash, format: r }}></span>
 	</a>
-	<a class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
+	<a style="--i: 7" class:stagger-in={intro} class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
 		<span class="label">To review</span>
 		<span class="v not-money" class:accent={store.toReview > 0}>{store.toReview}</span>
 		<span class="sub">{store.dupes.length ? `${store.dupes.length} possible cop${store.dupes.length > 1 ? 'ies' : 'y'}` : store.toReview ? 'rows to check' : 'all done'}</span>
@@ -113,6 +124,13 @@
 		display: grid;
 		min-width: 120px;
 		text-align: center;
+	}
+	.title-wrap {
+		display: grid;
+		overflow: hidden;
+	}
+	.title-wrap > .title {
+		grid-area: 1 / 1;
 	}
 	.title {
 		font-size: 15px;
