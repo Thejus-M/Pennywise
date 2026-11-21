@@ -40,7 +40,10 @@
 		return hits.slice(0, 9);
 	});
 
+	// Focus goes back where it was when the palette closes (QA R2-13).
+	let back: HTMLElement | null = null;
 	function show() {
+		back = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
 		q = '';
 		sel = 0;
 		open = true;
@@ -73,7 +76,11 @@
 
 <svelte:window onkeydown={keys} />
 
-<dialog bind:this={dialog} onclose={() => (open = false)} aria-label="Command palette">
+<dialog bind:this={dialog} onclose={() => {
+	open = false;
+	if (back?.isConnected) back.focus();
+	back = null;
+}} aria-label="Command palette">
 	<label class="field">
 		<Icon name="right" size={16} />
 		<input bind:this={input} bind:value={q} oninput={() => (sel = 0)} onkeydown={listKeys} placeholder="Type a page, bank, category or a search" aria-label="Command" />

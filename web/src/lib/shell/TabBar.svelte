@@ -21,6 +21,18 @@
 	const moreOn = $derived(more.some((m) => current(m.href)));
 
 	let open = $state(false);
+	// The sheet takes focus when it opens and gives it back to More when it
+	// closes (QA R2-13).
+	let moreBtn = $state<HTMLButtonElement>();
+	let sheet = $state<HTMLElement>();
+	function toggle() {
+		open = !open;
+		if (open) queueMicrotask(() => sheet?.querySelector<HTMLElement>('a, button')?.focus());
+	}
+	function close() {
+		open = false;
+		moreBtn?.focus();
+	}
 	let theme = $state(getPref('theme'));
 	let hidden = $state(amountsHidden());
 	function cycleTheme() {
@@ -34,11 +46,11 @@
 	});
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) open = false; }} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) close(); }} />
 
 {#if open}
-	<button class="scrim" aria-label="Close menu" onclick={() => (open = false)}></button>
-	<div class="sheet" role="dialog" aria-label="More">
+	<button class="scrim" aria-label="Close menu" onclick={close}></button>
+	<div class="sheet" role="dialog" aria-modal="true" aria-label="More" bind:this={sheet}>
 		{#each more as m (m.href)}
 			<a href={m.href} class:on={current(m.href)} use:press>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icon} /></svg>
@@ -72,7 +84,7 @@
 			<span class="label">{t.label}</span>
 		</a>
 	{/each}
-	<button class:on={open || moreOn} aria-expanded={open} use:press onclick={() => (open = !open)}>
+	<button class:on={open || moreOn} aria-expanded={open} use:press bind:this={moreBtn} onclick={toggle}>
 		<span class="pill">
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
 			{#if store.toLink > 0}<span class="dot accent"></span>{/if}
