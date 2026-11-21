@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -164,5 +164,26 @@ describe('bank charge on a transfer', () => {
 		expect(dailySpend(rows, '2026-11')[2]).toBe(10);
 		expect(categorySpend(rows, '2026-11')).toEqual([{ name: 'Bank & Card Fees', amount: 10, count: 1, share: 1 }]);
 		expect(periodSummary(rows, '2026-11', M.monthSummary).spent).toBe(10);
+	});
+});
+
+describe('changes and sources', () => {
+	it('ranks the biggest moves both ways, a missing category as a fall', () => {
+		const list = [{ name: 'Food', amount: 900, share: 0.9, count: 3 }, { name: 'Fuel', amount: 100, share: 0.1, count: 1 }];
+		const usual = new Map([['Food', 300], ['Fuel', 120], ['Rent', 5000]]);
+		const ch = categoryChanges(list, usual);
+		expect(ch.map((c) => c.name)).toEqual(['Rent', 'Food', 'Fuel']);
+		expect(ch[0].change).toBe(-5000);
+		expect(ch[1].change).toBe(600);
+	});
+	it('money-in sources leave out transfers and refunds', () => {
+		const rows = [
+			{ date: '2026-11-01', amount: 50000, groupKey: 'acme' },
+			{ date: '2026-11-15', amount: 2000, groupKey: 'acme' },
+			{ date: '2026-11-02', amount: 9000, groupKey: 'me', transferId: 'x' },
+			{ date: '2026-11-03', amount: 300, groupKey: 'shop', refundOf: 'y' }
+		];
+		const s = topSources(rows, '2026-11', (t) => t.groupKey);
+		expect(s).toEqual([{ key: 'acme', name: 'acme', amount: 52000, count: 2, category: '' }]);
 	});
 });

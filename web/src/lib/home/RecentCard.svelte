@@ -68,24 +68,6 @@
 </section>
 
 <style>
-	.tabs {
-		display: flex;
-		gap: 4px;
-	}
-	.tabs button {
-		padding: 4px 10px;
-		border-radius: 8px;
-		font-size: 13px;
-		font-weight: 700;
-		color: var(--dim-2);
-	}
-	.tabs button:hover {
-		background: var(--fill-hover);
-	}
-	.tabs button.on {
-		background: var(--fill-selected);
-		color: var(--fg);
-	}
 	.nm {
 		display: flex;
 		align-items: center;

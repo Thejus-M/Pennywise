@@ -321,6 +321,34 @@ a {
 	font-size: 12px;
 }
 
+/* Tabs in a card title (Recent | To review, Categories | Changed, …). */
+.card-title .tabs {
+	display: flex;
+	gap: 4px;
+}
+
+.card-title .tabs button {
+	padding: 4px 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--dim-2);
+}
+
+.card-title .tabs button:hover {
+	background: var(--fill-hover);
+}
+
+.card-title .tabs button.on {
+	background: var(--fill-selected);
+	color: var(--fg);
+}
+@media (max-width: 899px) {
+	.card-title .tabs button {
+		min-height: 40px;
+	}
+}
+
 /* Dense data tables: 34px rows, small column labels, figures right-aligned
    in their own column. */
 .tbl {
