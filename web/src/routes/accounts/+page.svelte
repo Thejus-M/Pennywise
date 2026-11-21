@@ -9,6 +9,7 @@
 	import AccountLock from '#lib/ui/AccountLock.svelte';
 	import Sparkline from '#lib/ui/Sparkline.svelte';
 	import { press } from '#lib/motion.ts';
+	import { filterToQuery } from '#lib/urlFilter.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(n);
 	// AN7: arrange mode shows up and down buttons beside each bank.
@@ -27,6 +28,17 @@
 			if (x) out.push(x);
 		}
 		return out.join(' · ');
+	}
+	// QA R1-23: open Transactions on the accounts of this bank whose running
+	// balance does not add up (all of the bank's accounts if none is known).
+	function checkHref(bank: string) {
+		const known = new Set(store.accountOptions.map((o: any) => o.key));
+		const bad = Object.entries(store.balanceChecks)
+			.filter(([id, c]: [string, any]) => id.split('|')[0] === bank && (c?.problems ?? 0) > 0 && known.has(id))
+			.map(([id]) => id);
+		const accounts = bad.length ? bad : store.accountOptions.filter((o: any) => o.bank === bank).map((o: any) => o.key);
+		const qs = filterToQuery({ ...M.defaultFilter(), accounts });
+		return qs ? `/transactions?${qs}` : '/transactions';
 	}
 </script>
 
@@ -121,7 +133,7 @@
 					{#if f === 'mismatch'}<p class="msg">{store.bankProblems(b.txdb)} running-balance mismatch{store.bankProblems(b.txdb) > 1 ? 'es' : ''}. A row may be missing or changed.</p>{/if}
 					{#if st?.message}
 						<p class="msg">{summary(st.message)}</p>
-						{#if /mismatch/i.test(st.message)}<a class="mm hit" href="/transactions" onclick={() => store.clearFilters()}>Check the rows in Transactions</a>{/if}
+						{#if /mismatch/i.test(st.message)}<a class="mm hit" href={checkHref(b.txdb)}>Check the rows in Transactions</a>{/if}
 						<details class="log"><summary class="hit">Fetch log <Icon name="down" size={14} /></summary><pre>{st.message}</pre></details>
 					{/if}
 					<ul>

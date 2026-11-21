@@ -31,4 +31,7 @@ describe('filters in the URL', () => {
 		const back = queryToFilter(new URLSearchParams('dir=out&q=a&tracked=untracked'), M.defaultFilter(), [])!;
 		expect(sameQuery(filterToQuery(back.filter, back.category), '?dir=out&q=a&tracked=untracked')).toBe(true);
 	});
+	it('keeps the accounts when none are known yet (cold load)', () => {
+		expect(queryToFilter(new URLSearchParams('acct=HDFC%7Csavings%7C1234'), M.defaultFilter(), [])!.filter.accounts).toEqual(['HDFC|savings|1234']);
+	});
 });
