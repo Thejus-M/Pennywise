@@ -8,6 +8,10 @@ type Txn = any;
 
 const isTransfer = (t: Txn) => !!(t.transferId || t.transferSelf);
 const isRefund = (t: Txn) => t.refundOf !== undefined;
+/** The bank charge on the out side of a transfer (TR15): the only part of a
+ *  transfer that counts as spending, under the bank-fees category. */
+const feeOf = (t: Txn): number => (isTransfer(t) && t.amount < 0 && t.transferFee > 0 ? t.transferFee : 0);
+export const FEE_CATEGORY = 'Bank & Card Fees';
 
 export function daysInMonth(ym: string): number {
 	const [y, m] = ym.split('-').map(Number);
@@ -79,9 +83,13 @@ export function monthName(ym: string, long = true): string {
 export function dailySpend(rows: Txn[], ym: string): number[] {
 	const out = new Array(daysInMonth(ym)).fill(0);
 	for (const t of rows) {
-		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		if (!t.date || t.date.slice(0, 7) !== ym) continue;
 		const d = Number(t.date.slice(8, 10)) - 1;
 		if (d < 0 || d >= out.length) continue;
+		if (isTransfer(t)) {
+			out[d] += feeOf(t);
+			continue;
+		}
 		if (t.amount < 0) out[d] += -t.amount;
 		else if (isRefund(t)) out[d] -= t.amount;
 	}
@@ -101,12 +109,13 @@ export type CategorySlice = { name: string; amount: number; share: number; count
 export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
 	const by = new Map<string, { amount: number; count: number }>();
 	for (const t of rows) {
-		if (!inPeriod(t.date, ym) || isTransfer(t)) continue;
+		if (!inPeriod(t.date, ym)) continue;
 		let v = 0;
-		if (t.amount < 0) v = -t.amount;
+		if (isTransfer(t)) v = feeOf(t);
+		else if (t.amount < 0) v = -t.amount;
 		else if (isRefund(t)) v = -t.amount;
-		else continue;
-		const name = t.category || 'Uncategorized';
+		if (!v) continue;
+		const name = isTransfer(t) ? FEE_CATEGORY : t.category || 'Uncategorized';
 		const cur = by.get(name) ?? { amount: 0, count: 0 };
 		cur.amount += v;
 		cur.count += 1;
@@ -276,6 +285,7 @@ export function idealPace(usual: number, days: number): number[] {
  *  monthSummary rules, month by month). */
 export function periodSummary(rows: Txn[], p: string, monthSummary: (rows: Txn[], ref: string) => any) {
 	let spent = 0, income = 0, refunded = 0;
+	for (const t of rows) if (inPeriod(t.date, p)) spent += feeOf(t);
 	for (const m of periodMonths(p)) {
 		const s = monthSummary(rows, m + '-01');
 		spent += s.spent;
