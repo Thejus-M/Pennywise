@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Phone feed: RECENT header, selection, search and filters, then the
 	// virtual list scrolling with the page. FEATURES §6, §9, §12.
+	import { goto } from '$app/navigation';
 	import { store } from '#lib/store.svelte.ts';
 	import FilterBar from './FilterBar.svelte';
 	import TxnList from './TxnList.svelte';
@@ -33,6 +34,7 @@
 			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
 				{store.toReview} to review
 			</button>
+			<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>
 		{/if}
 		<span class="spacer"></span>
 		<button class="icon" class:on={store.selectionMode} title={store.selectionMode ? 'Done selecting' : 'Select'} aria-pressed={store.selectionMode} onclick={toggleSelection}>

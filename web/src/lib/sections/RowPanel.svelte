@@ -75,6 +75,8 @@
 	function pick(cat: string, sub: string) {
 		store.setCategory(t, cat, sub, onlyThis);
 		picking = false;
+		// Review run: a category answer also checks the row, then the next one opens.
+		if (store.reviewRun && store.openId === t.id) store.reviewNext(t.id);
 	}
 </script>
 
