@@ -3,7 +3,7 @@
 	// Bills: one card per credit card with every detail, and the credit
 	// limit pools. FEATURES §5.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { billDetails, tidy } from '#lib/bills.ts';
+	import { billDetails, tidy, billView } from '#lib/bills.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import NetworkMark from '#lib/ui/NetworkMark.svelte';
 	import Header from '#lib/sections/Header.svelte';
@@ -17,7 +17,7 @@
 	// Desktop: one table, fields down the side and one column per card.
 	const cols = $derived(
 		store.cardList.map((c: any) => {
-			const v = M.billRowView(c, M.isBillPaid(c, store.bills[c.last4]));
+			const v = billView(c, M.isBillPaid(c, store.bills[c.last4]), store.today);
 			const map = new Map(billDetails(c, store.creditPools).map((r) => [r.k, r.v]));
 			return { c, v, map };
 		})
@@ -131,7 +131,7 @@
 	<div class="grid">
 		{#each store.cardList as c (c.last4)}
 			{@const paid = M.isBillPaid(c, store.bills[c.last4])}
-			{@const v = M.billRowView(c, paid)}
+			{@const v = billView(c, paid, store.today)}
 			{@const network = M.cardNetwork({ accountType: 'credit', last4: c.last4 }, store.cardOverviews)}
 			<article class="card bill">
 				<header>

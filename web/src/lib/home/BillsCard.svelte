@@ -2,7 +2,7 @@
 	// Every card bill in one table: due date, bill, this cycle so far, state.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { tidy } from '#lib/bills.ts';
+	import { tidy, billView } from '#lib/bills.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -23,7 +23,7 @@
 		</thead>
 		<tbody>
 			{#each store.cardList as c (c.last4)}
-				{@const v = M.billRowView(c, M.isBillPaid(c, store.bills[c.last4]))}
+				{@const v = billView(c, M.isBillPaid(c, store.bills[c.last4]), store.today)}
 				{@const d = days(c.dueDate)}
 				<tr class="click" onclick={() => goto('/bills')} title={tidy(v.line2)}>
 					<td><span class="card-cell"><BankMark bank={c.bank} size={12} />{c.bank} <span class="sub">••{c.last4}</span></span></td>

@@ -67,3 +67,23 @@ export function billDetails(c: any, pools: any[]): { k: string; v: string }[] {
 	];
 	return rows.filter((r) => r.v);
 }
+
+/** The widget's bill row view, plus the part-paid state (BC2): money paid
+ *  into the card since the bill that does not cover all of it yet. The
+ *  row then says "₹X of ₹Y paid" and how much is left, and the pill reads
+ *  PART PAID (OVERDUE stays once the due day has passed). */
+export function billView(c: any, markedPaid: boolean, today = M.todayIso()) {
+	const v = M.billRowView(c, markedPaid);
+	const p = M.billParts(c);
+	const paid = Number(c?.paidSinceBill) || 0;
+	if (markedPaid || p.awaiting || p.inCredit || p.payNow <= 0 || paid <= 0) return { ...v, partPaid: null };
+	const total = paid + p.payNow;
+	const overdue = !!c.dueDate && c.dueDate < today;
+	return {
+		...v,
+		pill: overdue ? 'OVERDUE' : 'PART PAID',
+		pillTone: overdue ? 'debit' : 'pending',
+		line2: `${money(Math.round(paid))} of ${money(Math.round(total))} paid · ${money(Math.round(p.payNow))} left` + (v.line2 ? ' · ' + v.line2 : ''),
+		partPaid: { paid, total, left: p.payNow }
+	};
+}
