@@ -6,7 +6,7 @@
 	import LinkPicker from './LinkPicker.svelte';
 	import BillEditor from './BillEditor.svelte';
 	import BillSlip from './BillSlip.svelte';
-	import { receiptCommands, rowsFromItems, type BillRow } from './bill-lines';
+	import { receiptCommands, receiptNotes, rowsFromItems, slipLines, type BillRow } from './bill-lines';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
@@ -38,6 +38,10 @@
 	const hasPhoto = $derived(!!receipt.storedPath || !!receipt.imageSaved);
 	const r2 = (n: number | null | undefined) => (n == null ? '–' : '₹' + M.formatGrouped(Math.abs(Number(n))));
 	const stateText: Record<string, string> = { unmatched: 'To link', linked: 'Linked', cash: 'Paid in cash', ignored: 'Not a bill' };
+	// A bill with no item lines but a subtotal, fees or tax still gets the
+	// slip, which knows when the tax is already in a fee (QA R2-9).
+	const slip = $derived(!slipLines(receipt).empty);
+	const notes = $derived(receiptNotes(receipt, slip && !editing));
 	const title = $derived(receipt.merchant || (txn ? M.transactionDisplayName(txn, store.merchantNames) : '') || 'Receipt');
 
 	function remove() {
@@ -106,26 +110,19 @@
 					<label><span>Total</span><input class="num" bind:value={head.total} inputmode="decimal" /></label>
 				</div>
 				<BillEditor bind:rows target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
-			{:else if (receipt.items ?? []).length > 0}
+			{:else if slip}
 				<BillSlip {receipt} />
 			{:else}
 				<p class="sub">No items on this bill yet. Use Edit bill to type them.</p>
 			{/if}
 			<dl>
-				{#if (receipt.items ?? []).length === 0}
-					{#if receipt.subtotal}<dt>Subtotal</dt><dd class="num">{r2(receipt.subtotal)}</dd>{/if}
-					{#each receipt.fees ?? [] as f, i (i)}<dt>{f.label}</dt><dd class="num">{f.waived ? 'free' : r2(f.amount)}</dd>{/each}
-					{#if receipt.discount}<dt>Discount</dt><dd class="num">-{r2(receipt.discount)}</dd>{/if}
-					{#if receipt.tax}<dt>Tax</dt><dd class="num">{r2(receipt.tax)}</dd>{/if}
-					{#if receipt.roundOff}<dt>Round off</dt><dd class="num">{r2(receipt.roundOff)}</dd>{/if}
-				{/if}
-				{#if editing || (receipt.items ?? []).length === 0}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}
+				{#if editing || !slip}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}
 				{#if receipt.paymentMethod}<dt>Paid by</dt><dd>{receipt.paymentMethod}</dd>{/if}
 				{#if receipt.category?.category}<dt>Category</dt><dd>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}</dd>{/if}
 			</dl>
-			{#if (receipt.warnings ?? []).length > 0}
+			{#if notes.length > 0}
 				<ul class="warn">
-					{#each receipt.warnings as w, i (i)}<li>{w}</li>{/each}
+					{#each notes as w, i (i)}<li>{w}</li>{/each}
 				</ul>
 			{/if}
 		</div>

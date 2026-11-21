@@ -160,3 +160,25 @@ export function slipLines(r: any): {
 	const empty = items.length === 0 && lines.length === 0;
 	return { lines, computed, printed, gap, taxIncluded, ok: gap == null || Math.abs(gap) < 0.01, taxDoubtful, empty };
 }
+
+/** The reader's notes on a receipt in plain words (QA R2-8). A note the
+ *  page already shows another way is left out: "no grand total" once a
+ *  total is filled in, and the "parts add to" sums once the slip shows
+ *  its own gap line. */
+export function receiptNotes(r: any, slipShown: boolean): string[] {
+	const out: string[] = [];
+	for (const raw of r.warnings ?? []) {
+		const w = String(raw).trim();
+		if (!w) continue;
+		if (/^no grand total could be read/i.test(w)) {
+			if (r.total == null) out.push('No total could be read. Type it under Edit bill.');
+		} else if (/^(parts|items) add (up )?to /i.test(w)) {
+			if (!slipShown) out.push('The lines do not add up to the total.');
+		} else if (/totals agree/i.test(w)) out.push('The totals printed on the bill do not agree. Check the total.');
+		else if (/no line was labelled a total/i.test(w)) out.push('No line says Total, so the largest amount is used. Check it.');
+		else if (/LLM|ollama/i.test(w)) out.push('The local reader did not answer, so some fields may be missing.');
+		else if (/no date/i.test(w)) out.push("No date on the bill, so the photo's time is used.");
+		else out.push(w[0].toUpperCase() + w.slice(1) + (/[.!?]$/.test(w) ? '' : '.'));
+	}
+	return [...new Set(out)];
+}

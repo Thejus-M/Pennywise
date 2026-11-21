@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { billLines, billSum, billValid, parseAmount, receiptCommands, rowsFromItems } from './bill-lines';
+import { billLines, billSum, billValid, parseAmount, receiptCommands, receiptNotes, rowsFromItems } from './bill-lines';
 
 describe('bill lines', () => {
 	it('parses amounts liberally', () => {
@@ -92,5 +92,19 @@ describe('whole bill lines', () => {
 		const s = slipLines({ items: [], printedTotal: 500 });
 		expect(s.empty).toBe(true);
 		expect(s.lines).toEqual([]);
+	});
+});
+
+describe('receiptNotes (QA R2-8)', () => {
+	it('drops notes the page shows another way', () => {
+		const r = { total: 9.83, warnings: ['no grand total could be read', 'parts add to 0.00, the bill says 9.83 (9.83 not explained)'] };
+		expect(receiptNotes(r, true)).toEqual([]);
+		expect(receiptNotes({ ...r, total: null }, false)).toEqual(['No total could be read. Type it under Edit bill.', 'The lines do not add up to the total.']);
+	});
+	it('puts parser words in plain text and keeps unknown notes', () => {
+		expect(receiptNotes({ warnings: ["the local LLM returned nothing - is ollama running?", 'captured at the checkout screen'] }, true)).toEqual([
+			'The local reader did not answer, so some fields may be missing.',
+			'Captured at the checkout screen.'
+		]);
 	});
 });
