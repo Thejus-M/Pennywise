@@ -22,7 +22,7 @@
 		<span>penniwise</span>
 	</a>
 	<span class="spacer"></span>
-	{#if store.offline}<span class="off" title="Showing saved data">offline</span>{/if}
+	{#if store.offline && !store.snap}<span class="off" title="Showing saved data">offline</span>{/if}
 	{#each links as l (l.href)}
 		<a class="icon" class:on={page.url.pathname.startsWith(l.href)} href={l.href} aria-label={l.label} title={l.label}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={l.icon} /></svg>

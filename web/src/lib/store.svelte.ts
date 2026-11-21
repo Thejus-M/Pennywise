@@ -291,7 +291,15 @@ class Store {
 		};
 		es.onerror = () => {
 			es.close();
-			this.offline = true;
+			// A dropped event stream alone (screen off, a proxy timeout) is
+			// not "offline": ask the server once before saying so (QA R1-12).
+			fetch('/api/session', { cache: 'no-store' })
+				.then((r) => {
+					if (this.source === es) this.offline = !(r.ok || r.status === 401);
+				})
+				.catch(() => {
+					if (this.source === es) this.offline = true;
+				});
 			setTimeout(() => this.connect(), this.retry);
 			this.retry = Math.min(this.retry * 2, 10_000);
 		};
