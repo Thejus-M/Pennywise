@@ -45,6 +45,23 @@
 		store.showDay(dateOf(i));
 		goto('/transactions');
 	}
+	// Touch (QA R1-8): the day cells are narrow, so the first tap shows the
+	// day and a second tap on the same day opens it. Mouse: one click.
+	let armed = $state<number | null>(null);
+	function tapDay(e: MouseEvent, i: number) {
+		if (isNow && i + 1 > lastDay) {
+			hover = i;
+			return;
+		}
+		const touch = (e as PointerEvent).pointerType === 'touch' || (!('pointerType' in e) && matchMedia('(pointer: coarse)').matches);
+		if (touch && armed !== i) {
+			armed = i;
+			hover = i;
+			return;
+		}
+		armed = null;
+		open(i);
+	}
 	const avg = $derived(run.length ? run[run.length - 1] / run.length : 0);
 </script>
 
@@ -120,9 +137,10 @@
 				class:future={isNow && d.day > lastDay}
 				title="{M.formatDate(d.date)}: {rupees(d.spend)}{d.income > 0 ? ' · in +' + rupees(d.income) : ''}{d.due ? ' · bill due' : ''}"
 				aria-label="{M.formatDate(d.date)}, spent {rupees(d.spend)}{d.income > 0 ? ', money in ' + rupees(d.income) : ''}{d.due ? ', a card bill is due' : ''}"
-				onpointerenter={() => (hover = d.day - 1)}
-				onpointerleave={() => (hover = null)}
-				onclick={() => open(d.day - 1)}
+				data-armed={armed === d.day - 1 ? '' : undefined}
+				onpointerenter={(e) => e.pointerType !== 'touch' && (hover = d.day - 1)}
+				onpointerleave={(e) => e.pointerType !== 'touch' && (hover = null)}
+				onclick={(e) => tapDay(e, d.day - 1)}
 			></button>
 		{/each}
 	</div>
@@ -310,8 +328,30 @@
 		position: relative;
 		transition: transform var(--t-fast) var(--ease-settle);
 	}
-	.cell:hover {
-		transform: scaleY(1.4);
+	@media (hover: hover) {
+		.cell:hover {
+			transform: scaleY(1.4);
+		}
+	}
+	/* Touch: a 44 px tall hit area; the cell still draws 14 px. */
+	@media (pointer: coarse) {
+		.heat {
+			margin-top: 0;
+		}
+		.cell {
+			height: 44px;
+			padding: 15px 0;
+			background-clip: content-box;
+		}
+		.cell.income::before {
+			top: 9px;
+		}
+		.cell.due::after {
+			bottom: 9px;
+		}
+		.cell[data-armed] {
+			background-color: var(--fg);
+		}
 	}
 	.cell.l1 {
 		background: rgb(var(--accent-rgb) / 0.25);
