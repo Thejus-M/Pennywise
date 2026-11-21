@@ -37,3 +37,20 @@ export function toggleAmounts(): boolean {
 	applyPrefs();
 	return on;
 }
+
+/** Theme change with the circle reveal from the control that was pressed
+ *  (or from the centre). Plain swap under reduced motion. */
+export function setThemeAnimated(value: string, from?: { clientX?: number; clientY?: number; currentTarget?: EventTarget | null } | null) {
+	let x: number | undefined;
+	let y: number | undefined;
+	const el = from?.currentTarget as HTMLElement | null | undefined;
+	if (el?.getBoundingClientRect) {
+		const r = el.getBoundingClientRect();
+		x = r.left + r.width / 2;
+		y = r.top + r.height / 2;
+	} else if (from?.clientX != null) {
+		x = from.clientX;
+		y = from.clientY;
+	}
+	import('#lib/motion.ts').then(({ revealTheme }) => revealTheme(() => setPref('theme', value), x, y));
+}

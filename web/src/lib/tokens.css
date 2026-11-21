@@ -656,6 +656,19 @@ a {
 	animation-delay: calc(min(var(--i, 0), 10) * 32ms + 80ms);
 	transition: width var(--t-xslow) var(--ease-spring);
 }
+/* Theme reveal (revealTheme): the new theme is clipped to a growing
+   circle from the pressed control; the old one stays still under it. */
+:root.theme-vt::view-transition-old(root),
+:root.theme-vt::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+:root.theme-vt::view-transition-old(root) {
+	z-index: 0;
+}
+:root.theme-vt::view-transition-new(root) {
+	z-index: 1;
+}
 /* Focus rings fade in instead of snapping. */
 :focus-visible {
 	transition: outline-offset var(--t-fast) var(--ease-out);
