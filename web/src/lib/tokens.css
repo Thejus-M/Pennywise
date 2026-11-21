@@ -513,3 +513,19 @@ a {
 		animation-duration: 0ms !important;
 	}
 }
+
+/* Hide amounts (PS1): every money figure is blurred while the root carries
+   data-hide. Charts keep their shape and lose their figures. A figure that
+   needs hiding and is not caught here takes the .money class. */
+:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big, .tip span, .pill-amt) {
+	filter: blur(7px);
+	transition: filter var(--t-fast) var(--ease-out);
+}
+:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big):hover {
+	filter: none;
+}
+@media (hover: none) {
+	:root[data-hide] :is(.num, .amt, .bal, .money, .kpi .v, .big):hover {
+		filter: blur(7px);
+	}
+}

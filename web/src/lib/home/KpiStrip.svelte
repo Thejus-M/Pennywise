@@ -61,7 +61,7 @@
 	<a class="kpi link lift-on-hover" href="/bills">
 		<span class="label">To pay</span>
 		<span class="v" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
-		<span class="sub">{r(store.billsNext)} this cycle</span>
+		<span class="sub"><span class="num">{r(store.billsNext)}</span> this cycle</span>
 	</a>
 	<a class="kpi link lift-on-hover" href="/bills">
 		<span class="label">Credit used</span>

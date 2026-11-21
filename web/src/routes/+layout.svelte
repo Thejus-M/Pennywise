@@ -5,7 +5,7 @@
 	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { api, setUnauthorizedHandler } from '#lib/api.ts';
-	import { applyPrefs } from '#lib/prefs.ts';
+	import { applyPrefs, toggleAmounts } from '#lib/prefs.ts';
 	import Toasts from '#lib/ui/Toasts.svelte';
 	import Login from '#lib/sections/Login.svelte';
 	import Rail from '#lib/shell/Rail.svelte';
@@ -34,6 +34,17 @@
 		});
 	});
 
+	// Global keys: h hides or shows every amount.
+	function keys(e: KeyboardEvent) {
+		const el = e.target as HTMLElement | null;
+		const typing = !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.isContentEditable);
+		if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === 'h') {
+			e.preventDefault();
+			store.toast(toggleAmounts() ? 'Amounts hidden. Press h to show them.' : 'Amounts shown.');
+		}
+	}
+
 	onMount(async () => {
 		applyPrefs();
 		setUnauthorizedHandler(() => (state = 'out'));
@@ -48,6 +59,8 @@
 		}
 	});
 </script>
+
+<svelte:window onkeydown={keys} />
 
 {#if state === 'in'}
 	<div class="app" class:wide={store.wide}>
