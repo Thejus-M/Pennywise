@@ -40,7 +40,8 @@
 		<section class="center" aria-label="Transactions">
 			<div class="top">
 				<h1>Transactions</h1>
-				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span></span>
+				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span>
+					<button class="btn small ghost" title="Download the rows shown as CSV" onclick={() => store.exportCsv()}>Export CSV</button></span>
 			</div>
 			<ReviewBar />
 			<label class="search">
@@ -86,6 +87,7 @@
 		<Header back />
 		<ReviewBar />
 		<FilterBar bind:searchEl />
+		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={() => store.exportCsv()}>Export CSV</button></p>
 		<TxnList rows={store.rows} />
 	</main>
 {/if}
@@ -217,6 +219,22 @@
 	}
 	.hint dd {
 		margin: 0;
+	}
+	.count .btn {
+		margin-left: 8px;
+	}
+	.phone-count {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin: 0 4px;
+		font-size: 13px;
+		color: var(--dim-2);
+	}
+	.phone-count .link {
+		min-height: 40px;
+		color: var(--accent-text);
+		font-weight: 600;
 	}
 	.feed {
 		width: min(100%, 560px);
