@@ -232,6 +232,11 @@
 		font-size: 13px;
 		text-decoration: none;
 	}
+	/* The amount never breaks after its minus sign (QA R3-7). */
+	.linked .num {
+		flex: none;
+		white-space: nowrap;
+	}
 	.body {
 		display: grid;
 		grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
