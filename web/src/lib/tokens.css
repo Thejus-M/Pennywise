@@ -641,6 +641,21 @@ a {
 .glide-pill.instant {
 	transition: none;
 }
+/* Bars and meters (category share, top payees, credit used, limits) grow
+   from the left when they appear and glide when the value changes. A row
+   index in --i staggers them. */
+@keyframes pw-grow-x {
+	from {
+		transform: scaleX(0);
+	}
+}
+.bar-cell > span,
+.grow-x {
+	transform-origin: 0 50%;
+	animation: pw-grow-x 560ms var(--ease-spring) both;
+	animation-delay: calc(min(var(--i, 0), 10) * 32ms + 80ms);
+	transition: width var(--t-xslow) var(--ease-spring);
+}
 /* Focus rings fade in instead of snapping. */
 :focus-visible {
 	transition: outline-offset var(--t-fast) var(--ease-out);

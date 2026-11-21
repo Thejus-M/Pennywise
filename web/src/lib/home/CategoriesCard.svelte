@@ -51,13 +51,13 @@
 	{:else if list.length === 0}
 		<p class="empty">No spending this month yet.</p>
 	{:else}
-		<div class="stack" aria-hidden="true">
+		<div class="stack grow-x" aria-hidden="true">
 			{#each list as c (c.name)}<span style="flex: {c.share}; background: {colorOf(c.name)}"></span>{/each}
 		</div>
 		<table class="tbl">
 			<thead><tr><th>Category</th><th class="r">Spent</th><th class="r">vs usual</th><th class="r">Share</th></tr></thead>
 			<tbody>
-				{#each top as c (c.name)}
+				{#each top as c, i (c.name)}
 					{@const u = usual.get(c.name) ?? 0}
 					{@const diff = u > 0 ? (c.amount - u) / u : null}
 					<tr class="click" onclick={() => open(c.name)}>
@@ -67,7 +67,7 @@
 							{#if diff === null}<span class="sub">new</span>
 							{:else}<span class:debit={diff > 0.15} class:credit={diff < -0.15} class="chg">{diff > 0 ? '+' : ''}{Math.round(diff * 100)}%</span>{/if}
 						</td>
-						<td class="r"><span class="share"><span class="bar-cell"><span style="width: {Math.max(3, c.share * 100)}%; background: {colorOf(c.name)}"></span></span>{Math.round(c.share * 100)}%</span></td>
+						<td class="r"><span class="share"><span class="bar-cell"><span style="--i: {i}; width: {Math.max(3, c.share * 100)}%; background: {colorOf(c.name)}"></span></span>{Math.round(c.share * 100)}%</span></td>
 					</tr>
 				{/each}
 			</tbody>
@@ -77,6 +77,9 @@
 </section>
 
 <style>
+	.stack span {
+		transition: flex-grow var(--t-xslow) var(--ease-spring);
+	}
 	.stack {
 		display: flex;
 		gap: 2px;
