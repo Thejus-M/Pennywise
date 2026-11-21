@@ -153,7 +153,7 @@
 
 	<section class="card">
 		<h2>Banks</h2>
-		<p class="cap dim1">penniwise runs the bank fetchers on this PC. Logins stay in each fetcher's <code>.env</code> file (mode 600) and are never sent back to this page.</p>
+		<p class="cap dim1">pennywise runs the bank fetchers on this PC. Logins stay in each fetcher's <code>.env</code> file (mode 600) and are never sent back to this page.</p>
 		<ul class="banks">
 			{#each store.banks as b (b.id)}
 				{@const job = store.jobLines[`install:${b.id}`] ?? []}
@@ -206,7 +206,7 @@
 									<span class="buttons">
 										<button class="btn" disabled={b.installing} onclick={() => install(b.id)}>{b.installing ? 'Installing…' : b.installed ? 'Reinstall' : 'Install'}</button>
 										{#if b.installed}<button class="btn" disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Test fetch</button>{/if}
-										<button class="btn quiet" onclick={() => removeBank(b.id)}>Remove from penniwise</button>
+										<button class="btn quiet" onclick={() => removeBank(b.id)}>Remove from pennywise</button>
 									</span>
 									{#if job.length > 0}
 										<pre class="log" aria-live="polite">{job.slice(-40).join('\n')}</pre>
@@ -266,7 +266,7 @@
 	<section class="card">
 		<h2>About</h2>
 		<button class="version" onclick={tapVersion}>
-			penniwise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}
+			pennywise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}
 		</button>
 		{#if about?.dataFolder}<p class="cap dim2">Data folder: <code>{about.dataFolder}</code></p>{/if}
 		<h3 class="sub-h">What leaves this PC</h3>
@@ -274,7 +274,7 @@
 			<li><b>Bank fetchers.</b> When you press Fetch, the fetcher opens your bank's own website ({store.banks.filter((b: any) => b.configured).map((b: any) => b.label).join(', ') || 'none set up'}) in a browser on this PC. Nothing else is sent to the bank.</li>
 			<li><b>Receipt reader.</b> {about?.reader ? 'Reads photos with a model on this PC (127.0.0.1). The photos stay here.' : 'Not set up. When set up, it reads photos with a model on this PC.'}</li>
 			{#if store.developer && store.modules.cashew}<li><b>Cashew sync (developer).</b> Opens the Cashew web app (cashewapp.web.app) in your browser, with the rows to add in the link.</li>{/if}
-			<li><b>penniwise itself.</b> No telemetry, no update checks, no ads, no outside fonts. Your phone talks only to this PC.</li>
+			<li><b>pennywise itself.</b> No telemetry, no update checks, no ads, no outside fonts. Your phone talks only to this PC.</li>
 			{#if cal?.enabled}<li><b>Calendar feed.</b> Your calendar app fetches due dates from this PC{cal.amounts ? ', with amounts' : ', without amounts'}.</li>{/if}
 		</ul>
 		<button class="btn" onclick={logout}>Log out</button>

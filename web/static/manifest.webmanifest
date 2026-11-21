@@ -1,6 +1,6 @@
 {
-	"name": "penniwise",
-	"short_name": "penniwise",
+	"name": "pennywise",
+	"short_name": "pennywise",
 	"description": "Every bank and card transaction in one private place.",
 	"start_url": "/",
 	"display": "standalone",

@@ -2,7 +2,7 @@
 
 Written 2026-11-21. The plan is `research/FEATURE-PLAN.md` (§5.1, P1). Each item below is built, tested and committed in this repo. txdb changes live in the widget repo (`~/Work/omarchy-transactions`) and are not committed there; see "txdb changes" at the end.
 
-The widget and penniwise read and write the same database (`<txdb_home>/data/transactions.db`). New tables are additive (schema v27), so the widget keeps working and ignores the new snapshot fields.
+The widget and pennywise read and write the same database (`<txdb_home>/data/transactions.db`). New tables are additive (schema v27), so the widget keeps working and ignores the new snapshot fields.
 
 ## Phone: every dashboard
 
@@ -50,7 +50,7 @@ The widget and penniwise read and write the same database (`<txdb_home>/data/tra
 
 ## For people without Cashew
 
-Nothing above needs Cashew. Cashew sync and its links stay behind developer mode (7 taps on the version in About). One thing still ties to the Cashew code: the taught categories are kept in txdb's Cashew state file (`~/.local/state/omarchy/transactions-cashew.json`). That works without the Cashew app, but the file should move into penniwise (ROADMAP §5).
+Nothing above needs Cashew. Cashew sync and its links stay behind developer mode (7 taps on the version in About). One thing still ties to the Cashew code: the taught categories are kept in txdb's Cashew state file (`~/.local/state/omarchy/transactions-cashew.json`). That works without the Cashew app, but the file should move into pennywise (ROADMAP §5).
 
 ## txdb changes (widget repo, not committed)
 

@@ -36,7 +36,7 @@
 </script>
 
 <svelte:window onkeydown={keys} />
-<svelte:head><title>penniwise</title></svelte:head>
+<svelte:head><title>pennywise</title></svelte:head>
 
 {#if !store.snap}
 	<main class={store.wide ? 'home' : 'feed'}>

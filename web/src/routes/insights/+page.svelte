@@ -16,7 +16,7 @@
 	});
 </script>
 
-<svelte:head><title>Insights · penniwise</title></svelte:head>
+<svelte:head><title>Insights · pennywise</title></svelte:head>
 
 <main class="feed">
 	<Header />

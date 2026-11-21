@@ -26,7 +26,7 @@
 <main>
 	<form onsubmit={submit} bind:this={formEl}>
 		<img src="/icon.svg" alt="" width="48" height="48" />
-		<h1>penniwise</h1>
+		<h1>pennywise</h1>
 		<label>
 			<span class="label">Password</span>
 			<!-- svelte-ignore a11y_autofocus -->

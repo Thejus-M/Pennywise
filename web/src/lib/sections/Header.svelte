@@ -19,7 +19,7 @@
 	{/if}
 	<a class="brand" href="/">
 		<img src="/icon.svg" alt="" width="26" height="26" />
-		<span>penniwise</span>
+		<span>pennywise</span>
 	</a>
 	<span class="spacer"></span>
 	{#if store.offline && !store.snap}<span class="off" title="Showing saved data">offline</span>{/if}

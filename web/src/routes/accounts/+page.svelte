@@ -52,7 +52,7 @@
 	</span>
 {/snippet}
 
-<svelte:head><title>Accounts · penniwise</title></svelte:head>
+<svelte:head><title>Accounts · pennywise</title></svelte:head>
 
 <main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}

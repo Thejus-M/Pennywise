@@ -42,7 +42,7 @@
 </script>
 
 <nav class="rail" aria-label="Main">
-	<a class="logo" href="/" aria-label="penniwise home"><img src="/icon.svg" alt="" width="34" height="34" /></a>
+	<a class="logo" href="/" aria-label="pennywise home"><img src="/icon.svg" alt="" width="34" height="34" /></a>
 	<ul>
 		{#each items as it (it.href)}
 			<li>

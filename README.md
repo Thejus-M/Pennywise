@@ -1,4 +1,4 @@
-# penniwise
+# pennywise
 
 Every bank and card transaction in one private place. Self-hosted: it runs on your own PC, reads your banks through local fetchers, and you open it in the browser on the PC or on your phone (home Wi-Fi).
 

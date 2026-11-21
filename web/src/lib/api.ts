@@ -1,4 +1,4 @@
-// Thin client for the penniwise server.
+// Thin client for the pennywise server.
 
 export class ApiError extends Error {
 	constructor(

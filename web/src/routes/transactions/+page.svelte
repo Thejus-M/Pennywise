@@ -91,7 +91,7 @@
 </script>
 
 <svelte:window onkeydown={keys} />
-<svelte:head><title>Transactions · penniwise</title></svelte:head>
+<svelte:head><title>Transactions · pennywise</title></svelte:head>
 
 {#if store.wide}
 	<div class="page">
