@@ -7,6 +7,7 @@
 	import Header from '#lib/sections/Header.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import AccountLock from '#lib/ui/AccountLock.svelte';
+	import Sparkline from '#lib/ui/Sparkline.svelte';
 	import { press } from '#lib/motion.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(n);
@@ -54,7 +55,7 @@
 		<section class="card">
 			<table class="tbl acc">
 				<thead>
-					<tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th>Last fetch</th><th class="grow">Result</th><th class="r"></th></tr>
+					<tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th>90 days</th><th>Last fetch</th><th class="grow">Result</th><th class="r"></th></tr>
 				</thead>
 				<tbody>
 					{#each store.banks as b (b.id)}
@@ -72,6 +73,7 @@
 								<td>{#if i === 0}<span class="bk">{#if arranging}{@render arrows(b)}{/if}<BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
 								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
 								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
+								<td>{#if l.lockable}<Sparkline accountId={l.id} />{/if}</td>
 								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
 								<td class="grow sub">{#if i === 0 && st?.message}{summary(st.message)}{/if}</td>
 								<td class="r act">
@@ -125,6 +127,7 @@
 					<ul>
 						{#each accountsOf(b.txdb) as a (a.accountId)}
 							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} /></span><span class="num">{rupees(a.balance)}</span></li>
+							<li class="spark-line"><span class="sub">90 days</span><Sparkline accountId={a.accountId} width={180} /></li>
 						{/each}
 						{#each cardsOf(b.txdb) as c (c.last4)}
 							{@const p = M.billParts(c)}
@@ -394,5 +397,13 @@
 	}
 	.arrows button:disabled {
 		opacity: 0.3;
+	}
+	.spark-line {
+		border-top: 0 !important;
+		padding-top: 0 !important;
+	}
+	.spark-line .sub {
+		font-size: 12px;
+		color: var(--dim-3);
 	}
 </style>
