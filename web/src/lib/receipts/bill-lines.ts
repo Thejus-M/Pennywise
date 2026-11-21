@@ -98,7 +98,19 @@ const m2 = (x: number) => Math.round(x * 100) / 100;
  *  bill says was paid and what the lines add up to (same rule as the
  *  widget's receiptParts: tax counts unless the item prices already hold
  *  it). Lines that penniwise worked out (receipt.workedOut) are marked. */
-export function slipLines(r: any): { lines: SlipLine[]; computed: number; printed: number | null; gap: number | null; taxIncluded: boolean; ok: boolean } {
+export function slipLines(r: any): {
+	lines: SlipLine[];
+	computed: number;
+	printed: number | null;
+	gap: number | null;
+	taxIncluded: boolean;
+	ok: boolean;
+	/** The tax lines cannot be right as read: IGST with CGST/SGST in one
+	 *  slab, or more tax than half the bill. Shown as a hint, not fixed. */
+	taxDoubtful: boolean;
+	/** No item lines and nothing else under them: a total only. */
+	empty: boolean;
+} {
 	const items = r.items ?? [];
 	const itemsSum = m2(items.reduce((s: number, it: any) => s + (Number(it.amount) || 0), 0));
 	const worked = new Set((r.workedOut ?? []).map((w: any) => w.kind));
@@ -121,22 +133,30 @@ export function slipLines(r: any): { lines: SlipLine[]; computed: number; printe
 	}
 	const lines: SlipLine[] = [];
 	const extras = discount || fees.length || tax || roundOff;
-	if (extras) lines.push({ label: 'Items', amount: itemsSum, kind: 'sub' });
+	// With no item lines the base is the bill's own subtotal (QA R1-3).
+	if (extras && items.length) lines.push({ label: 'Items', amount: itemsSum, kind: 'sub' });
+	else if (extras && r.subtotal != null) lines.push({ label: 'Subtotal', amount: base, kind: 'sub' });
 	if (discount) lines.push({ label: 'Discount', amount: -discount, kind: 'discount', workedOut: worked.has('discount') });
 	for (const f of fees)
 		lines.push({ label: f.label || 'Charge', amount: f.waived ? 0 : Number(f.amount), kind: 'fee', note: f.waived ? 'free' : undefined, workedOut: worked.has(`fee:${f.line}`) });
 	if (slabs.length) {
 		for (const t of slabs) {
-			const half = (t.rate || 0) / 2;
-			const w = worked.has(`tax:${Math.round((t.rate || 0) * 100)}`);
+			// No rate on the bill: no "0%" label (QA R1-4).
+			const rate = Number(t.rate) > 0 ? Number(t.rate) : 0;
+			const pct = (x: number) => (rate ? ` ${m2(x)}%` : '');
+			const w = worked.has(`tax:${Math.round(rate * 100)}`);
 			const note = taxIncluded ? 'in prices' : undefined;
-			if (t.cgst) lines.push({ label: `CGST ${half}%`, amount: t.cgst, kind: 'tax', note, workedOut: w });
-			if (t.sgst) lines.push({ label: `SGST ${half}%`, amount: t.sgst, kind: 'tax', note, workedOut: w });
-			if (t.igst) lines.push({ label: `IGST ${t.rate}%`, amount: t.igst, kind: 'tax', note, workedOut: w });
+			if (t.cgst) lines.push({ label: `CGST${pct(rate / 2)}`, amount: t.cgst, kind: 'tax', note, workedOut: w });
+			if (t.sgst) lines.push({ label: `SGST${pct(rate / 2)}`, amount: t.sgst, kind: 'tax', note, workedOut: w });
+			if (t.igst) lines.push({ label: `IGST${pct(rate)}`, amount: t.igst, kind: 'tax', note, workedOut: w });
 			if (t.cess) lines.push({ label: 'Cess', amount: t.cess, kind: 'tax', note, workedOut: w });
 		}
 	} else if (tax) lines.push({ label: 'GST', amount: tax, kind: 'tax', note: taxIncluded ? 'in prices' : undefined });
 	if (roundOff) lines.push({ label: 'Round off', amount: roundOff, kind: 'round', workedOut: worked.has('round_off') });
 	const gap = printed == null ? null : m2(printed - computed);
-	return { lines, computed, printed, gap, taxIncluded, ok: gap == null || Math.abs(gap) < 0.01 };
+	const mixed = slabs.some((t: any) => t.igst && (t.cgst || t.sgst));
+	const bill = printed ?? computed;
+	const taxDoubtful = mixed || (tax > 0 && bill > 0 && tax > bill / 2);
+	const empty = items.length === 0 && lines.length === 0;
+	return { lines, computed, printed, gap, taxIncluded, ok: gap == null || Math.abs(gap) < 0.01, taxDoubtful, empty };
 }

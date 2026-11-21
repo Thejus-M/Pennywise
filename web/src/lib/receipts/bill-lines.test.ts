@@ -77,4 +77,20 @@ describe('whole bill lines', () => {
 	it('a plain bill of items has no extra lines', () => {
 		expect(slipLines({ items: [{ amount: 50 }, { amount: 25 }], printedTotal: 75 }).lines).toEqual([]);
 	});
+	it('a bill with no item lines starts from its subtotal (R1-3)', () => {
+		const s = slipLines({ items: [], subtotal: 1000, printedTotal: 1180, fees: [{ line: 1, label: 'Fee', amount: 100 }], tax: 80 });
+		expect(s.lines[0]).toMatchObject({ label: 'Subtotal', amount: 1000 });
+		expect(s.ok).toBe(true);
+	});
+	it('no "0%" label when the rate is unknown, and odd tax is flagged (R1-4)', () => {
+		const s = slipLines({ items: [{ amount: 100 }], printedTotal: 100, taxes: [{ rate: 0, cgst: 23, sgst: 23, igst: 23 }] });
+		expect(s.lines.filter((l) => l.kind === 'tax').map((l) => l.label)).toEqual(['CGST', 'SGST', 'IGST']);
+		expect(s.taxDoubtful).toBe(true);
+		expect(slipLines({ items: [{ amount: 105 }], subtotal: 100, printedTotal: 105, taxes: [{ rate: 5, cgst: 2.5, sgst: 2.5 }] }).taxDoubtful).toBe(false);
+	});
+	it('a total with nothing under it is an empty bill (R1-24)', () => {
+		const s = slipLines({ items: [], printedTotal: 500 });
+		expect(s.empty).toBe(true);
+		expect(s.lines).toEqual([]);
+	});
 });

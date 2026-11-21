@@ -41,9 +41,12 @@
 	{/if}
 	<div class="rule"></div>
 	<div class="line total"><span class="d">TOTAL</span><span class="dots"></span><span class="a">{r(s.printed ?? receipt.total)}</span></div>
+	{#if s.taxDoubtful}
+		<p class="doubt">These tax lines look wrong as read. Check them against the bill.</p>
+	{/if}
 	{#if !s.ok && s.gap != null}
 		<div class="gap">
-			<span>{s.gap > 0 ? `${r(s.gap)} is not on the bill lines` : `The lines add up to ${r(-s.gap)} more than was paid`}</span>
+			<span>{s.empty ? 'No items on this bill yet' : s.gap > 0 ? `${r(s.gap)} is not on the bill lines` : `The lines add up to ${r(-s.gap)} more than was paid`}</span>
 			<button type="button" class="fix" onclick={(e) => { e.preventDefault(); e.stopPropagation(); balance(); }}>Make it add up</button>
 		</div>
 	{/if}
@@ -115,6 +118,12 @@
 	.rule.thin {
 		border-top-style: dotted;
 		opacity: 0.6;
+	}
+	.doubt {
+		margin: 6px 0 0;
+		font-family: var(--sans);
+		font-size: 12px;
+		color: var(--pending);
 	}
 	.gap {
 		display: flex;
