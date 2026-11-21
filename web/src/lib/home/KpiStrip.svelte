@@ -1,0 +1,176 @@
+<script lang="ts">
+	// The month in eight figures (Miller: one glance, no more than 7 ± 2),
+	// with the month switcher at the left. Numbers count to new values.
+	import { store, M } from '#lib/store.svelte.ts';
+	import { monthName, shiftYm, spentToDay } from '#lib/insights.ts';
+	import { countUp, press } from '#lib/motion.ts';
+	import Icon from '#lib/ui/Icon.svelte';
+
+	const ym = $derived(store.homeMonth);
+	const isNow = $derived(ym === store.today.slice(0, 7));
+	const ms = $derived(M.monthSummary(store.transactions, ym + '-01'));
+	const day = $derived(isNow ? Number(store.today.slice(8, 10)) : 31);
+	const prev = $derived(spentToDay(store.transactions, shiftYm(ym, -1), day));
+	const pace = $derived(prev > 0 ? (ms.spent - prev) / prev : null);
+	const cash = $derived(store.balances.filter((b: any) => b.accountType !== 'credit').reduce((s: number, b: any) => s + (b.balance || 0), 0));
+	const used = $derived(store.creditTotal?.percent ?? 0);
+	const r = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(n)));
+	const pct = (n: number) => Math.round(n) + '%';
+</script>
+
+<header class="strip">
+	<div class="month">
+		<button class="nav hit" aria-label="Previous month" use:press onclick={() => (store.homeMonth = shiftYm(ym, -1))}><Icon name="left" /></button>
+		<div class="mname">
+			<span class="label">{isNow ? 'This month' : 'Month'}</span>
+			<span class="title">{monthName(ym)}</span>
+		</div>
+		<button class="nav hit" aria-label="Next month" disabled={isNow} use:press onclick={() => (store.homeMonth = shiftYm(ym, 1))}><Icon name="right" /></button>
+	</div>
+
+	<div class="kpi main">
+		<span class="label">Spent</span>
+		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
+		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
+	</div>
+	<div class="kpi">
+		<span class="label">Money in</span>
+		<span class="v credit" use:countUp={{ value: ms.income, format: r }}></span>
+	</div>
+	<div class="kpi">
+		<span class="label">Net</span>
+		<span class="v" class:credit={ms.net >= 0} class:debit={ms.net < 0} use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
+	</div>
+	<div class="kpi">
+		<span class="label">Refunded</span>
+		<span class="v" use:countUp={{ value: ms.refunded, format: r }}></span>
+	</div>
+	<a class="kpi link lift-on-hover" href="/bills">
+		<span class="label">To pay</span>
+		<span class="v" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
+		<span class="sub">{r(store.billsNext)} this cycle</span>
+	</a>
+	<a class="kpi link lift-on-hover" href="/bills">
+		<span class="label">Credit used</span>
+		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
+		<span class="meter"><span style="width: {Math.min(100, used)}%"></span></span>
+	</a>
+	<a class="kpi link lift-on-hover" href="/accounts">
+		<span class="label">Cash in banks</span>
+		<span class="v" use:countUp={{ value: cash, format: r }}></span>
+	</a>
+	<a class="kpi link lift-on-hover" href="/transactions" onclick={() => store.showReview()}>
+		<span class="label">To review</span>
+		<span class="v" class:accent={store.toReview > 0}>{store.toReview}</span>
+		<span class="sub">{store.toReview ? 'rows to check' : 'all done'}</span>
+	</a>
+</header>
+
+<style>
+	.strip {
+		display: grid;
+		grid-template-columns: auto repeat(8, minmax(0, 1fr));
+		gap: 1px;
+		border-radius: 14px;
+		overflow: hidden;
+		background: var(--sep);
+	}
+	.strip > * {
+		background: var(--surface);
+		padding: 10px 14px;
+		min-width: 0;
+	}
+	.month {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 6px 8px;
+	}
+	.mname {
+		display: grid;
+		min-width: 120px;
+		text-align: center;
+	}
+	.title {
+		font-size: 15px;
+		font-weight: 700;
+	}
+	.nav {
+		width: 28px;
+		height: 28px;
+		border-radius: 8px;
+		display: grid;
+		place-items: center;
+		color: var(--dim-1);
+	}
+	.nav:hover:not(:disabled) {
+		background: var(--fill-hover);
+	}
+	.nav:disabled {
+		opacity: 0.3;
+	}
+	.kpi {
+		display: grid;
+		align-content: start;
+		gap: 1px;
+		text-decoration: none;
+		color: inherit;
+		transition: background-color var(--t-fast) var(--ease-out);
+	}
+	.kpi.link:hover {
+		background: var(--raised);
+	}
+	.label {
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--dim-3);
+		white-space: nowrap;
+	}
+	.v {
+		font-size: 18px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.main .v {
+		font-size: 22px;
+	}
+	.sub {
+		font-size: 11px;
+		color: var(--dim-2);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.sub.up {
+		color: var(--debit);
+	}
+	.sub.down {
+		color: var(--credit);
+	}
+	.meter {
+		display: block;
+		height: 4px;
+		margin-top: 4px;
+		border-radius: 2px;
+		background: var(--track);
+		overflow: hidden;
+	}
+	.meter span {
+		display: block;
+		height: 100%;
+		background: currentColor;
+		color: var(--accent);
+	}
+	@media (max-width: 1360px) {
+		.strip {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+		.month {
+			grid-column: span 1;
+		}
+	}
+</style>

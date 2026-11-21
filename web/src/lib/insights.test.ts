@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, shiftYm, spentToDay } from './insights';
+import * as M from './model/widget.js';
+
+const rows = [
+	{ id: '1', date: '2026-11-01', amount: -100, category: 'Food' },
+	{ id: '2', date: '2026-11-01', amount: -50, category: 'Fuel' },
+	{ id: '3', date: '2026-11-03', amount: 30, refundOf: '1', category: 'Food' },
+	{ id: '4', date: '2026-11-03', amount: 500 },
+	{ id: '5', date: '2026-11-04', amount: -200, transferId: '5>6' },
+	{ id: '6', date: '2026-11-04', amount: 200, transferId: '5>6' },
+	{ id: '7', date: '2026-10-31', amount: -999, category: 'Food' }
+].map((t) => ({ currency: 'INR', ...t }));
+
+describe('insights', () => {
+	it('month helpers', () => {
+		expect(daysInMonth('2026-02')).toBe(28);
+		expect(shiftYm('2026-01', -1)).toBe('2025-12');
+	});
+	it('daily spend sums to the widget month summary', () => {
+		const days = dailySpend(rows, '2026-11');
+		expect(days[0]).toBe(150);
+		expect(days[2]).toBe(-30);
+		const total = days.reduce((s, v) => s + v, 0);
+		expect(total).toBe(M.monthSummary(rows, '2026-11-20').spent);
+		expect(cumulative(days)[2]).toBe(120);
+	});
+	it('category spend nets refunds and skips transfers', () => {
+		const c = categorySpend(rows, '2026-11');
+		expect(c.map((x) => [x.name, x.amount])).toEqual([
+			['Food', 70],
+			['Fuel', 50]
+		]);
+		expect(c.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
+	});
+	it('spend to the same day', () => {
+		expect(spentToDay(rows, '2026-11', 2)).toBe(150);
+	});
+	it('freshness', () => {
+		const now = new Date('2026-11-20T12:00:00').getTime();
+		expect(freshness('2026-11-20T09:00:00', 'done', now)).toBe('fresh');
+		expect(freshness('2026-11-10T09:00:00', 'done', now)).toBe('stale');
+		expect(freshness('2026-11-20T09:00:00', 'error', now)).toBe('failed');
+		expect(freshness(undefined, undefined, now)).toBe('never');
+	});
+});
+
+import { categoryUsual, heatDays, topPayees } from './insights';
+
+describe('dashboard helpers', () => {
+	const hist = [
+		{ id: 'a', date: '2026-08-05', amount: -100, category: 'Food' },
+		{ id: 'b', date: '2026-09-05', amount: -300, category: 'Food' },
+		{ id: 'c', date: '2026-10-05', amount: -200, category: 'Food' },
+		{ id: 'd', date: '2026-10-06', amount: -50, category: 'Fuel' },
+		{ id: 'e', date: '2026-11-02', amount: -80, groupKey: 'g1', merchant: 'Cafe', category: 'Food' },
+		{ id: 'f', date: '2026-11-03', amount: -20, groupKey: 'g1', merchant: 'Cafe', category: 'Food' },
+		{ id: 'g', date: '2026-11-04', amount: -500, groupKey: 'g2', merchant: 'Rent' }
+	];
+	it('usual = median of the 3 months before', () => {
+		const u = categoryUsual(hist, '2026-11');
+		expect(u.get('Food')).toBe(200);
+		expect(u.get('Fuel')).toBe(0);
+	});
+	it('top payees', () => {
+		const p = topPayees(hist, '2026-11', (t) => t.merchant);
+		expect(p.map((x) => [x.name, x.amount, x.count])).toEqual([
+			['Rent', 500, 1],
+			['Cafe', 100, 2]
+		]);
+	});
+	it('heat days', () => {
+		const h = heatDays(hist, '2026-11', ['2026-11-30']);
+		expect(h).toHaveLength(30);
+		expect(h[0].level).toBe(0);
+		expect(h[3].level).toBe(4);
+		expect(h[29].due).toBe(true);
+	});
+});

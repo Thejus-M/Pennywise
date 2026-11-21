@@ -1,0 +1,363 @@
+<script lang="ts">
+	// Accounts: every bank, its accounts and cards, when it was last
+	// fetched and how that went, with Fetch and Cancel.
+	import { store, M } from '#lib/store.svelte.ts';
+	import { ago, freshness } from '#lib/insights.ts';
+	import BankMark from '#lib/ui/BankMark.svelte';
+	import Header from '#lib/sections/Header.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { press } from '#lib/motion.ts';
+
+	const rupees = (n: number) => '₹' + M.formatGrouped(n);
+	const accountsOf = (txdb: string) => store.balances.filter((x: any) => x.bank === txdb && x.accountType !== 'credit');
+	const cardsOf = (txdb: string) => store.cardList.filter((c: any) => c.bank === txdb);
+	// The fetcher's status line in the product's words: the result, and the
+	// count of each warning (balance mismatches, …), never file paths.
+	function summary(msg: string): string {
+		const parts = String(msg || '').split(/\s+·\s+/).map((p) => p.trim()).filter(Boolean);
+		const out: string[] = [];
+		for (const [i, p] of parts.entries()) {
+			if (/\/|\.html?\b|\.png\b/.test(p)) continue;
+			let x = i === 0 ? p.replace(/^[A-Za-z]+:\s*/, '') : p.split(':')[0];
+			x = x.replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '').trim();
+			if (x) out.push(x);
+		}
+		return out.join(' · ');
+	}
+	const stateText: Record<string, string> = { fresh: 'Up to date', stale: 'Not fetched for 2+ days', failed: 'Last fetch failed', never: 'Never fetched' };
+</script>
+
+<svelte:head><title>Accounts · penniwise</title></svelte:head>
+
+<main class="page" class:wide={store.wide}>
+	{#if !store.wide}<Header back />{/if}
+	<header class="top">
+		<h1>Accounts</h1>
+		<div class="actions">
+			<a class="btn ghost" href="/settings">Set up banks</a>
+			<button class="btn" disabled={!!store.running} onclick={() => store.fetchAll()}>{store.running ? 'Fetching…' : 'Fetch all'}</button>
+		</div>
+	</header>
+
+	{#if store.wide}
+		<section class="card">
+			<table class="tbl acc">
+				<thead>
+					<tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th>Last fetch</th><th class="grow">Result</th><th class="r"></th></tr>
+				</thead>
+				<tbody>
+					{#each store.banks as b (b.id)}
+						{@const st = store.fetchStatus[b.id]}
+						{@const f = freshness(store.lastFetched[b.txdb], st?.stage)}
+						{@const lines = [
+							...accountsOf(b.txdb).map((a: any) => ({ id: a.accountId, label: 'Savings ••' + a.last4, amount: rupees(a.balance), word: '', tone: '' })),
+							...cardsOf(b.txdb).map((c: any) => {
+								const p = M.billParts(c);
+								return { id: c.accountId, label: 'Card ••' + c.last4, amount: p.inCredit ? rupees(Math.abs(p.payNow)) : p.payNow > 0 ? rupees(p.payNow) : '', word: p.inCredit ? 'credit' : p.payNow > 0 ? 'due' : 'no dues', tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : '' };
+							})
+						]}
+						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '' }] as l, i (l.id)}
+							<tr class:first={i === 0}>
+								<td>{#if i === 0}<span class="bk"><BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
+								<td class="sub">{l.label}</td>
+								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
+								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb])}</span>{/if}</td>
+								<td class="grow sub">{#if i === 0 && st?.message}{summary(st.message)}{/if}</td>
+								<td class="r act">
+									{#if i === 0}
+										{#if st?.message}<details class="log inline"><summary>Log <Icon name="down" size={12} /></summary><pre>{st.message}</pre></details>{/if}
+										{#if !b.configured || !b.installed}
+											<a class="btn small ghost" href="/settings">Set up</a>
+										{:else if store.running === b.id}
+											<button class="btn small" use:press onclick={() => store.cancelFetch()}>Cancel</button>
+										{:else}
+											<button class="btn small" use:press disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
+										{/if}
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					{/each}
+				</tbody>
+			</table>
+		</section>
+	{:else}
+	<div class="grid">
+		{#each store.banks as b (b.id)}
+			{@const st = store.fetchStatus[b.id]}
+			{@const f = freshness(store.lastFetched[b.txdb], st?.stage)}
+			<article class="card bank" class:off={!b.configured}>
+				<header>
+					<span class="logo"><BankMark bank={b.txdb} size={20} /></span>
+					<span class="name"><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR login' : 'OTP login'}</span></span>
+					{#if b.configured && b.installed}
+						{#if store.running === b.id}
+							<button class="btn" onclick={() => store.cancelFetch()}>Cancel</button>
+						{:else}
+							<button class="btn" disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
+						{/if}
+					{/if}
+				</header>
+				{#if !b.configured}
+					<p class="muted">Not set up. <a href="/settings">Add it in Settings</a>.</p>
+				{:else if !b.installed}
+					<p class="muted">Not installed yet. <a href="/settings">Install it in Settings</a>.</p>
+				{:else}
+					<p class="state {f}"><span class="dot"></span>{stateText[f]} · {ago(store.lastFetched[b.txdb])}</p>
+					{#if st?.message}
+						<p class="msg">{summary(st.message)}</p>
+						{#if /mismatch/i.test(st.message)}<a class="mm" href="/transactions" onclick={() => store.clearFilters()}>Check the rows in Transactions</a>{/if}
+						<details class="log"><summary>Fetch log <Icon name="down" size={14} /></summary><pre>{st.message}</pre></details>
+					{/if}
+					<ul>
+						{#each accountsOf(b.txdb) as a (a.accountId)}
+							<li><span>Savings ••{a.last4}</span><span class="num">{rupees(a.balance)}</span></li>
+						{/each}
+						{#each cardsOf(b.txdb) as c (c.last4)}
+							{@const p = M.billParts(c)}
+							<li>
+								<span>Card ••{c.last4}</span>
+								<span class:debit={p.payNow > 0 && !p.inCredit} class:credit={p.inCredit}>
+									{#if p.inCredit}<span class="num">{rupees(Math.abs(p.payNow))}</span> in credit{:else if p.payNow > 0}<span class="num">{rupees(p.payNow)}</span> due{:else}no dues{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</article>
+		{/each}
+	</div>
+	{/if}
+</main>
+
+<style>
+	.page {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 12px 12px 48px;
+		display: grid;
+		gap: 18px;
+	}
+	.page.wide {
+		width: 100%;
+		margin: 0 auto;
+		max-width: var(--page-max);
+		padding: 24px 28px 48px;
+	}
+	.top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-xl);
+	}
+	.actions {
+		display: flex;
+		gap: 8px;
+	}
+	.grid {
+		display: grid;
+		gap: 18px;
+		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	}
+	.bank.off {
+		opacity: 0.7;
+	}
+	.bank header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.logo {
+		width: 48px;
+		height: 48px;
+		border-radius: 16px;
+		background: var(--raised);
+		display: grid;
+		place-items: center;
+		flex: none;
+	}
+	.name {
+		flex: 1;
+		display: grid;
+	}
+	.sub {
+		font-size: 13px;
+		color: var(--dim-2);
+	}
+	.btn {
+		padding: 9px 16px;
+		border-radius: 14px;
+		font-weight: 700;
+		color: var(--accent-text);
+		background: var(--accent-container);
+		text-decoration: none;
+		font-size: 14px;
+		min-height: 40px;
+		display: inline-flex;
+		align-items: center;
+	}
+	.btn:hover:not(:disabled) {
+		background: var(--chip-active-hover);
+	}
+	.btn:disabled {
+		opacity: 0.45;
+	}
+	.btn.ghost {
+		background: var(--chip);
+		color: var(--fg);
+	}
+	.state {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 14px 0 4px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--credit);
+	}
+	.stale .dot,
+	.never .dot {
+		background: var(--dim-4);
+	}
+	.failed {
+		color: var(--debit);
+	}
+	.failed .dot {
+		background: var(--debit);
+	}
+	.msg {
+		margin: 0 0 8px;
+		font-size: 13px;
+		color: var(--dim-2);
+		overflow-wrap: anywhere;
+	}
+	.mm {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	.log {
+		margin-top: 6px;
+		font-size: 12px;
+		color: var(--dim-2);
+	}
+	.log summary {
+		cursor: pointer;
+		font-weight: 600;
+		list-style: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.log summary::-webkit-details-marker {
+		display: none;
+	}
+	.log[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+	.log pre {
+		margin: 6px 0 0;
+		padding: 10px;
+		border-radius: 12px;
+		background: var(--sunken);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		font-family: var(--mono);
+		max-height: 200px;
+		overflow: auto;
+	}
+	.muted {
+		color: var(--dim-2);
+	}
+	.muted a {
+		color: var(--accent-text);
+	}
+	ul {
+		list-style: none;
+		margin: 8px 0 0;
+		padding: 10px 0 0;
+		border-top: 1px solid var(--sep);
+		display: grid;
+		gap: 8px;
+	}
+	li {
+		display: flex;
+		justify-content: space-between;
+		font-size: 14px;
+	}
+	.acc .act {
+		white-space: nowrap;
+	}
+	.log.inline {
+		display: inline-block;
+		margin: 0 8px 0 0;
+		vertical-align: middle;
+		position: relative;
+	}
+	.log.inline pre {
+		position: absolute;
+		right: 0;
+		top: 26px;
+		z-index: 5;
+		width: min(560px, 60vw);
+		box-shadow: var(--elev);
+		text-align: left;
+	}
+	.acc tr.first td {
+		border-top: 1px solid var(--sep);
+	}
+	.acc tbody tr:first-child td {
+		border-top: 0;
+	}
+	.acc td {
+		border-bottom: 0;
+	}
+	.bk {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.sub {
+		color: var(--dim-2);
+		font-size: 12px;
+	}
+	.gap {
+		margin-left: 4px;
+	}
+	.st {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+	}
+	.st .dot {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--credit);
+	}
+	.st.stale .dot,
+	.st.never .dot {
+		background: var(--dim-4);
+	}
+	.st.failed {
+		color: var(--debit);
+	}
+	.st.failed .dot {
+		background: var(--debit);
+	}
+	.btn.small {
+		padding: 5px 12px;
+		min-height: 30px;
+		font-size: 12px;
+	}
+</style>

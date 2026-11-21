@@ -1,0 +1,10 @@
+{
+	"name": "penniwise",
+	"short_name": "penniwise",
+	"description": "Every bank and card transaction in one private place.",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#121212",
+	"theme_color": "#121212",
+	"icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

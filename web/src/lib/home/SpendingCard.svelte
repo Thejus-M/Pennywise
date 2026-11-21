@@ -1,0 +1,255 @@
+<script lang="ts">
+	// Running spend through the month against last month, the daily bars,
+	// and a heat strip of the days (bill due days marked). Hover a day for
+	// its figures; click to see its transactions.
+	import { goto } from '$app/navigation';
+	import { store, M } from '#lib/store.svelte.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, shiftYm } from '#lib/insights.ts';
+
+	const W = 600;
+	const H = 120;
+	const ym = $derived(store.homeMonth);
+	const isNow = $derived(ym === store.today.slice(0, 7));
+	const lastDay = $derived(isNow ? Number(store.today.slice(8, 10)) : daysInMonth(ym));
+	const days = $derived(dailySpend(store.transactions, ym));
+	const run = $derived(cumulative(days).slice(0, lastDay));
+	const prev = $derived(cumulative(dailySpend(store.transactions, shiftYm(ym, -1))));
+	const n = $derived(days.length);
+	const max = $derived(Math.max(1, ...run, ...prev.slice(0, n)));
+	const barMax = $derived(Math.max(1, ...days));
+	const dues = $derived(store.cardList.map((c: any) => c.dueDate).filter(Boolean));
+	const heat = $derived(heatDays(store.transactions, ym, dues));
+	const x = (i: number) => (i / Math.max(1, n - 1)) * W;
+	const y = (v: number) => H - (v / max) * (H - 6);
+	const line = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+	const area = $derived(run.length ? `${line(run)}L${x(run.length - 1)},${H}L0,${H}Z` : '');
+
+	let hover = $state<number | null>(null);
+	let svgEl = $state<SVGSVGElement>();
+	function move(e: PointerEvent) {
+		if (!svgEl) return;
+		const b = svgEl.getBoundingClientRect();
+		hover = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - b.left) / b.width) * (n - 1))));
+	}
+	const rupees = (v: number) => '₹' + M.formatGrouped(Math.round(v));
+	const dateOf = (i: number) => `${ym}-${String(i + 1).padStart(2, '0')}`;
+	function open(i: number) {
+		store.showDay(dateOf(i));
+		goto('/transactions');
+	}
+	const avg = $derived(run.length ? run[run.length - 1] / run.length : 0);
+</script>
+
+<section class="card" aria-labelledby="sp-title">
+	<h2 class="card-title" id="sp-title">
+		<span>Spending</span>
+		<span class="legend">
+			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
+			<i class="now"></i>this month <i class="last"></i>last month
+		</span>
+	</h2>
+	<div class="chart">
+		<!-- Mouse extra: every day is also reachable through the heat strip buttons below. -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+		<svg
+			bind:this={svgEl}
+			viewBox="0 0 {W} {H}"
+			preserveAspectRatio="none"
+			role="img"
+			aria-label="Running spend this month against last month"
+			onpointermove={move}
+			onpointerleave={() => (hover = null)}
+			onclick={() => hover !== null && hover < lastDay && open(hover)}
+		>
+			{#each days as d, i (i)}
+				{#if d > 0}
+					<rect x={x(i) - 3} y={H - (d / barMax) * 44} width="6" height={(d / barMax) * 44} rx="1.5" class="bar" class:hot={hover === i} />
+				{/if}
+			{/each}
+			<path d={line(prev.slice(0, n))} class="prev" />
+			<path d={area} class="area" />
+			<path d={line(run)} class="run" />
+			{#if hover !== null}
+				<line x1={x(hover)} x2={x(hover)} y1="0" y2={H} class="cursor" />
+			{/if}
+		</svg>
+		{#if hover !== null && hover < run.length}
+			<!-- Arcs: the dot rides the curve as the pointer moves. -->
+			<span class="dot" style="left: {(hover / Math.max(1, n - 1)) * 100}%; top: {(y(run[hover]) / H) * 100}%"></span>
+		{/if}
+		{#if hover !== null}
+			{@const px = (hover / Math.max(1, n - 1)) * 100}
+			{@const py = hover < run.length ? y(run[hover]) / H : 1}
+			<div class="tip" class:low={py < 0.5} class:flip={px > 55} style="left: {px}%">
+				<b>{M.formatDate(dateOf(hover))}</b>
+				<span>day <span class="num">{rupees(days[hover] ?? 0)}</span></span>
+				{#if hover < run.length}<span>so far <span class="num">{rupees(run[hover])}</span></span>{/if}
+				<span class="dim">last month <span class="num">{rupees(prev[hover] ?? prev[prev.length - 1] ?? 0)}</span></span>
+			</div>
+		{/if}
+	</div>
+	<div class="heat" role="group" aria-label="Spend per day">
+		{#each heat as d (d.day)}
+			<button
+				class="cell l{d.level}"
+				class:due={d.due}
+				class:future={isNow && d.day > lastDay}
+				title="{M.formatDate(d.date)}: {rupees(d.spend)}{d.due ? ' · bill due' : ''}"
+				aria-label="{M.formatDate(d.date)}, spent {rupees(d.spend)}{d.due ? ', a card bill is due' : ''}"
+				onpointerenter={() => (hover = d.day - 1)}
+				onpointerleave={() => (hover = null)}
+				onclick={() => open(d.day - 1)}
+			></button>
+		{/each}
+	</div>
+</section>
+
+<style>
+	.legend {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--dim-2);
+	}
+	.legend .sub {
+		margin-right: 8px;
+	}
+	.legend i {
+		display: inline-block;
+		width: 12px;
+		height: 3px;
+		border-radius: 2px;
+		margin-left: 6px;
+	}
+	.legend .now {
+		background: var(--accent);
+	}
+	.legend .last {
+		background: var(--dim-4);
+	}
+	.chart {
+		position: relative;
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: 132px;
+		cursor: crosshair;
+		overflow: visible;
+	}
+	.run {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 2.25;
+		vector-effect: non-scaling-stroke;
+		stroke-linejoin: round;
+	}
+	.area {
+		fill: rgb(var(--accent-rgb) / 0.12);
+	}
+	.prev {
+		fill: none;
+		stroke: var(--dim-4);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 4;
+		vector-effect: non-scaling-stroke;
+	}
+	.bar {
+		fill: rgb(var(--fg-rgb) / 0.22);
+		transition: fill var(--t-fast) var(--ease-out);
+	}
+	.bar.hot {
+		fill: var(--accent);
+	}
+	.cursor {
+		stroke: rgb(var(--fg-rgb) / 0.3);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+	.dot {
+		position: absolute;
+		z-index: 3;
+		width: 10px;
+		height: 10px;
+		margin: -5px 0 0 -5px;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
+		pointer-events: none;
+		transition:
+			left var(--t-fast) var(--ease-out),
+			top var(--t-fast) var(--ease-out);
+	}
+	/* The tooltip sits beside the cursor, on the side away from the curve
+	   point, so the dot on the curve stays visible. */
+	.tip {
+		position: absolute;
+		top: 0;
+		transform: translateX(14px);
+		display: grid;
+		gap: 1px;
+		padding: 6px 10px;
+		border-radius: 10px;
+		background: var(--raised);
+		box-shadow: var(--elev);
+		font-size: 12px;
+		white-space: nowrap;
+		pointer-events: none;
+		z-index: 2;
+	}
+	.tip.flip {
+		transform: translateX(calc(-100% - 14px));
+	}
+	.tip.low {
+		top: auto;
+		bottom: 0;
+	}
+	.tip .dim {
+		color: var(--dim-2);
+	}
+	.heat {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: 3px;
+		margin-top: 8px;
+	}
+	.cell {
+		height: 14px;
+		border-radius: 3px;
+		background: var(--track);
+		position: relative;
+		transition: transform var(--t-fast) var(--ease-settle);
+	}
+	.cell:hover {
+		transform: scaleY(1.4);
+	}
+	.cell.l1 {
+		background: rgb(var(--accent-rgb) / 0.25);
+	}
+	.cell.l2 {
+		background: rgb(var(--accent-rgb) / 0.45);
+	}
+	.cell.l3 {
+		background: rgb(var(--accent-rgb) / 0.7);
+	}
+	.cell.l4 {
+		background: var(--accent);
+	}
+	.cell.future {
+		opacity: 0.35;
+	}
+	.cell.due::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: -6px;
+		width: 4px;
+		height: 4px;
+		margin-left: -2px;
+		border-radius: 50%;
+		background: var(--debit);
+	}
+</style>

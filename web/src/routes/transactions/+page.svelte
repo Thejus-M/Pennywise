@@ -1,0 +1,224 @@
+<script lang="ts">
+	// Transactions: filters | search + list | details. The list scrolls in
+	// its own pane; ↑ ↓ move and open rows, / searches.
+	import { store, M } from '#lib/store.svelte.ts';
+	import FiltersPane from '#lib/sections/FiltersPane.svelte';
+	import FilterBar from '#lib/sections/FilterBar.svelte';
+	import TxnList from '#lib/sections/TxnList.svelte';
+	import RowPanel from '#lib/sections/RowPanel.svelte';
+	import Header from '#lib/sections/Header.svelte';
+
+	let scroller = $state<HTMLElement>();
+	let q = $state(store.filter.q ?? '');
+	let searchEl = $state<HTMLInputElement>();
+	let timer: ReturnType<typeof setTimeout>;
+	function onSearch() {
+		clearTimeout(timer);
+		timer = setTimeout(() => store.setFilterPart('q', q), 150);
+	}
+	const current = $derived(store.openId ? store.transactions.find((t: any) => t.id === store.openId) : null);
+	const total = $derived(
+		store.filtered.reduce((s: number, t: any) => (t.transferId || t.transferSelf ? s : s + t.amount), 0)
+	);
+	function keys(e: KeyboardEvent) {
+		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+		if ((e.key === '/' && !typing) || (e.key === 'f' && (e.ctrlKey || e.metaKey))) {
+			e.preventDefault();
+			searchEl?.focus();
+		} else if (e.key === 'Escape' && !typing && store.openId) store.closeRow();
+	}
+</script>
+
+<svelte:window onkeydown={keys} />
+<svelte:head><title>Transactions · penniwise</title></svelte:head>
+
+{#if store.wide}
+	<div class="page">
+		<div class="filters"><FiltersPane /></div>
+		<section class="center" aria-label="Transactions">
+			<div class="top">
+				<h1>Transactions</h1>
+				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span></span>
+			</div>
+			<label class="search">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+				<input
+					bind:this={searchEl}
+					bind:value={q}
+					oninput={onSearch}
+					type="search"
+					placeholder="Search name, note, amount or category"
+					onkeydown={(e) => {
+						if (e.key === 'Enter') (document.querySelector('[data-row]') as HTMLElement | null)?.focus();
+						if (e.key === 'Escape') { q = ''; store.setFilterPart('q', ''); }
+					}}
+				/>
+			</label>
+			<div class="scroll" class:staged={!!current} bind:this={scroller}>
+				{#if scroller}<TxnList rows={store.rows} {scroller} />{/if}
+			</div>
+		</section>
+		<aside class="detail" aria-label="Selected transaction">
+			{#if current}
+				{#key current.id + (store.editId ?? '')}
+					<RowPanel t={current} side />
+				{/key}
+			{:else}
+				<div class="hint">
+					<p>Pick a transaction to see where it came from, or to change its name, category or note.</p>
+					<dl>
+						<dt>/</dt><dd>search</dd>
+						<dt>↑ ↓</dt><dd>move between rows</dd>
+						<dt>F2</dt><dd>edit</dd>
+						<dt>I</dt><dd>explain</dd>
+						<dt>R</dt><dd>mark reviewed</dd>
+						<dt>Esc</dt><dd>close</dd>
+					</dl>
+				</div>
+			{/if}
+		</aside>
+	</div>
+{:else}
+	<main class="feed">
+		<Header back />
+		<FilterBar bind:searchEl />
+		<TxnList rows={store.rows} />
+	</main>
+{/if}
+
+<style>
+	.page {
+		display: grid;
+		grid-template-columns: 260px minmax(0, 1fr) minmax(320px, 400px);
+		gap: 20px;
+		height: 100dvh;
+		max-width: var(--page-max);
+		margin: 0 auto;
+		padding: 16px 28px 0;
+	}
+	@media (max-width: 1240px) {
+		.page {
+			grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+		}
+		.filters {
+			display: none;
+		}
+	}
+	.filters,
+	.detail {
+		overflow: auto;
+		padding-bottom: 24px;
+	}
+	.center {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+		min-height: 0;
+	}
+	.top {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding-top: 6px;
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-xl);
+	}
+	.count {
+		font-size: 13px;
+		color: var(--dim-2);
+	}
+	.search {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+	.search svg {
+		position: absolute;
+		left: 14px;
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: var(--dim-2);
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	.search input {
+		width: 100%;
+		height: 46px;
+		padding: 0 16px 0 42px;
+		border-radius: 23px;
+		background: var(--surface);
+		border: 1px solid transparent;
+		font-size: 15px;
+	}
+	.search input:focus {
+		border-color: var(--accent);
+	}
+	.search input::placeholder {
+		color: var(--dim-4);
+	}
+	.scroll {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		padding: 0 4px 24px;
+		border-radius: var(--radius-card) var(--radius-card) 0 0;
+		background: var(--surface);
+	}
+	.detail {
+		padding: 12px 4px 24px;
+	}
+	/* Staging: with a row open, the others step back a little. */
+	.scroll.staged :global([data-row]:not(.current)) {
+		opacity: 0.72;
+		transition: opacity var(--t-mid) var(--ease-out);
+	}
+	.scroll.staged :global([data-row]:hover) {
+		opacity: 1;
+	}
+	.detail :global(.panel.side),
+	.hint {
+		min-height: calc(100dvh - 40px);
+	}
+	.detail :global(.panel.side) {
+		background: var(--surface);
+		border-radius: var(--radius-card);
+		padding: 20px !important;
+		align-content: start;
+	}
+	.hint {
+		padding: 20px;
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		color: var(--dim-2);
+		font-size: 14px;
+	}
+	.hint p {
+		margin: 0 0 14px;
+	}
+	.hint dl {
+		margin: 0;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 6px 14px;
+	}
+	.hint dt {
+		font-family: var(--mono);
+		font-weight: 700;
+		color: var(--fg);
+	}
+	.hint dd {
+		margin: 0;
+	}
+	.feed {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 12px 12px 48px;
+		display: grid;
+		gap: 12px;
+	}
+</style>

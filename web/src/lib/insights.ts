@@ -1,0 +1,160 @@
+// Figures for the Home dashboard. Pure functions over snapshot rows.
+// Same rules as the widget's monthSummary: money between your own accounts
+// is neither spending nor income, and a refund linked to its purchase takes
+// money off "spent" (in the month it arrived) instead of counting as income.
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Txn = any;
+
+const isTransfer = (t: Txn) => !!(t.transferId || t.transferSelf);
+const isRefund = (t: Txn) => t.refundOf !== undefined;
+
+export function daysInMonth(ym: string): number {
+	const [y, m] = ym.split('-').map(Number);
+	return new Date(y, m, 0).getDate();
+}
+
+export function shiftYm(ym: string, delta: number): string {
+	const [y, m] = ym.split('-').map(Number);
+	const i = y * 12 + (m - 1) + delta;
+	return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+}
+
+export function monthName(ym: string, long = true): string {
+	const [y, m] = ym.split('-').map(Number);
+	return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: long ? 'long' : 'short', year: 'numeric' });
+}
+
+/** Spend for each day of the month (index 0 = day 1), refunds taken off
+ *  the day they arrived. Days before 1 or after the month end are ignored. */
+export function dailySpend(rows: Txn[], ym: string): number[] {
+	const out = new Array(daysInMonth(ym)).fill(0);
+	for (const t of rows) {
+		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		const d = Number(t.date.slice(8, 10)) - 1;
+		if (d < 0 || d >= out.length) continue;
+		if (t.amount < 0) out[d] += -t.amount;
+		else if (isRefund(t)) out[d] -= t.amount;
+	}
+	return out.map((v) => Math.round(v * 100) / 100);
+}
+
+/** Running total of daily spend, never below zero. */
+export function cumulative(days: number[]): number[] {
+	let run = 0;
+	return days.map((v) => (run = Math.max(0, run + v)));
+}
+
+export type CategorySlice = { name: string; amount: number; share: number; count: number };
+
+/** This month's spend by category, largest first. Uncategorised rows go
+ *  under "Uncategorized". Refunds are taken off their own category. */
+export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
+	const by = new Map<string, { amount: number; count: number }>();
+	for (const t of rows) {
+		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		let v = 0;
+		if (t.amount < 0) v = -t.amount;
+		else if (isRefund(t)) v = -t.amount;
+		else continue;
+		const name = t.category || 'Uncategorized';
+		const cur = by.get(name) ?? { amount: 0, count: 0 };
+		cur.amount += v;
+		cur.count += 1;
+		by.set(name, cur);
+	}
+	const list = [...by.entries()]
+		.map(([name, x]) => ({ name, amount: Math.round(x.amount * 100) / 100, count: x.count, share: 0 }))
+		.filter((x) => x.amount > 0.004);
+	const total = list.reduce((s, x) => s + x.amount, 0);
+	for (const x of list) x.share = total > 0 ? x.amount / total : 0;
+	return list.sort((a, b) => b.amount - a.amount);
+}
+
+/** Spend up to the same day of the previous month, for "vs last month". */
+export function spentToDay(rows: Txn[], ym: string, day: number): number {
+	const days = dailySpend(rows, ym);
+	return Math.max(0, days.slice(0, Math.min(day, days.length)).reduce((s, v) => s + v, 0));
+}
+
+/** Hours since an ISO time, or null. */
+export function hoursSince(iso: string | undefined, now = Date.now()): number | null {
+	if (!iso) return null;
+	const t = new Date(iso).getTime();
+	return Number.isFinite(t) ? Math.max(0, (now - t) / 3_600_000) : null;
+}
+
+/** "just now", "3h ago", "2d ago". */
+export function ago(iso: string | undefined, now = Date.now()): string {
+	const h = hoursSince(iso, now);
+	if (h === null) return 'never';
+	if (h < 1) return 'just now';
+	if (h < 24) return `${Math.floor(h)}h ago`;
+	return `${Math.floor(h / 24)}d ago`;
+}
+
+/** fresh: under a day; stale: older; failed: the last run ended in error. */
+export function freshness(lastIso: string | undefined, stage: string | undefined, now = Date.now()): 'fresh' | 'stale' | 'failed' | 'never' {
+	if (stage === 'error') return 'failed';
+	const h = hoursSince(lastIso, now);
+	if (h === null) return 'never';
+	return h < 48 ? 'fresh' : 'stale';
+}
+
+/** Median of the last `months` months' spend for each category (before `ym`). */
+export function categoryUsual(rows: Txn[], ym: string, months = 3): Map<string, number> {
+	const per: Map<string, number[]> = new Map();
+	for (let k = 1; k <= months; k++) {
+		const m = shiftYm(ym, -k);
+		const seen = new Set<string>();
+		for (const c of categorySpend(rows, m)) {
+			if (!per.has(c.name)) per.set(c.name, []);
+			per.get(c.name)!.push(c.amount);
+			seen.add(c.name);
+		}
+		for (const [name, arr] of per) if (!seen.has(name) && arr.length < k) arr.push(0);
+	}
+	const out = new Map<string, number>();
+	for (const [name, arr] of per) {
+		while (arr.length < months) arr.push(0);
+		const s = [...arr].sort((a, b) => a - b);
+		const mid = Math.floor(s.length / 2);
+		out.set(name, s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2);
+	}
+	return out;
+}
+
+export type Payee = { key: string; name: string; amount: number; count: number; category: string };
+
+/** This month's payees by money spent (transfers left out, refunds netted). */
+export function topPayees(rows: Txn[], ym: string, nameOf: (t: Txn) => string, limit = 8): Payee[] {
+	const by = new Map<string, Payee>();
+	for (const t of rows) {
+		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t)) continue;
+		if (t.amount > 0 && !isRefund(t)) continue;
+		const key = t.groupKey || t.merchant;
+		const cur = by.get(key) ?? { key, name: nameOf(t), amount: 0, count: 0, category: t.category || '' };
+		cur.amount += -t.amount;
+		if (t.amount < 0) cur.count += 1;
+		by.set(key, cur);
+	}
+	return [...by.values()]
+		.filter((p) => p.amount > 0.004)
+		.map((p) => ({ ...p, amount: Math.round(p.amount * 100) / 100 }))
+		.sort((a, b) => b.amount - a.amount)
+		.slice(0, limit);
+}
+
+/** One cell per day of the month: spend, a 0..4 level for colour (share of
+ *  the month's biggest day), and
+ *  whether a card bill falls due that day. */
+export function heatDays(rows: Txn[], ym: string, dueDates: string[] = []): { day: number; date: string; spend: number; level: number; due: boolean }[] {
+	const days = dailySpend(rows, ym);
+	const max = Math.max(0, ...days);
+	const due = new Set(dueDates);
+	return days.map((v, i) => {
+		const date = `${ym}-${String(i + 1).padStart(2, '0')}`;
+		const level = v <= 0 || max <= 0 ? 0 : Math.max(1, Math.ceil((4 * v) / max));
+		return { day: i + 1, date, spend: v, level, due: due.has(date) };
+	});
+}
