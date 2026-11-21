@@ -10,7 +10,7 @@
 	const ym = $derived(store.homeMonth);
 	const fy = $derived(isFy(ym));
 	const isNow = $derived(ym === (fy ? fyOf(store.today) : store.today.slice(0, 7)));
-	const ms = $derived(periodSummary(store.transactions, ym, M.monthSummary));
+	const ms = $derived(periodSummary(store.transactions, ym));
 	const day = $derived(isNow ? Number(store.today.slice(8, 10)) : 31);
 	const prev = $derived(fy ? 0 : spentToDay(store.transactions, shiftYm(ym, -1), day));
 	const pace = $derived(prev > 0 ? (ms.spent - prev) / prev : null);
@@ -66,6 +66,7 @@
 	<div class="kpi">
 		<span class="label">Refunded</span>
 		<span class="v" use:countUp={{ value: ms.refunded, format: r }}></span>
+		<span class="sub" title="A refund is neither money in nor spending: it and the refunded part of its purchase are left out">not counted</span>
 	</div>
 	<a class="kpi link lift-on-hover" href="/bills">
 		<span class="label">To pay</span>

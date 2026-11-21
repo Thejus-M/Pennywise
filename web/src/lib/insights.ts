@@ -1,13 +1,31 @@
 // Figures for the Home dashboard. Pure functions over snapshot rows.
-// Same rules as the widget's monthSummary: money between your own accounts
-// is neither spending nor income, and a refund linked to its purchase takes
-// money off "spent" (in the month it arrived) instead of counting as income.
+// Money between your own accounts is neither spending nor income. A refund
+// is neither either: it is left out, and the purchase it refunds counts only
+// for the part that was not given back (in the purchase's own month).
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Txn = any;
 
 const isTransfer = (t: Txn) => !!(t.transferId || t.transferSelf);
 const isRefund = (t: Txn) => t.refundOf !== undefined;
+
+// Refunds are neither income nor spending (owner's rule, 2026-11-22): a
+// refund row counts for nothing, and the purchase it refunds counts only
+// for the part that was not given back. The map is built once per rows array.
+const refundCache = new WeakMap<Txn[], Map<string, number>>();
+function refundedMap(rows: Txn[]): Map<string, number> {
+	let m = refundCache.get(rows);
+	if (m) return m;
+	m = new Map();
+	for (const t of rows) if (isRefund(t) && t.refundOf && t.amount > 0) m.set(t.refundOf, (m.get(t.refundOf) ?? 0) + t.amount);
+	refundCache.set(rows, m);
+	return m;
+}
+/** What a row counts as spending: the debit less what was refunded on it. */
+function spendOf(t: Txn, refunded: Map<string, number>): number {
+	if (isTransfer(t) || isRefund(t) || !(t.amount < 0)) return 0;
+	return Math.max(0, -t.amount - (refunded.get(t.id) ?? 0));
+}
 /** The bank charge on the out side of a transfer (TR15): the only part of a
  *  transfer that counts as spending, under the bank-fees category. */
 const feeOf = (t: Txn): number => (isTransfer(t) && t.amount < 0 && t.transferFee > 0 ? t.transferFee : 0);
@@ -82,16 +100,12 @@ export function monthName(ym: string, long = true): string {
  *  the day they arrived. Days before 1 or after the month end are ignored. */
 export function dailySpend(rows: Txn[], ym: string): number[] {
 	const out = new Array(daysInMonth(ym)).fill(0);
+	const refunded = refundedMap(rows);
 	for (const t of rows) {
 		if (!t.date || t.date.slice(0, 7) !== ym) continue;
 		const d = Number(t.date.slice(8, 10)) - 1;
 		if (d < 0 || d >= out.length) continue;
-		if (isTransfer(t)) {
-			out[d] += feeOf(t);
-			continue;
-		}
-		if (t.amount < 0) out[d] += -t.amount;
-		else if (isRefund(t)) out[d] -= t.amount;
+		out[d] += isTransfer(t) ? feeOf(t) : spendOf(t, refunded);
 	}
 	return out.map((v) => Math.round(v * 100) / 100);
 }
@@ -105,15 +119,13 @@ export function cumulative(days: number[]): number[] {
 export type CategorySlice = { name: string; amount: number; share: number; count: number };
 
 /** Spend by category in a period (a month or an FY), largest first. Uncategorised rows go
- *  under "Uncategorized". Refunds are taken off their own category. */
+ *  under "Uncategorized". A refunded purchase counts only its unrefunded part. */
 export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
 	const by = new Map<string, { amount: number; count: number }>();
+	const refunded = refundedMap(rows);
 	for (const t of rows) {
 		if (!inPeriod(t.date, ym)) continue;
-		let v = 0;
-		if (isTransfer(t)) v = feeOf(t);
-		else if (t.amount < 0) v = -t.amount;
-		else if (isRefund(t)) v = -t.amount;
+		const v = isTransfer(t) ? feeOf(t) : spendOf(t, refunded);
 		if (!v) continue;
 		const name = isTransfer(t) ? FEE_CATEGORY : t.category || 'Uncategorized';
 		const cur = by.get(name) ?? { amount: 0, count: 0 };
@@ -202,16 +214,19 @@ export function categoryUsual(rows: Txn[], ym: string, months = 3): Map<string, 
 
 export type Payee = { key: string; name: string; amount: number; count: number; category: string };
 
-/** This month's payees by money spent (transfers left out, refunds netted). */
+/** This month's payees by money spent (transfers and refunds left out; a
+ *  refunded purchase counts only its unrefunded part). */
 export function topPayees(rows: Txn[], ym: string, nameOf: (t: Txn) => string, limit = 8): Payee[] {
 	const by = new Map<string, Payee>();
+	const refunded = refundedMap(rows);
 	for (const t of rows) {
-		if (!inPeriod(t.date, ym) || isTransfer(t)) continue;
-		if (t.amount > 0 && !isRefund(t)) continue;
+		if (!inPeriod(t.date, ym)) continue;
+		const v = spendOf(t, refunded);
+		if (!v) continue;
 		const key = t.groupKey || t.merchant;
 		const cur = by.get(key) ?? { key, name: nameOf(t), amount: 0, count: 0, category: t.category || '' };
-		cur.amount += -t.amount;
-		if (t.amount < 0) cur.count += 1;
+		cur.amount += v;
+		cur.count += 1;
 		by.set(key, cur);
 	}
 	return [...by.values()]
@@ -281,18 +296,23 @@ export function idealPace(usual: number, days: number): number[] {
 	return Array.from({ length: days }, (_, i) => Math.round(((usual * (i + 1)) / days) * 100) / 100);
 }
 
-/** Spent, money in, refunded and net for a month or an FY (the widget's
- *  monthSummary rules, month by month). */
-export function periodSummary(rows: Txn[], p: string, monthSummary: (rows: Txn[], ref: string) => any) {
+/** Spent, money in and net for a month or an FY. Transfers between your own
+ *  accounts are neither (only a bank charge on one counts as spent). Refunds
+ *  are neither: the refund is left out, and its purchase counts only for the
+ *  part not given back. `refunded` is the money refunded in the period, for
+ *  information. */
+export function periodSummary(rows: Txn[], p: string) {
+	const map = refundedMap(rows);
 	let spent = 0, income = 0, refunded = 0;
-	for (const t of rows) if (inPeriod(t.date, p)) spent += feeOf(t);
-	for (const m of periodMonths(p)) {
-		const s = monthSummary(rows, m + '-01');
-		spent += s.spent;
-		income += s.income;
-		refunded += s.refunded;
+	for (const t of rows) {
+		if (!inPeriod(t.date, p)) continue;
+		if (isTransfer(t)) spent += feeOf(t);
+		else if (isRefund(t)) refunded += t.amount > 0 ? t.amount : 0;
+		else if (t.amount < 0) spent += spendOf(t, map);
+		else income += t.amount;
 	}
-	return { spent, income, refunded, net: income - spent };
+	const r = (x: number) => Math.round(x * 100) / 100;
+	return { spent: r(spent), income: r(income), refunded: r(refunded), net: r(income - spent) };
 }
 
 /** Money sent between your own accounts in a period (the out side of each

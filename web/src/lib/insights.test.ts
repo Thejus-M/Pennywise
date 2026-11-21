@@ -17,15 +17,19 @@ describe('insights', () => {
 		expect(daysInMonth('2026-02')).toBe(28);
 		expect(shiftYm('2026-01', -1)).toBe('2025-12');
 	});
-	it('daily spend sums to the widget month summary', () => {
+	it('daily spend: a refund is not counted, its purchase only for the part kept', () => {
 		const days = dailySpend(rows, '2026-11');
-		expect(days[0]).toBe(150);
-		expect(days[2]).toBe(-30);
+		expect(days[0]).toBe(120); // 100 less the 30 refunded, plus 50
+		expect(days[2]).toBe(0); // the refund day: nothing
 		const total = days.reduce((s, v) => s + v, 0);
-		expect(total).toBe(M.monthSummary(rows, '2026-11-20').spent);
+		expect(total).toBe(periodSummary(rows, '2026-11').spent);
 		expect(cumulative(days)[2]).toBe(120);
 	});
-	it('category spend nets refunds and skips transfers', () => {
+	it('summary: refunds are neither income nor spending', () => {
+		const s = periodSummary(rows, '2026-11');
+		expect([s.spent, s.income, s.refunded, s.net]).toEqual([120, 500, 30, 380]);
+	});
+	it('category spend leaves refunds out and skips transfers', () => {
 		const c = categorySpend(rows, '2026-11');
 		expect(c.map((x) => [x.name, x.amount])).toEqual([
 			['Food', 70],
@@ -34,7 +38,7 @@ describe('insights', () => {
 		expect(c.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
 	});
 	it('spend to the same day', () => {
-		expect(spentToDay(rows, '2026-11', 2)).toBe(150);
+		expect(spentToDay(rows, '2026-11', 2)).toBe(120);
 	});
 	it('freshness', () => {
 		const now = new Date('2026-11-20T12:00:00').getTime();
@@ -137,7 +141,7 @@ describe('financial year', () => {
 			{ date: '2026-03-30', amount: -999, category: 'Food' },
 			{ date: '2026-06-01', amount: 1000 }
 		];
-		const s = periodSummary(rows, 'FY-2026', M.monthSummary);
+		const s = periodSummary(rows, 'FY-2026');
 		expect(s.spent).toBe(150);
 		expect(s.income).toBe(1000);
 		expect(categorySpend(rows, 'FY-2026')[0].amount).toBe(150);
@@ -163,7 +167,7 @@ describe('bank charge on a transfer', () => {
 	it('counts only the fee as spending, under bank fees', () => {
 		expect(dailySpend(rows, '2026-11')[2]).toBe(10);
 		expect(categorySpend(rows, '2026-11')).toEqual([{ name: 'Bank & Card Fees', amount: 10, count: 1, share: 1 }]);
-		expect(periodSummary(rows, '2026-11', M.monthSummary).spent).toBe(10);
+		expect(periodSummary(rows, '2026-11').spent).toBe(10);
 	});
 });
 

@@ -3,7 +3,7 @@
 
 import * as M from '#lib/model/widget.js';
 import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
-import { freshness, type Freshness } from '#lib/insights.ts';
+import { freshness, periodSummary, type Freshness } from '#lib/insights.ts';
 import { csvFileName, download, toCsv } from '#lib/csv.ts';
 import { cacheGet, cacheSet } from '#lib/cache.ts';
 
@@ -104,7 +104,7 @@ class Store {
 		save('pw.staleHours', String(h));
 	}
 
-	monthSummary = $derived(M.monthSummary(this.transactions, this.today));
+	monthSummary = $derived(periodSummary(this.transactions, this.today.slice(0, 7)));
 	billsDue: number = $derived(M.billsDueTotal(this.cardList, this.bills));
 	billsNext: number = $derived(M.billsNextTotal(this.cardList));
 	creditPools: Any[] = $derived(M.creditLimitPools(this.cardList));

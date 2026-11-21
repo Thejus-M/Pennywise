@@ -4,14 +4,14 @@
 	// its figures; click to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, isFy, monthName, periodMonths, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, isFy, periodSummary, monthName, periodMonths, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
 
 	const W = 600;
 	const H = 120;
 	// FY mode: one bar per month of the financial year; a click opens that month.
 	const fy = $derived(isFy(store.homeMonth));
 	const fyMonths = $derived(
-		fy ? periodMonths(store.homeMonth).map((m) => ({ m, v: M.monthSummary(store.transactions, m + '-01').spent, future: m > store.today.slice(0, 7) })) : []
+		fy ? periodMonths(store.homeMonth).map((m) => ({ m, v: periodSummary(store.transactions, m).spent, future: m > store.today.slice(0, 7) })) : []
 	);
 	const fyMax = $derived(Math.max(1, ...fyMonths.map((x) => x.v)));
 	const ym = $derived(fy ? store.today.slice(0, 7) : store.homeMonth);
