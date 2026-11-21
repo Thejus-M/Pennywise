@@ -2,7 +2,7 @@
 	// Accounts: every bank, its accounts and cards, when it was last
 	// fetched and how that went, with Fetch and Cancel.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { ago, freshness } from '#lib/insights.ts';
+	import { ago, freshnessText as stateText } from '#lib/insights.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import Header from '#lib/sections/Header.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -24,7 +24,6 @@
 		}
 		return out.join(' · ');
 	}
-	const stateText: Record<string, string> = { fresh: 'Up to date', stale: 'Not fetched for 2+ days', failed: 'Last fetch failed', never: 'Never fetched' };
 </script>
 
 <svelte:head><title>Accounts · penniwise</title></svelte:head>
@@ -48,7 +47,7 @@
 				<tbody>
 					{#each store.banks as b (b.id)}
 						{@const st = store.fetchStatus[b.id]}
-						{@const f = freshness(store.lastFetched[b.txdb], st?.stage)}
+						{@const f = store.freshOf(b)}
 						{@const lines = [
 							...accountsOf(b.txdb).map((a: any) => ({ id: a.accountId, label: 'Savings ••' + a.last4, amount: rupees(a.balance), word: '', tone: '' })),
 							...cardsOf(b.txdb).map((c: any) => {
@@ -85,7 +84,7 @@
 	<div class="grid">
 		{#each store.banks as b (b.id)}
 			{@const st = store.fetchStatus[b.id]}
-			{@const f = freshness(store.lastFetched[b.txdb], st?.stage)}
+			{@const f = store.freshOf(b)}
 			<article class="card bank" class:off={!b.configured}>
 				<header>
 					<span class="logo"><BankMark bank={b.txdb} size={20} /></span>
@@ -104,6 +103,7 @@
 					<p class="muted">Not installed yet. <a href="/settings">Install it in Settings</a>.</p>
 				{:else}
 					<p class="state {f}"><span class="dot"></span>{stateText[f]} · {ago(store.lastFetched[b.txdb])}</p>
+					{#if f === 'mismatch'}<p class="msg">{store.bankProblems(b.txdb)} running-balance mismatch{store.bankProblems(b.txdb) > 1 ? 'es' : ''}. A row may be missing or changed.</p>{/if}
 					{#if st?.message}
 						<p class="msg">{summary(st.message)}</p>
 						{#if /mismatch/i.test(st.message)}<a class="mm" href="/transactions" onclick={() => store.clearFilters()}>Check the rows in Transactions</a>{/if}
@@ -228,10 +228,12 @@
 	.never .dot {
 		background: var(--dim-4);
 	}
-	.failed {
+	.failed,
+	.mismatch {
 		color: var(--debit);
 	}
-	.failed .dot {
+	.failed .dot,
+	.mismatch .dot {
 		background: var(--debit);
 	}
 	.msg {
@@ -349,10 +351,12 @@
 	.st.never .dot {
 		background: var(--dim-4);
 	}
-	.st.failed {
+	.st.failed,
+	.st.mismatch {
 		color: var(--debit);
 	}
-	.st.failed .dot {
+	.st.failed .dot,
+	.st.mismatch .dot {
 		background: var(--debit);
 	}
 	.btn.small {
