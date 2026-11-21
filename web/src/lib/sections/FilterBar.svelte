@@ -385,15 +385,17 @@
 			position: fixed;
 			left: 0;
 			right: 0;
-			bottom: 0;
-			/* Above the tab bar (40), under toasts (50) (QA R1-7). */
+			/* Ends above the tab bar (QA R1-7). The page content is its own
+			   stacking context (view-transition-name), so a z-index cannot
+			   lift the sheet over the tab bar. */
+			bottom: calc(65px + env(safe-area-inset-bottom)); /* the tab bar's height */
 			z-index: 45;
-			max-height: 80vh;
+			max-height: calc(80vh - 65px);
 			overflow: auto;
 			border-radius: 12px 12px 0 0;
 			background: var(--bg);
 			border-top: 1px solid var(--border-normal);
-			padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+			padding: 16px;
 			box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
 			animation: sheet 220ms var(--ease);
 		}
