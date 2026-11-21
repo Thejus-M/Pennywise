@@ -30,6 +30,15 @@
 			transform: scale(1.15);
 		}
 	}
+	svg {
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
 	.glyph {
 		transform-box: fill-box;
 		transform-origin: center;
