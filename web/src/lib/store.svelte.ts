@@ -4,6 +4,7 @@
 import * as M from '#lib/model/widget.js';
 import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
 import { freshness, type Freshness } from '#lib/insights.ts';
+import { csvFileName, download, toCsv } from '#lib/csv.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -602,6 +603,24 @@ class Store {
 
 	splitTransfer(ids: string[]) {
 		this.write(['transfer-split', ...ids]);
+	}
+
+	/** DI1: the rows the current filter shows, as a CSV download. */
+	exportCsv() {
+		const rows = this.filtered;
+		if (rows.length === 0) {
+			this.toast('No rows to export. Change the filters first.');
+			return;
+		}
+		download(
+			toCsv(rows, {
+				name: (t) => M.transactionDisplayName(t, this.merchantNames),
+				account: (t) => M.accountChipText(t, this.cardOverviews, this.accountNames),
+				note: (t) => this.txnNotes[t.id] || ''
+			}),
+			csvFileName(rows, this.today)
+		);
+		this.toast(`Exported ${rows.length} rows.`, 'credit');
 	}
 
 	// ---- filter ----------------------------------------------------------
