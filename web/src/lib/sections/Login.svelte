@@ -24,7 +24,7 @@
 </script>
 
 <main>
-	<form onsubmit={submit} bind:this={formEl}>
+	<form onsubmit={submit} bind:this={formEl} class="enter">
 		<img src="/icon.svg" alt="" width="48" height="48" />
 		<h1>pennywise</h1>
 		<label>

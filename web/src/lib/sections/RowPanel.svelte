@@ -10,7 +10,7 @@
 	import BillEditor from '#lib/receipts/BillEditor.svelte';
 	import BillSlip from '#lib/receipts/BillSlip.svelte';
 	import { billLines, receiptCommands, rowsFromItems, type BillRow } from '#lib/receipts/bill-lines.ts';
-	import { replay, glide } from '#lib/motion.ts';
+	import { replay, glide, rise } from '#lib/motion.ts';
 
 	let { t, side = false }: { t: any; side?: boolean } = $props();
 
@@ -275,6 +275,7 @@
 				{#if noting}
 					<!-- svelte-ignore a11y_autofocus -->
 					<textarea
+						in:rise={{ y: -4, duration: 200 }}
 						class="note-input"
 						bind:value={noteDraft}
 						rows="3"
@@ -294,7 +295,7 @@
 						<button class="btn small" onclick={saveNote}>Save</button>
 					</div>
 				{:else if note}
-					<button class="note-card" onclick={startNote} title="Edit the note">{note}</button>
+					<button class="note-card" in:rise={{ y: 4, duration: 240 }} onclick={startNote} title="Edit the note">{note}</button>
 				{:else}
 					<button class="note-empty" onclick={startNote}>{remark ? `Bank remark: ${remark}` : 'No note yet. Tap to add one.'}</button>
 				{/if}

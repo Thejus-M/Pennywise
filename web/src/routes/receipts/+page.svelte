@@ -107,7 +107,7 @@
 						<li>
 							<button class:current={sel?.id === r.id} onclick={() => open(r.id)}>
 								{#if r.thumbPath || r.storedPath}
-									<img class="thumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" />
+									<img class="thumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />
 								{:else}
 									<CatAvatar category={r.category?.category} amount={-1} size={40} />
 								{/if}
@@ -335,5 +335,20 @@
 		margin: 8px;
 		color: var(--dim-2);
 		font-size: 14px;
+	}
+	/* Thumbnails fade and sharpen in as they arrive. */
+	.thumb {
+		opacity: 0;
+		filter: blur(6px);
+		transform: scale(1.03);
+		transition:
+			opacity var(--t-xslow) var(--ease-out),
+			filter var(--t-xslow) var(--ease-out),
+			transform var(--t-xslow) var(--ease-out);
+	}
+	.thumb:global(.loaded) {
+		opacity: 1;
+		filter: none;
+		transform: none;
 	}
 </style>

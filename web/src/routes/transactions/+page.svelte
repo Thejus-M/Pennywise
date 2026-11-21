@@ -78,6 +78,15 @@
 	});
 
 	let scroller = $state<HTMLElement>();
+	// Export CSV acknowledges with a tick for a moment.
+	let exported = $state(false);
+	let exportTimer: ReturnType<typeof setTimeout> | undefined;
+	function exportNow() {
+		store.exportCsv();
+		exported = true;
+		clearTimeout(exportTimer);
+		exportTimer = setTimeout(() => (exported = false), 1600);
+	}
 	let q = $state(store.filter.q ?? '');
 	let searchEl = $state<HTMLInputElement>();
 	let timer: ReturnType<typeof setTimeout>;
@@ -111,7 +120,7 @@
 			<div class="top">
 				<h1>Transactions</h1>
 				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span>
-					<button class="btn small ghost" title="Download the rows shown as CSV" onclick={() => store.exportCsv()}>Export CSV</button></span>
+					<button class="btn small ghost" title="Download the rows shown as CSV" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported ✓' : 'Export CSV'}</span>{/key}</button></span>
 			</div>
 			<ReviewBar />
 			<label class="search">
@@ -169,7 +178,7 @@
 		<h1 class="ptitle">Transactions</h1>
 		<ReviewBar />
 		<FilterBar bind:searchEl showCount={false} />
-		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={() => store.exportCsv()}>Export CSV</button></p>
+		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported ✓' : 'Export CSV'}</span>{/key}</button></p>
 		<TxnList rows={store.rows} />
 	</main>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rise } from '#lib/motion.ts';
 	// The review run bar (TR2): how many rows are left, and the actions that
 	// move on. A category pick in the open row also moves on.
 	import { store } from '#lib/store.svelte.ts';
@@ -6,7 +7,7 @@
 </script>
 
 {#if store.reviewRun}
-	<div class="bar" role="status">
+	<div class="bar" role="status" transition:rise={{ y: -8, duration: 260 }}>
 		<span class="what"><b>Review run</b> · {store.reviewLeft} left</span>
 		<span class="acts">
 			<button class="btn small" use:press disabled={!store.openId} onclick={() => store.reviewNext(store.openId ?? undefined)}>Mark reviewed</button>
