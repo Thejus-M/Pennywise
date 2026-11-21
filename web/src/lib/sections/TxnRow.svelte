@@ -100,6 +100,7 @@
 					{#if sub}<span class="sep">·</span><span class="cat">{sub}</span>{/if}
 					{#if pending}<span class="tag">pending</span>{/if}
 					{#if t.accountClosed}<span class="tag">closed card</span>{/if}
+					{#if t.dupeOf}<span class="tag dup" title="Looks like a copy of another row. Open it to check.">dup?</span>{/if}
 					{#if t.locked}<span class="lockmark" title="Locked: the running balance was checked, and a fetch leaves this row alone" aria-label="Locked">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>
 						</span>{/if}

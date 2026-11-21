@@ -72,6 +72,50 @@
 		if (noteText.trim() !== (note || remark || '').trim()) store.setNote(t.id, noteText);
 		store.editId = null;
 	}
+	// TR10: names you used before, as you type. TR16: a name that already
+	// belongs to another payee offers to merge the two.
+	const knownNames = $derived([...new Set(Object.values(store.merchantNames))].sort((a, b) => a.localeCompare(b)));
+	const listId = `names-${Math.random().toString(36).slice(2, 8)}`;
+	const sameName = $derived.by(() => {
+		const n = nameText.trim().toLowerCase();
+		if (!n || !t.groupKey) return null;
+		const hit = Object.entries(store.merchantNames).find(([k, v]) => k !== t.groupKey && String(v).toLowerCase() === n);
+		return hit ? hit[0] : null;
+	});
+	const otherCategory = $derived.by(() => {
+		if (!sameName) return null;
+		const r = store.transactions.find((x: any) => x.groupKey === sameName && x.category);
+		return r ? { category: r.category, sub: r.subcategory } : null;
+	});
+	function merge() {
+		if (!sameName) return;
+		store.mergePayee(t.groupKey, sameName);
+		store.editId = null;
+	}
+
+	// TR9: a row that looks like a copy of another.
+	const twin = $derived(t.dupeOf ? store.transactions.find((x: any) => x.id === t.dupeOf) : null);
+	function removeCopy() {
+		if (confirm('Remove this row? It looks like a copy of another row saved by a re-fetch. The other row stays.')) store.removeCopy(t.id);
+	}
+
+	// RC2: drop a photo of the bill on the row.
+	let dropping = $state(false);
+	function onDrop(e: DragEvent) {
+		e.preventDefault();
+		dropping = false;
+		const file = [...(e.dataTransfer?.files ?? [])].find((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
+		if (!file) {
+			store.toast('Drop a JPEG, PNG or WebP photo of the bill.', 'debit');
+			return;
+		}
+		store.uploadReceipt(file, t.id);
+	}
+	function onPick(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		if (file) store.uploadReceipt(file, t.id);
+	}
+
 	function pick(cat: string, sub: string) {
 		store.setCategory(t, cat, sub, onlyThis);
 		picking = false;
@@ -80,7 +124,22 @@
 	}
 </script>
 
-<div class="panel" class:side>
+<div
+	class="panel"
+	class:side
+	class:dropping
+	role="region"
+	aria-label="Transaction details"
+	ondragover={(e) => {
+		if (t.amount < 0 && !isLeg && !receipt && e.dataTransfer?.types.includes('Files')) {
+			e.preventDefault();
+			dropping = true;
+		}
+	}}
+	ondragleave={() => (dropping = false)}
+	ondrop={onDrop}
+>
+	{#if dropping}<div class="dropzone">Drop the bill photo to link it to this payment</div>{/if}
 	{#if side}
 		<div class="side-head">
 			<CatAvatar category={isLeg ? '' : t.category} sub={t.subcategory} amount={t.amount} transfer={isLeg} size={52} />
@@ -105,15 +164,24 @@
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					bind:value={nameText}
+					list={listId}
 					placeholder={t.counterparty || t.merchant}
+					autocomplete="off"
 					autofocus
 					onkeydown={(e) => {
 						if (e.key === 'Enter') saveEdit();
 						if (e.key === 'Escape') store.editId = null;
 					}}
 				/>
+				<datalist id={listId}>{#each knownNames as n (n)}<option value={n}></option>{/each}</datalist>
 				<span class="cap dim3">Applies to every payment from this payee on {t.bank}.</span>
 			</label>
+			{#if sameName}
+				<div class="offer cap">
+					<span>“{nameText.trim()}” is already the name of another payee{otherCategory ? ` (${otherCategory.category})` : ''}. Treat them as one payee?</span>
+					<button class="btn small" onclick={merge}>Merge payees</button>
+				</div>
+			{/if}
 			{#if !isLeg}
 				<div class="field">
 					<span class="label">Category</span>
@@ -157,6 +225,18 @@
 		</div>
 	{:else}
 		<div class="details cap">
+			{#if twin}
+				<div class="offer warn">
+					<span>This looks like a copy of the row from {M.formatDate(twin.date)} with the same amount and bank text. A re-fetch may have saved one payment twice.</span>
+					<span class="acts">
+						<button class="btn small" onclick={removeCopy}>Remove this copy</button>
+						<button class="btn small ghost" onclick={() => store.notDuplicate(t.id, twin.id)}>Not a duplicate</button>
+					</span>
+				</div>
+			{/if}
+			{#if t.groupKeyOrig}
+				<p class="dim2">Merged with another payee. <button class="link" onclick={() => store.unmergePayee(t.groupKeyOrig)}>Undo merge</button></p>
+			{/if}
 			<p><span class="dim2">Raw:</span> {t.merchant}</p>
 			<p class="dim1">{M.formatFullDate(t.date)} · {account}</p>
 			{#if note}<p><span class="dim2">Note:</span> {note}</p>{/if}
@@ -191,6 +271,7 @@
 							<span class="acts">
 								<button class="link" onclick={() => (billMode = 'link')}>Link a receipt</button>
 								<button class="link" onclick={() => (billMode = 'type')}>Type the bill</button>
+								<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange={onPick} /></label>
 							</span>
 						{:else}
 							<button class="link" onclick={() => (billMode = '')}>Cancel</button>
@@ -251,6 +332,7 @@
 
 <style>
 	.panel {
+		position: relative;
 		padding: calc(6 * var(--dp)) var(--row-px) calc(10 * var(--dp)) calc(58 * var(--dp));
 		animation: open 200ms var(--ease);
 	}
@@ -561,5 +643,43 @@
 			opacity: 0;
 			transform: translateY(-4px);
 		}
+	}
+	.dropping {
+		outline: 2px dashed var(--accent);
+		outline-offset: 4px;
+		border-radius: 12px;
+	}
+	.dropzone {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		display: grid;
+		place-items: center;
+		border-radius: 12px;
+		background: rgb(var(--accent-rgb) / 0.12);
+		color: var(--accent-text);
+		font-weight: 700;
+		pointer-events: none;
+	}
+	.offer {
+		display: grid;
+		gap: 8px;
+		margin: 4px 0 10px;
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	.offer.warn {
+		background: color-mix(in srgb, var(--pending) 16%, transparent);
+		color: var(--fg);
+	}
+	.offer .acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.offer .btn {
+		justify-self: start;
 	}
 </style>
