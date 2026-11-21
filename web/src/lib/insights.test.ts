@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, shiftYm, spentToDay } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, spentToDay, usualMonthSpend } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -77,5 +77,21 @@ describe('dashboard helpers', () => {
 		expect(h[0].level).toBe(0);
 		expect(h[3].level).toBe(4);
 		expect(h[29].due).toBe(true);
+	});
+});
+
+describe('ideal pace', () => {
+	const row = (date: string, amount: number) => ({ id: date + amount, date, amount });
+	it('usual month is the median of the months before, empty months left out', () => {
+		const rows = [row('2026-08-03', -300), row('2026-09-10', -100), row('2026-10-02', -200)];
+		expect(usualMonthSpend(rows, '2026-11')).toBe(200);
+		expect(usualMonthSpend([row('2026-10-02', -500)], '2026-11')).toBe(500);
+		expect(usualMonthSpend([], '2026-11')).toBe(0);
+	});
+	it('spreads the usual month evenly and ends at the whole of it', () => {
+		const p = idealPace(300, 30);
+		expect(p.length).toBe(30);
+		expect(p[0]).toBe(10);
+		expect(p[29]).toBe(300);
 	});
 });

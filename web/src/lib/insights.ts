@@ -176,3 +176,24 @@ export function heatDays(rows: Txn[], ym: string, dueDates: string[] = []): { da
 		return { day: i + 1, date, spend: v, level, due: due.has(date) };
 	});
 }
+
+/** The usual month's spend: the median of the `months` whole months before
+ *  `ym` (a month with no spend at all is left out, so a new install does not
+ *  read as "usual is zero"). 0 when there is no history. */
+export function usualMonthSpend(rows: Txn[], ym: string, months = 3): number {
+	const totals: number[] = [];
+	for (let k = 1; k <= months; k++) {
+		const v = dailySpend(rows, shiftYm(ym, -k)).reduce((s, x) => s + x, 0);
+		if (v > 0) totals.push(v);
+	}
+	if (totals.length === 0) return 0;
+	const s = totals.sort((a, b) => a - b);
+	const mid = Math.floor(s.length / 2);
+	return Math.round((s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2) * 100) / 100;
+}
+
+/** The ideal pace: the usual month spread evenly over the days of `ym`
+ *  (index 0 = day 1, the last day = the whole usual month). */
+export function idealPace(usual: number, days: number): number[] {
+	return Array.from({ length: days }, (_, i) => Math.round(((usual * (i + 1)) / days) * 100) / 100);
+}
