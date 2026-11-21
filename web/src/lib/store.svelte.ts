@@ -12,6 +12,7 @@ export type Toast = { id: number; text: string; tone?: 'debit' | 'credit' | ''; 
 const SNAP_KEY = 'pw.snapshot';
 const ETAG_KEY = 'pw.etag';
 const FILTER_KEY = 'pw.filter';
+const PENDING_KEY = 'pw.pendingLinks';
 
 class Store {
 	snap = $state.raw<Any>(null);
@@ -198,6 +199,7 @@ class Store {
 				save(SNAP_KEY, res.text);
 				save(ETAG_KEY, res.etag);
 				save('pw.cachedAt', this.cachedAt);
+				this.applyPendingLinks();
 			}
 		} catch (e) {
 			if (e instanceof ApiError) {
@@ -507,7 +509,7 @@ class Store {
 		await this.write(cmds[0], this.patchReceipt(rid, { items: newItems, ...header }));
 		for (const c of cmds.slice(1)) await this.write(c);
 	}
-	async uploadReceipt(file: File) {
+	async uploadReceipt(file: File, linkTo?: string): Promise<string | null> {
 		const type = file.type || 'image/jpeg';
 		try {
 			const res = await fetch('/api/receipts/upload', { method: 'POST', headers: { 'content-type': type, 'x-filename': file.name }, body: file, credentials: 'same-origin' });
@@ -515,10 +517,87 @@ class Store {
 			if (!res.ok) throw new Error(d.error || res.statusText);
 			this.scanning = !!d.scanning;
 			this.jobLines = { ...this.jobLines, scan: [] };
-			this.toast(d.scanning ? 'Photo saved. Reading it now.' : 'Photo saved. The receipt reader is not set up, so it is not read yet.', 'credit');
+			if (linkTo && d.file) {
+				this.pendingLinks = { ...this.pendingLinks, [d.file]: linkTo };
+				save(PENDING_KEY, JSON.stringify(this.pendingLinks));
+			}
+			this.toast(
+				d.scanning
+					? linkTo ? 'Photo saved. It links to this payment once it is read.' : 'Photo saved. Reading it now.'
+					: 'Photo saved. The receipt reader is not set up, so it is not read yet.',
+				'credit'
+			);
+			return d.file ?? null;
 		} catch (e) {
 			this.toast(`Upload failed: ${(e as Error).message}`, 'debit');
+			return null;
 		}
+	}
+
+	// ---- drop a file on a row (RC2) ----------------------------------------
+
+	/** Uploaded file name → the transaction it was dropped on. When the
+	 *  reader has made a receipt from that file, it is linked to the row. */
+	pendingLinks: Record<string, string> = (() => {
+		try {
+			return JSON.parse(load(PENDING_KEY) || '{}');
+		} catch {
+			return {};
+		}
+	})();
+	private applyPendingLinks() {
+		const files = Object.keys(this.pendingLinks);
+		if (files.length === 0) return;
+		let changed = false;
+		for (const r of this.snap?.receipts ?? []) {
+			const file = files.find((f) => String(r.sourcePath ?? '').endsWith(f) || String(r.storedPath ?? '').includes(f.replace(/\.\w+$/, '')));
+			if (!file) continue;
+			const txn = this.pendingLinks[file];
+			delete this.pendingLinks[file];
+			changed = true;
+			if (r.state === 'unmatched') this.linkReceipt(r.id, txn);
+			else if (r.transactionId !== txn) this.toast('The dropped receipt was linked to another payment by the reader. Check it in Receipts.');
+		}
+		if (changed) save(PENDING_KEY, JSON.stringify(this.pendingLinks));
+	}
+
+	// ---- duplicates (TR9) and merged payees (TR16) --------------------------
+
+	dupes: string[][] = $derived(this.snap?.dupes ?? []);
+	notDuplicate(a: string, b: string) {
+		this.write(['dupe-ok', a, b], (s) => ({
+			...s,
+			dupes: (s.dupes ?? []).filter((p: string[]) => !(p.includes(a) && p.includes(b))),
+			transactions: s.transactions.map((t: Any) => (t.id === a || t.id === b ? { ...t, dupeOf: undefined } : t))
+		}));
+	}
+	removeCopy(id: string) {
+		this.closeRow();
+		this.write(['dupe-remove', id], (s) => ({
+			...s,
+			dupes: (s.dupes ?? []).filter((p: string[]) => !p.includes(id)),
+			transactions: s.transactions.filter((t: Any) => t.id !== id).map((t: Any) => (t.dupeOf === id ? { ...t, dupeOf: undefined } : t))
+		}));
+	}
+	/** Treat payee `from` as payee `to`: one name, one taught category, one Top payees line. */
+	mergePayee(from: string, to: string) {
+		this.write(['merchant-merge', from, to], (s) => ({
+			...s,
+			merchantAlias: { ...(s.merchantAlias ?? {}), [from]: to },
+			transactions: s.transactions.map((t: Any) => (t.groupKey === from ? { ...t, groupKey: to, groupKeyOrig: from } : t))
+		}));
+		this.toast('Payees merged.', 'credit', undefined);
+	}
+	unmergePayee(from: string) {
+		this.write(['merchant-merge', '--undo', from], (s) => {
+			const alias = { ...(s.merchantAlias ?? {}) };
+			delete alias[from];
+			return {
+				...s,
+				merchantAlias: alias,
+				transactions: s.transactions.map((t: Any) => (t.groupKeyOrig === from ? { ...t, groupKey: from, groupKeyOrig: undefined } : t))
+			};
+		});
 	}
 
 	splitTransfer(ids: string[]) {
