@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -141,5 +141,19 @@ describe('financial year', () => {
 		expect(s.spent).toBe(150);
 		expect(s.income).toBe(1000);
 		expect(categorySpend(rows, 'FY-2026')[0].amount).toBe(150);
+	});
+});
+
+describe('left out of spending', () => {
+	it('sums the out side of transfers in the period, fee left out', () => {
+		const rows = [
+			{ date: '2026-11-02', amount: -5000, transferId: 'a' },
+			{ date: '2026-11-02', amount: 5000, transferId: 'a' },
+			{ date: '2026-11-03', amount: -2010, transferId: 'b', transferFee: 10 },
+			{ date: '2026-11-04', amount: -300, transferSelf: true },
+			{ date: '2026-10-30', amount: -999, transferId: 'c' },
+			{ date: '2026-11-05', amount: -50 }
+		];
+		expect(transfersOut(rows, '2026-11')).toBe(7300);
 	});
 });

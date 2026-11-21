@@ -284,3 +284,11 @@ export function periodSummary(rows: Txn[], p: string, monthSummary: (rows: Txn[]
 	}
 	return { spent, income, refunded, net: income - spent };
 }
+
+/** Money sent between your own accounts in a period (the out side of each
+ *  transfer, bank charge left out): what "Spent" leaves out. */
+export function transfersOut(rows: Txn[], p: string): number {
+	let s = 0;
+	for (const t of rows) if (isTransfer(t) && t.amount < 0 && inPeriod(t.date, p)) s += -t.amount - (t.transferFee || 0);
+	return Math.round(s * 100) / 100;
+}
