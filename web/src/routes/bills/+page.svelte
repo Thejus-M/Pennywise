@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Money from '#lib/ui/Money.svelte';
 	// Bills: one card per credit card with every detail, and the credit
 	// limit pools. FEATURES §5.
 	import { store, M } from '#lib/store.svelte.ts';
@@ -84,12 +85,12 @@
 						</tr>
 						<tr>
 							<td>Summary</td>
-							{#each cols as col (col.c.last4)}<td class="r wrap" class:debit={col.v.rightUrgent}>{whole(tidy(col.v.line2))}</td>{/each}
+							{#each cols as col (col.c.last4)}<td class="r wrap" class:debit={col.v.rightUrgent}><Money text={whole(tidy(col.v.line2))} /></td>{/each}
 						</tr>
 						{#each fields as k (k)}
 							<tr>
 								<td>{k}</td>
-								{#each cols as col (col.c.last4)}<td class="r wrap">{whole(col.map.get(k) ?? '–')}</td>{/each}
+								{#each cols as col (col.c.last4)}<td class="r wrap"><Money text={whole(col.map.get(k) ?? '–')} /></td>{/each}
 							</tr>
 						{/each}
 						<tr>
@@ -145,11 +146,11 @@
 					<div><span class="lbl">Bill</span><span class="num big" style="color: {tone(v.bill.tone)}">{v.bill.text}</span></div>
 					<div><span class="lbl">This cycle</span><span class="num mid" style="color: {tone(v.soFar.tone)}">{v.soFar.text}</span></div>
 				</div>
-				<p class="line2" class:debit={v.rightUrgent}>{tidy(v.line2)}</p>
+				<p class="line2" class:debit={v.rightUrgent}><Money text={tidy(v.line2)} /></p>
 				<dl>
 					{#each billDetails(c, store.creditPools) as r (r.k)}
 						<dt>{r.k}</dt>
-						<dd>{r.v}</dd>
+						<dd><Money text={r.v} /></dd>
 					{/each}
 				</dl>
 				<button class="btn" onclick={() => store.setBillPaid(c.last4, !store.bills[c.last4]?.markedPaid)}>

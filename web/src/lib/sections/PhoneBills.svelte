@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Money from '#lib/ui/Money.svelte';
 	// Phone: card bills as a short list (the desktop shows a table).
 	import { store, M } from '#lib/store.svelte.ts';
 	import { tidy } from '#lib/bills.ts';
@@ -20,7 +21,7 @@
 				<li>
 					<a href="/bills">
 						<span class="logo"><BankMark bank={c.bank} size={14} /></span>
-						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub">{tidy(v.line2)}</span></span>
+						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub"><Money text={tidy(v.line2)} /></span></span>
 						<span class="right">
 							<span class="num amt" style="color: {tone(v.bill.tone)}">{v.bill.text}</span>
 							<span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>

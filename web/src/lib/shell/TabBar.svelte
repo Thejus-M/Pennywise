@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { store } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
-	import { getPref, setPref } from '#lib/prefs.ts';
+	import { amountsHidden, getPref, setPref, toggleAmounts } from '#lib/prefs.ts';
 
 	const tabs = [
 		{ href: '/', label: 'Home', icon: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -22,6 +22,7 @@
 
 	let open = $state(false);
 	let theme = $state(getPref('theme'));
+	let hidden = $state(amountsHidden());
 	function cycleTheme() {
 		const order = ['system', 'dark', 'light'];
 		theme = order[(order.indexOf(theme) + 1) % order.length];
@@ -43,6 +44,10 @@
 				{#if m.href === '/receipts' && store.toLink > 0}<span class="badge">{store.toLink}</span>{/if}
 			</a>
 		{/each}
+		<button onclick={() => (hidden = toggleAmounts())} use:press aria-pressed={hidden}>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={hidden ? 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.7 9.7 0 0 1 12 5c5 0 9 5 9 7a12 12 0 0 1-2.6 3.4M6.1 6.1C3.9 7.6 3 10.4 3 12c0 2 4 7 9 7a9.5 9.5 0 0 0 4.3-1' : 'M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'} /></svg>
+			<span>{hidden ? 'Show amounts' : 'Hide amounts'}</span>
+		</button>
 		<button onclick={cycleTheme} use:press>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" /></svg>
 			<span>Theme: {theme}</span>
