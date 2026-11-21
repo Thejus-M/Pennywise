@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Every bank account and card in one table, with when it was fetched
 	// and a fetch button per bank.
+	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { ago, freshnessText } from '#lib/insights.ts';
 	import { press } from '#lib/motion.ts';
@@ -25,6 +26,14 @@
 				};
 			})
 	];
+	// AN8: an account row opens to show its last three transactions.
+	let openAcc = $state<string | null>(null);
+	const lastRows = (id: string) => store.transactions.filter((t: any) => t.accountId === id).slice(0, 3);
+	function openRow(id: string) {
+		store.clearFilters();
+		store.openId = id;
+		goto('/transactions');
+	}
 	const total = $derived(store.balances.filter((x: any) => x.accountType !== 'credit').reduce((s: number, x: any) => s + (x.balance || 0), 0));
 </script>
 
@@ -45,7 +54,13 @@
 					{#each rows.length ? rows : [{ id: b.id, kind: '–', last4: '', value: '–', tone: '' }] as a, i (a.id)}
 						<tr>
 							<td>{#if i === 0}<span class="bank"><BankMark bank={b.txdb} size={12} />{b.label}</span>{/if}</td>
-							<td class="sub">{a.kind}{a.last4 ? ' ••' + a.last4 : ''}</td>
+							<td class="sub">
+								{#if a.last4}
+									<button class="acc" aria-expanded={openAcc === a.id} title="Show the last three transactions" onclick={() => (openAcc = openAcc === a.id ? null : a.id)}>
+										{a.kind} ••{a.last4}<span class="chev" class:on={openAcc === a.id}>›</span>
+									</button>
+								{:else}{a.kind}{/if}
+							</td>
 							<td class="r" class:debit={a.tone === 'debit'} class:credit={a.tone === 'credit'}>
 								{#if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
 							</td>
@@ -66,6 +81,22 @@
 								{/if}
 							</td>
 						</tr>
+						{#if openAcc === a.id}
+							<tr class="last">
+								<td></td>
+								<td colspan="4">
+									{#each lastRows(a.id) as t (t.id)}
+										<button class="mini" onclick={() => openRow(t.id)}>
+											<span class="d">{M.formatDate(t.date)}</span>
+											<span class="n">{M.transactionDisplayName(t, store.merchantNames)}</span>
+											<span class="num" class:debit={t.amount < 0} class:credit={t.amount > 0}>{M.formatAmount(t)}</span>
+										</button>
+									{:else}
+										<span class="sub">No transactions yet.</span>
+									{/each}
+								</td>
+							</tr>
+						{/if}
 					{/each}
 				{/each}
 			</tbody>
@@ -155,6 +186,63 @@
 		.go {
 			width: 40px;
 			height: 40px;
+		}
+	}
+	.acc {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		background: none;
+		border: 0;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.acc:hover {
+		color: var(--fg);
+	}
+	.chev {
+		display: inline-block;
+		transition: transform var(--t-fast) var(--ease-out);
+		color: var(--dim-3);
+	}
+	.chev.on {
+		transform: rotate(90deg);
+	}
+	.last td {
+		height: auto;
+		padding-top: 2px;
+		padding-bottom: 6px;
+	}
+	.mini {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		gap: 8px;
+		width: 100%;
+		padding: 4px 6px;
+		border-radius: 8px;
+		background: none;
+		border: 0;
+		text-align: left;
+		font-size: 12px;
+		color: var(--dim-1);
+	}
+	.mini:hover {
+		background: var(--fill-hover);
+	}
+	.mini .d {
+		color: var(--dim-3);
+	}
+	.mini .n {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	@media (max-width: 899px) {
+		.acc,
+		.mini {
+			min-height: 40px;
 		}
 	}
 	.empty a {
