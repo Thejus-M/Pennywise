@@ -17,7 +17,7 @@
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
 		</a>
 	{/if}
-	<a class="brand" href="/">
+	<a class="brand hit" href="/">
 		<img src="/icon.svg" alt="" width="26" height="26" />
 		<span>pennywise</span>
 	</a>

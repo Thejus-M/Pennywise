@@ -26,7 +26,7 @@
 	aria-hidden="true"
 >
 	<span class="ico">{subIcon || icon}</span>
-	{#if subIcon && badge && size >= 22}
+	{#if subIcon && badge && size >= 32}
 		<!-- The category itself, as a small circle at the bottom right. -->
 		<span class="badge ico">{icon}</span>
 	{/if}
