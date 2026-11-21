@@ -5,6 +5,7 @@
 //! `penniwise` / `penniwise serve` — run the server.
 
 mod auth;
+mod calendar;
 mod config;
 mod fetch;
 mod txdb;
@@ -193,7 +194,9 @@ fn routes(app: Shared) -> Router {
         .route("/receipts/reader", get(receipt_reader))
         .nest("/dev", dev_routes(app.clone()))
         .route("/logout", post(logout))
+        .route("/calendar", get(calendar_get).post(calendar_set))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
+        .route("/calendar.ics", get(calendar_feed))
         .route("/session", get(session))
         .route("/login", post(login));
     Router::new()
@@ -209,6 +212,80 @@ fn dev_routes(app: Shared) -> Router<Shared> {
     Router::new()
         .route("/modules", get(dev_modules))
         .layer(middleware::from_fn_with_state(app, require_developer))
+}
+
+// ---- calendar feed (BC8) --------------------------------------------------
+
+async fn calendar_get(State(app): State<Shared>) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    let on = !cfg.calendar_token.is_empty();
+    Json(json!({ "enabled": on, "token": if on { json!(cfg.calendar_token) } else { Value::Null }, "amounts": cfg.calendar_amounts }))
+}
+
+#[derive(Deserialize)]
+struct CalendarBody {
+    enabled: Option<bool>,
+    rotate: Option<bool>,
+    amounts: Option<bool>,
+}
+
+async fn calendar_set(State(app): State<Shared>, Json(body): Json<CalendarBody>) -> ApiResult<Json<Value>> {
+    {
+        let mut cfg = app.cfg.write().await;
+        if let Some(on) = body.enabled {
+            cfg.calendar_token = if on { auth::new_secret() } else { String::new() };
+        }
+        if body.rotate == Some(true) && !cfg.calendar_token.is_empty() {
+            cfg.calendar_token = auth::new_secret();
+        }
+        if let Some(a) = body.amounts {
+            cfg.calendar_amounts = a;
+        }
+        cfg.save(&app.cfg_path).map_err(bad)?;
+    }
+    Ok(calendar_get(State(app)).await)
+}
+
+#[derive(Deserialize)]
+struct FeedQuery {
+    token: Option<String>,
+}
+
+async fn calendar_feed(State(app): State<Shared>, axum::extract::Query(q): axum::extract::Query<FeedQuery>) -> Response {
+    let (token, amounts) = {
+        let cfg = app.cfg.read().await;
+        (cfg.calendar_token.clone(), cfg.calendar_amounts)
+    };
+    let given = q.token.unwrap_or_default();
+    if token.is_empty() || !auth::same_secret(&token, &given) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let snap = app.snap.read().await.clone();
+    let Some(snap) = snap else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
+    let v: Value = serde_json::from_slice(&snap.body).unwrap_or(Value::Null);
+    let stamp = chrono_stamp();
+    (
+        [(header::CONTENT_TYPE, "text/calendar; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")],
+        calendar::ics(&v, amounts, &stamp),
+    )
+        .into_response()
+}
+
+/// Now as an iCalendar UTC stamp, `YYYYMMDDTHHMMSSZ`, without a date crate.
+fn chrono_stamp() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // civil-from-days (Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}{m:02}{d:02}T{:02}{:02}{:02}Z", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
 // ---- auth -----------------------------------------------------------------
@@ -347,6 +424,7 @@ async fn about(State(app): State<Shared>) -> Json<Value> {
         "version": VERSION,
         "schema": app.txdb.schema_version(),
         "dataFolder": cfg.txdb_home,
+        "reader": cfg.reader().is_some(),
         "developer": cfg.developer.enabled,
         "modules": if cfg.developer.enabled { json!(cfg.developer.modules) } else { json!({}) },
     }))
