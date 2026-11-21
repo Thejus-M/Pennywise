@@ -1,0 +1,854 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20T12:33:21+00:00",
+  "title": "Design System: penniwise",
+  "extensions": {
+    "colorMeta": {
+      "graphite-ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "cssVar": "--bg",
+        "canonical": "#0f1012",
+        "light": "#f4f4f1",
+        "oklch": "oklch(17.3% 0.004 264.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a3a5a8",
+          "#c8c9cc",
+          "#edeef1"
+        ]
+      },
+      "graphite-surface": {
+        "role": "neutral",
+        "displayName": "Graphite Surface",
+        "cssVar": "--surface",
+        "canonical": "#17181b",
+        "light": "#ffffff",
+        "oklch": "oklch(20.9% 0.006 271.1)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242528",
+          "#414245",
+          "#606165",
+          "#818286",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#edeef3"
+        ]
+      },
+      "graphite-raised": {
+        "role": "neutral",
+        "displayName": "Graphite Raised",
+        "cssVar": "--raised",
+        "canonical": "#1f2125",
+        "light": "#f0efeb",
+        "oklch": "oklch(24.7% 0.008 264.4)",
+        "tonalRamp": [
+          "#090b0f",
+          "#232529",
+          "#404246",
+          "#5f6166",
+          "#808287",
+          "#a2a5aa",
+          "#c6c9cf",
+          "#eceef4"
+        ]
+      },
+      "graphite-sunken": {
+        "role": "neutral",
+        "displayName": "Graphite Sunken",
+        "cssVar": "--sunken",
+        "canonical": "#0b0c0d",
+        "light": "#e9e8e4",
+        "oklch": "oklch(15.4% 0.003 248.0)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9cb",
+          "#edeff0"
+        ]
+      },
+      "chalk-text": {
+        "role": "neutral",
+        "displayName": "Chalk Text",
+        "cssVar": "--fg",
+        "canonical": "#ececee",
+        "light": "#1c1d20",
+        "oklch": "oklch(94.4% 0.003 286.3)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeef0"
+        ]
+      },
+      "amber-seed": {
+        "role": "primary",
+        "displayName": "Amber Seed",
+        "cssVar": "--accent",
+        "canonical": "#f0a33a",
+        "light": "#b5650a",
+        "oklch": "oklch(77.4% 0.146 70.2)",
+        "tonalRamp": [
+          "#200000",
+          "#431600",
+          "#683200",
+          "#8f5000",
+          "#b86f00",
+          "#d9953b",
+          "#fabb70",
+          "#ffe3a1"
+        ]
+      },
+      "on-amber": {
+        "role": "primary",
+        "displayName": "On Amber",
+        "cssVar": "--on-accent",
+        "canonical": "#1d1305",
+        "light": "#ffffff",
+        "oklch": "oklch(19.6% 0.030 75.4)",
+        "tonalRamp": [
+          "#100a04",
+          "#2b2419",
+          "#4a4033",
+          "#6b5f50",
+          "#8d806f",
+          "#afa393",
+          "#d3c7b8",
+          "#f7eddf"
+        ]
+      },
+      "amber-container": {
+        "role": "primary",
+        "displayName": "Amber Container",
+        "cssVar": "--accent-container",
+        "canonical": "#3a2a12",
+        "light": "#fbe6c8",
+        "oklch": "oklch(29.8% 0.044 75.8)",
+        "tonalRamp": [
+          "#120901",
+          "#2e2313",
+          "#4d3f2c",
+          "#6f5e48",
+          "#927f65",
+          "#b4a28a",
+          "#d7c7b0",
+          "#fbecd8"
+        ]
+      },
+      "amber-container-hover": {
+        "role": "primary",
+        "displayName": "Amber Container Hover",
+        "cssVar": "--chip-active-hover",
+        "canonical": "#46331a",
+        "light": "#f7d9ae",
+        "oklch": "oklch(33.6% 0.047 72.6)",
+        "tonalRamp": [
+          "#130901",
+          "#2f2212",
+          "#4f3f2b",
+          "#715e46",
+          "#947e63",
+          "#b6a188",
+          "#d9c6af",
+          "#fdecd7"
+        ]
+      },
+      "amber-text": {
+        "role": "primary",
+        "displayName": "Amber Text",
+        "cssVar": "--accent-text",
+        "canonical": "#f6c27d",
+        "light": "#7a4306",
+        "oklch": "oklch(84.6% 0.105 73.5)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3a1d00",
+          "#5d3900",
+          "#815815",
+          "#a87832",
+          "#c99c60",
+          "#ebc18b",
+          "#ffe8b8"
+        ]
+      },
+      "debit-coral": {
+        "role": "secondary",
+        "displayName": "Debit Coral",
+        "cssVar": "--debit",
+        "canonical": "#ef7a72",
+        "light": "#c0392b",
+        "oklch": "oklch(71.1% 0.145 25.4)",
+        "tonalRamp": [
+          "#260000",
+          "#4c0206",
+          "#74201e",
+          "#9f3c38",
+          "#ca5a54",
+          "#ec827a",
+          "#ffaba2",
+          "#ffd4cb"
+        ]
+      },
+      "credit-leaf": {
+        "role": "secondary",
+        "displayName": "Credit Leaf",
+        "cssVar": "--credit",
+        "canonical": "#5cc26e",
+        "light": "#23803a",
+        "oklch": "oklch(73.2% 0.153 147.6)",
+        "tonalRamp": [
+          "#001400",
+          "#003200",
+          "#005213",
+          "#0c752d",
+          "#319a49",
+          "#63bc71",
+          "#90df9b",
+          "#bdffc5"
+        ]
+      },
+      "pending-gold": {
+        "role": "secondary",
+        "displayName": "Pending Gold",
+        "cssVar": "--pending",
+        "canonical": "#e2b24f",
+        "light": "#956108",
+        "oklch": "oklch(78.9% 0.128 82.9)",
+        "tonalRamp": [
+          "#1a0500",
+          "#3a1e00",
+          "#5c3a00",
+          "#815900",
+          "#a77a00",
+          "#c89e48",
+          "#eac379",
+          "#ffeaa8"
+        ]
+      },
+      "debit-container": {
+        "role": "secondary",
+        "displayName": "Debit Container",
+        "cssVar": "--debit-container",
+        "canonical": "#3b1f1d",
+        "light": "#fbe1de",
+        "oklch": "oklch(27.6% 0.044 24.7)",
+        "tonalRamp": [
+          "#150706",
+          "#331f1d",
+          "#543b38",
+          "#775956",
+          "#9b7975",
+          "#bd9c99",
+          "#e0c1be",
+          "#ffe7e4"
+        ]
+      },
+      "credit-container": {
+        "role": "secondary",
+        "displayName": "Credit Container",
+        "cssVar": "--credit-container",
+        "canonical": "#1b3321",
+        "light": "#dcf1e0",
+        "oklch": "oklch(29.5% 0.045 150.9)",
+        "tonalRamp": [
+          "#030e06",
+          "#192a1d",
+          "#344838",
+          "#516855",
+          "#708a75",
+          "#94ad98",
+          "#b9d0bd",
+          "#e0f5e4"
+        ]
+      },
+      "dim-1": {
+        "role": "neutral",
+        "displayName": "Dim 1",
+        "cssVar": "--dim-1",
+        "canonical": "#b3b5bc",
+        "light": "#4f525a",
+        "oklch": "oklch(77.4% 0.010 273.3)",
+        "tonalRamp": [
+          "#0a0b10",
+          "#23252a",
+          "#404248",
+          "#5f6167",
+          "#808289",
+          "#a3a5ac",
+          "#c7c9d0",
+          "#eceef5"
+        ]
+      },
+      "dim-2": {
+        "role": "neutral",
+        "displayName": "Dim 2",
+        "cssVar": "--dim-2",
+        "canonical": "#a3a5ad",
+        "light": "#5d6068",
+        "oklch": "oklch(72.3% 0.012 274.8)",
+        "tonalRamp": [
+          "#0a0b10",
+          "#23252b",
+          "#404248",
+          "#5f6168",
+          "#80828a",
+          "#a3a5ad",
+          "#c7c9d1",
+          "#eceef7"
+        ]
+      },
+      "dim-3": {
+        "role": "neutral",
+        "displayName": "Dim 3",
+        "cssVar": "--dim-3",
+        "canonical": "#9b9da5",
+        "light": "#63666e",
+        "oklch": "oklch(69.7% 0.012 274.8)",
+        "tonalRamp": [
+          "#0a0b10",
+          "#23252b",
+          "#404248",
+          "#5f6168",
+          "#80828a",
+          "#a3a5ad",
+          "#c7c9d1",
+          "#eceef7"
+        ]
+      },
+      "dim-4": {
+        "role": "neutral",
+        "displayName": "Dim 4",
+        "cssVar": "--dim-4",
+        "canonical": "#92949c",
+        "light": "#6b6e76",
+        "oklch": "oklch(66.7% 0.012 274.8)",
+        "tonalRamp": [
+          "#0a0b10",
+          "#23252b",
+          "#404249",
+          "#5f6168",
+          "#80828a",
+          "#a3a5ad",
+          "#c7c9d1",
+          "#eceef7"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Track",
+        "cssVar": "--track",
+        "canonical": "#2b2d32",
+        "light": "#e3e2dd",
+        "oklch": "oklch(29.7% 0.009 268.4)",
+        "tonalRamp": [
+          "#090b0f",
+          "#23252a",
+          "#404247",
+          "#5f6167",
+          "#808288",
+          "#a2a5ab",
+          "#c6c9cf",
+          "#eceef5"
+        ]
+      },
+      "mark-note": {
+        "role": "tertiary",
+        "displayName": "Note Blue",
+        "cssVar": "--mark-note",
+        "canonical": "#6aa9ff",
+        "light": "#1f63c6",
+        "oklch": "oklch(72.9% 0.142 256.5)",
+        "tonalRamp": [
+          "#00052f",
+          "#002255",
+          "#10407e",
+          "#2a61a9",
+          "#4583d5",
+          "#6fa7f4",
+          "#98ccff",
+          "#c3f2ff"
+        ]
+      },
+      "mark-refund": {
+        "role": "tertiary",
+        "displayName": "Refund Violet",
+        "cssVar": "--mark-refund",
+        "canonical": "#b48cff",
+        "light": "#7443c9",
+        "oklch": "oklch(72.5% 0.165 298.2)",
+        "tonalRamp": [
+          "#13002f",
+          "#2e0e55",
+          "#4d2b7e",
+          "#6d48aa",
+          "#9068d6",
+          "#b18ef5",
+          "#d4b6ff",
+          "#f8deff"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "cssVar": "--scrim",
+        "canonical": "rgb(0 0 0 / 0.55)",
+        "light": "rgb(0 0 0 / 0.3)"
+      },
+      "fill-normal": {
+        "role": "neutral",
+        "displayName": "Fill Normal",
+        "cssVar": "--fill-normal",
+        "canonical": "rgb(236 236 238 / 0.04)",
+        "light": "rgb(28 29 32 / 0.04)"
+      },
+      "fill-hover": {
+        "role": "neutral",
+        "displayName": "Fill Hover",
+        "cssVar": "--fill-hover",
+        "canonical": "rgb(236 236 238 / 0.07)",
+        "light": "rgb(28 29 32 / 0.07)"
+      },
+      "fill-selected": {
+        "role": "neutral",
+        "displayName": "Fill Selected",
+        "cssVar": "--fill-selected",
+        "canonical": "rgb(236 236 238 / 0.12)",
+        "light": "rgb(28 29 32 / 0.12)"
+      },
+      "fill-pressed": {
+        "role": "neutral",
+        "displayName": "Fill Pressed",
+        "cssVar": "--fill-pressed",
+        "canonical": "rgb(236 236 238 / 0.16)",
+        "light": "rgb(28 29 32 / 0.16)"
+      },
+      "border-normal": {
+        "role": "neutral",
+        "displayName": "Border",
+        "cssVar": "--border-normal",
+        "canonical": "rgb(236 236 238 / 0.16)",
+        "light": "rgb(28 29 32 / 0.16)"
+      },
+      "separator": {
+        "role": "neutral",
+        "displayName": "Separator",
+        "cssVar": "--sep",
+        "canonical": "rgb(236 236 238 / 0.08)",
+        "light": "rgb(28 29 32 / 0.08)"
+      },
+      "chip": {
+        "role": "neutral",
+        "displayName": "Chip",
+        "cssVar": "--chip",
+        "canonical": "rgb(236 236 238 / 0.06)",
+        "light": "rgb(28 29 32 / 0.06)"
+      },
+      "chip-hover": {
+        "role": "neutral",
+        "displayName": "Chip Hover",
+        "cssVar": "--chip-hover",
+        "canonical": "rgb(236 236 238 / 0.1)",
+        "light": "rgb(28 29 32 / 0.1)"
+      },
+      "row-selected": {
+        "role": "primary",
+        "displayName": "Row Selected",
+        "cssVar": "--row-selected",
+        "canonical": "rgb(240 163 58 / 0.12)",
+        "light": "rgb(181 101 10 / 0.12)"
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "Focus Ring",
+        "cssVar": "--focus",
+        "canonical": "rgb(240 163 58 / 0.9)",
+        "light": "rgb(181 101 10 / 0.9)"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "kpi-lead": {
+        "displayName": "KPI Lead",
+        "purpose": "The Spent figure, first in the KPI strip. One per screen. Figtree with tabular digits."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The other KPI figures, and any figure at 18px or more (Bills totals at 20px and 28px, the 26px detail amount). Figtree with tabular digits."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The month name in the switcher, Settings section titles; ledger row names at 15px 600."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Settings rows, panel copy, the command list."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "The 28px title row of every Home card, in Dim 1."
+      },
+      "table-cell": {
+        "displayName": "Table Cell",
+        "purpose": "Every data table cell, with tabular digits; names take 600."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Sub-lines in cells, the date and account columns, limit lines, in Dim 2."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Table headers, KPI labels and chart legends, in Dim 3."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Amounts below 18px in PW Mono with tabular digits: 13px in tables, 15px in ledger rows. Never for words."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 12px 40px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3)",
+        "light": "0 12px 40px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.08)",
+        "cssVar": "--elev",
+        "purpose": "Floating layers only: the chart tooltip, the command palette and the login dialog."
+      },
+      {
+        "name": "toast",
+        "value": "0 6px 24px rgb(0 0 0 / 0.35)",
+        "purpose": "Toasts at the foot of the screen."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -12px 40px rgb(0 0 0 / 0.45)",
+        "purpose": "The phone filter bottom sheet, rising from the bottom edge."
+      },
+      {
+        "name": "cut-out-ring",
+        "value": "0 0 0 2px <surface below>",
+        "purpose": "A ring in the colour of the surface behind a small dot or badge."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "cssVar": "--ease-out",
+        "purpose": "Entering and state changes: hover, colour, page entry, flash, pulse."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.5, 0, 0.75, 0)",
+        "cssVar": "--ease-in",
+        "purpose": "Exiting: the old page in a view transition, the fetch wind-back."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "cssVar": "--ease-in-out",
+        "purpose": "Moving in place: the login shake."
+      },
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "cssVar": "--ease-settle",
+        "purpose": "Ease-out-quint for anything that springs (press release, pop, palette, toasts, heat cell). Overshoot lives in the keyframes, never in the curve."
+      },
+      {
+        "name": "t-fast",
+        "value": "120ms",
+        "cssVar": "--t-fast",
+        "purpose": "Hover, colour, tonal lift, press release, page exit."
+      },
+      {
+        "name": "t-mid",
+        "value": "180ms",
+        "cssVar": "--t-mid",
+        "purpose": "Page entry, command palette, staging the ledger."
+      },
+      {
+        "name": "t-slow",
+        "value": "240ms",
+        "cssVar": "--t-slow",
+        "purpose": "Pop, toasts, count-up."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.96, 0.94), 80ms down, t-fast settle up",
+        "purpose": "Squash and stretch on pressable buttons (use:press)."
+      },
+      {
+        "name": "lift",
+        "value": "translateY(-1px), background raised, t-fast ease-out",
+        "purpose": "Solid drawing: the one-step tonal lift on clickable items only (.lift-on-hover). Never on cards."
+      },
+      {
+        "name": "one-shot",
+        "value": "pop 240ms (to 1.18), shake 280ms, flash 300ms, pulse 300ms",
+        "purpose": "Exaggerated feedback via replay(); no one-shot effect over 300ms."
+      },
+      {
+        "name": "view-transition",
+        "value": "out t-fast ease-in -4px, in t-mid ease-out from 6px",
+        "purpose": "Pose to pose between pages."
+      },
+      {
+        "name": "count-up",
+        "value": "240ms, cubic ease-out",
+        "purpose": "KPI figures count from the old value to the new one."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms",
+        "purpose": "prefers-reduced-motion: every duration goes to 0, view transitions skip, count-up, replay and press do nothing."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "app",
+        "value": "900px",
+        "purpose": "min-width; navigation rail and app layout. Below it, the phone feed."
+      },
+      {
+        "name": "home-stack",
+        "value": "1180px",
+        "purpose": "max-width; Home grid regroups: Spending full width, Bills beside the side column, Recent and Top payees full width."
+      },
+      {
+        "name": "ledger-three-pane",
+        "value": "1240px",
+        "purpose": "max-width; Transactions hides the filters pane at and below this width."
+      },
+      {
+        "name": "kpi-wrap",
+        "value": "1360px",
+        "purpose": "max-width; the KPI strip wraps to five columns."
+      },
+      {
+        "name": "page-max",
+        "value": "1480px",
+        "purpose": "The one centred page width, with a 28px gutter."
+      }
+    ],
+    "scale": {
+      "dp": "calc(var(--scale) * 1px)",
+      "default": 1.3,
+      "small": 1.15,
+      "large": 1.5,
+      "purpose": "Phone feed sizes are in dp; app pages use px."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tonal amber action: the one primary action in a card or settings group.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Fetch all</button>",
+      "css": ".ds-btn { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); min-height: 40px; padding: 0 16px; border: 0; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-primary { background: var(--accent-container, #3a2a12); color: var(--accent-text, #f6c27d); } .ds-btn-primary:hover { background: var(--chip-active-hover, #46331a); } .ds-btn:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; cursor: default; }"
+    },
+    {
+      "name": "Tonal Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Default borderless button on the chip tint.",
+      "html": "<button class=\"ds-btn-tonal\">Export</button>",
+      "css": ".ds-btn-tonal { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); min-height: 40px; padding: 0 16px; border: 0; border-radius: 14px; font-size: 14px; font-weight: 700; background: var(--chip, rgb(236 236 238 / 0.06)); color: var(--fg, #ececee); cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-tonal:hover { background: var(--chip-hover, rgb(236 236 238 / 0.1)); } .ds-btn-tonal:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Flat Card with Data Table",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The dense Home unit: a flat 14px card with a 28px title row and a table of 26px headers and 34px rows, figures right-aligned in their own column.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\"><span>Categories</span><a href=\"#\">All</a></h2><table class=\"ds-tbl\"><thead><tr><th>Category</th><th class=\"r\">Spent</th><th class=\"r\">Usual</th><th class=\"r\">Share</th></tr></thead><tbody><tr class=\"click\"><td>Groceries</td><td class=\"r num\">₹4,200</td><td class=\"r debit\">+18%</td><td class=\"r\">31%</td></tr><tr class=\"click\"><td>Fuel</td><td class=\"r num\">₹2,150</td><td class=\"r credit\">-20%</td><td class=\"r\">16%</td></tr><tr class=\"click\"><td>Dining</td><td class=\"r num\">₹1,380</td><td class=\"r\">+4%</td><td class=\"r\">10%</td></tr></tbody></table></section>",
+      "css": ".ds-card { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); background: var(--surface, #17181b); color: var(--fg, #ececee); border-radius: 14px; padding: 12px 16px 16px; max-width: 420px; } .ds-card-title { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--dim-1, #b3b5bc); } .ds-card-title a { font-size: 13px; font-weight: 600; color: var(--accent-text, #f6c27d); text-decoration: none; } .ds-tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .ds-tbl th { height: 26px; padding: 0 8px; font-size: 11px; font-weight: 600; color: var(--dim-3, #9b9da5); text-align: left; border-bottom: 1px solid var(--sep, rgb(236 236 238 / 0.08)); } .ds-tbl td { height: 34px; padding: 0 8px; border-bottom: 1px solid var(--sep, rgb(236 236 238 / 0.08)); white-space: nowrap; } .ds-tbl tr:last-child td { border-bottom: 0; } .ds-tbl th:first-child, .ds-tbl td:first-child { padding-left: 0; } .ds-tbl th:last-child, .ds-tbl td:last-child { padding-right: 0; } .ds-tbl .r { text-align: right; } .ds-tbl .num { font-family: var(--mono, 'PW Mono', 'JetBrainsMono Nerd Font', ui-monospace, monospace); font-weight: 700; letter-spacing: -0.01em; } .ds-tbl .debit { color: var(--debit, #ef7a72); } .ds-tbl .credit { color: var(--credit, #5cc26e); } .ds-tbl tbody tr { transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-tbl tr.click { cursor: pointer; } .ds-tbl tr.click:hover { background: var(--fill-hover, rgb(236 236 238 / 0.07)); }"
+    },
+    {
+      "name": "KPI Strip",
+      "kind": "custom",
+      "refersTo": "kpi-tile",
+      "description": "The month at a glance: one 14px band of surface tiles joined by 1px separator gaps; linked tiles take the one-step tonal lift.",
+      "html": "<header class=\"ds-strip\"><div class=\"ds-kpi\"><span class=\"ds-l\">Spent</span><span class=\"ds-v ds-lead debit\">₹38,420</span><span class=\"ds-s\">+6% vs last month</span></div><div class=\"ds-kpi\"><span class=\"ds-l\">Money in</span><span class=\"ds-v credit\">₹92,000</span></div><a class=\"ds-kpi ds-link\" href=\"#\"><span class=\"ds-l\">To pay</span><span class=\"ds-v debit\">₹21,300</span><span class=\"ds-s\">₹8,900 this cycle</span></a><a class=\"ds-kpi ds-link\" href=\"#\"><span class=\"ds-l\">To review</span><span class=\"ds-v accent\">7</span><span class=\"ds-s\">rows to check</span></a></header>",
+      "css": ".ds-strip { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border-radius: 14px; overflow: hidden; background: var(--sep, rgb(236 236 238 / 0.08)); color: var(--fg, #ececee); max-width: 640px; } .ds-kpi { display: grid; align-content: start; gap: 1px; padding: 10px 14px; background: var(--surface, #17181b); color: inherit; text-decoration: none; transition: transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-link:hover { transform: translateY(-1px); background: var(--raised, #1f2125); } .ds-link:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: -2px; } .ds-l { font-size: 11px; font-weight: 600; color: var(--dim-3, #9b9da5); } .ds-v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; } .ds-lead { font-size: 22px; } .ds-s { font-size: 11px; color: var(--dim-2, #a3a5ad); } .debit { color: var(--debit, #ef7a72); } .credit { color: var(--credit, #5cc26e); } .accent { color: var(--accent, #f0a33a); }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Full-pill tonal filter chip; active takes the amber container.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">This month</button><button class=\"ds-chip\" aria-pressed=\"false\">Debits</button><button class=\"ds-chip\" aria-pressed=\"false\">Unreviewed</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ds-chip { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--chip, rgb(236 236 238 / 0.06)); color: var(--fg, #ececee); font-size: 13px; cursor: pointer; transition: background-color 100ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 100ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-chip:hover { background: var(--chip-hover, rgb(236 236 238 / 0.1)); } .ds-chip-on { background: var(--accent-container, #3a2a12); color: var(--accent-text, #f6c27d); font-weight: 700; } .ds-chip-on:hover { background: var(--chip-active-hover, #46331a); } .ds-chip:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Filter choices in the Transactions filters pane; the selected item takes the surface tone.",
+      "html": "<div class=\"ds-seg\"><button>All</button><button class=\"on\">To review</button><button>Reviewed</button></div>",
+      "css": ".ds-seg { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--chip, rgb(236 236 238 / 0.06)); } .ds-seg button { font-family: inherit; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font-size: 12px; font-weight: 600; color: var(--dim-1, #b3b5bc); cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-seg button:hover { background: var(--fill-hover, rgb(236 236 238 / 0.07)); } .ds-seg button.on { background: var(--surface, #17181b); color: var(--fg, #ececee); } .ds-seg button:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Full-pill search on the surface tone; border turns amber on focus.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4\"/></svg><input placeholder=\"Search transactions\" /></label>",
+      "css": ".ds-search { position: relative; display: flex; align-items: center; color: var(--dim-2, #a3a5ad); } .ds-search svg { position: absolute; left: 14px; } .ds-search input { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); width: 100%; height: 46px; padding: 0 16px 0 42px; border-radius: 23px; border: 1px solid transparent; background: var(--surface, #17181b); color: var(--fg, #ececee); caret-color: var(--accent, #f0a33a); font-size: 15px; outline: none; } .ds-search input::placeholder { color: var(--dim-4, #92949c); } .ds-search input:focus { border-color: var(--accent, #f0a33a); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Raised input inside cards and settings.",
+      "html": "<label class=\"ds-field\"><span>Statement folder</span><input placeholder=\"~/statements\" /></label>",
+      "css": ".ds-field { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); display: grid; gap: 6px; } .ds-field span { font-size: 12px; font-weight: 700; color: var(--dim-3, #9b9da5); } .ds-field input { font-family: inherit; height: 42px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: var(--raised, #1f2125); color: var(--fg, #ececee); caret-color: var(--accent, #f0a33a); font-size: 14px; outline: none; } .ds-field input::placeholder { color: var(--dim-4, #92949c); } .ds-field input:focus { border-color: var(--accent, #f0a33a); }"
+    },
+    {
+      "name": "Navigation Rail",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "88px sunken rail with pill items; current item in the amber container.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item ds-on\" href=\"#\"><span class=\"ds-pill\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/></svg></span>Home</a><a class=\"ds-rail-item\" href=\"#\"><span class=\"ds-pill\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h10\"/></svg><span class=\"ds-badge\">12</span></span>Transactions</a><a class=\"ds-rail-item\" href=\"#\"><span class=\"ds-pill\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4\"/></svg></span>Bills</a></nav>",
+      "css": ".ds-rail { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); width: 88px; display: grid; justify-items: center; gap: 6px; padding: 18px 0; background: var(--sunken, #0b0c0d); } .ds-rail-item { display: grid; justify-items: center; gap: 4px; padding: 4px 0; color: var(--dim-2, #a3a5ad); font-size: 12px; font-weight: 600; text-decoration: none; } .ds-pill { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-rail-item:hover .ds-pill { background: var(--fill-hover, rgb(236 236 238 / 0.07)); } .ds-rail-item.ds-on { color: var(--fg, #ececee); } .ds-rail-item.ds-on .ds-pill { background: var(--accent-container, #3a2a12); color: var(--accent-text, #f6c27d); } .ds-rail-item:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); outline-offset: 2px; border-radius: 12px; } .ds-badge { position: absolute; top: -4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent, #f0a33a); color: var(--on-accent, #1d1305); font-size: 11px; font-weight: 700; display: grid; place-items: center; }"
+    },
+    {
+      "name": "Ledger Row",
+      "kind": "custom",
+      "refersTo": "txn-row",
+      "description": "Category circle, name, meta line and mono amount; hover tint only, selected in amber tint.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-row\" tabindex=\"0\"><span class=\"ds-av\" style=\"--c:#6aa9ff\">G</span><span class=\"ds-body\"><span class=\"ds-line\"><span class=\"ds-name\">Grocery store</span><span class=\"ds-amt ds-debit\">-₹1,240</span></span><span class=\"ds-meta\">Card · Groceries</span></span></div><div class=\"ds-row ds-sel\" tabindex=\"0\"><span class=\"ds-av\" style=\"--c:#5cc26e\">S</span><span class=\"ds-body\"><span class=\"ds-line\"><span class=\"ds-name\">Salary</span><span class=\"ds-amt ds-credit\">+₹52,000</span></span><span class=\"ds-meta\">Savings · Income</span></span></div></div>",
+      "css": ".ds-list { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); background: var(--surface, #17181b); color: var(--fg, #ececee); border-radius: 14px; padding: 4px; max-width: 460px; } .ds-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 16px; cursor: pointer; outline-offset: -2px; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-row:hover { background: var(--fill-hover, rgb(236 236 238 / 0.07)); } .ds-row:active { background: var(--fill-pressed, rgb(236 236 238 / 0.16)); } .ds-row.ds-sel { background: var(--row-selected, rgb(240 163 58 / 0.12)); } .ds-row:focus-visible { outline: 2px solid var(--focus, rgb(240 163 58 / 0.9)); } .ds-av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono, 'PW Mono', 'JetBrainsMono Nerd Font', ui-monospace, monospace); font-size: 18px; background: color-mix(in srgb, var(--c) 24%, var(--surface, #17181b)); color: color-mix(in srgb, var(--c) 80%, var(--fg, #ececee)); } .ds-body { flex: 1; min-width: 0; display: grid; gap: 3px; } .ds-line { display: flex; gap: 10px; align-items: center; } .ds-name { flex: 1; font-size: 15px; font-weight: 600; } .ds-amt { font-family: var(--mono, 'PW Mono', 'JetBrainsMono Nerd Font', ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: 15px; font-weight: 700; } .ds-debit { color: var(--debit, #ef7a72); } .ds-credit { color: var(--credit, #5cc26e); } .ds-meta { font-size: 13px; color: var(--dim-2, #a3a5ad); }"
+    },
+    {
+      "name": "Command Palette",
+      "kind": "custom",
+      "refersTo": "command-palette",
+      "description": "Ctrl+K: go to a page, fetch a bank, open a category, switch theme or search. The selected command takes the amber container.",
+      "html": "<div class=\"ds-pal\"><label class=\"ds-pal-field\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6l6 6-6 6\"/></svg><input placeholder=\"Type a page, bank, category or a search\"><kbd>Esc</kbd></label><ul><li><button class=\"on\"><span>Go to Transactions</span><span class=\"h\">page</span></button></li><li><button><span>Fetch all banks</span><span class=\"h\">fetch</span></button></li><li><button><span>Category: Groceries</span><span class=\"h\">this month</span></button></li></ul></div>",
+      "css": ".ds-pal { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); width: 460px; padding: 8px; border-radius: 18px; background: var(--raised, #1f2125); color: var(--fg, #ececee); box-shadow: var(--elev, 0 12px 40px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3)); } .ds-pal-field { display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--dim-2, #a3a5ad); border-bottom: 1px solid var(--sep, rgb(236 236 238 / 0.08)); } .ds-pal-field input { flex: 1; height: 46px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--fg, #ececee); outline: none; } .ds-pal-field input::placeholder { color: var(--dim-4, #92949c); } .ds-pal kbd { font-family: var(--mono, 'PW Mono', 'JetBrainsMono Nerd Font', ui-monospace, monospace); font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border-normal, rgb(236 236 238 / 0.16)); } .ds-pal ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 1px; } .ds-pal button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .ds-pal button:hover { background: var(--fill-hover, rgb(236 236 238 / 0.07)); } .ds-pal button.on { background: var(--accent-container, #3a2a12); color: var(--accent-text, #f6c27d); } .ds-pal .h { font-size: 12px; color: var(--dim-3, #9b9da5); } .ds-pal button.on .h { color: inherit; opacity: 0.8; }"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "status-tag",
+      "description": "Small tone-on-tint tag for pending, due or uncertain states.",
+      "html": "<span class=\"ds-tag\">pending</span> <span class=\"ds-tag ds-tag-due\">due in 3 days</span>",
+      "css": ".ds-tag { font-family: var(--sans, 'Figtree', ui-sans-serif, system-ui, sans-serif); display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; --t: var(--pending, #e2b24f); color: var(--t); background: color-mix(in srgb, var(--t) 18%, transparent); } .ds-tag-due { --t: var(--debit, #ef7a72); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Ledger, Dense",
+    "overview": "penniwise v3 keeps the calm, Material-You-like world of v2 and packs it tight. Graphite surfaces sit in tonal steps on a near-black ground. One amber seed marks what is current, selected or actionable. Coral and green speak only about money direction, and gold only about things still pending. Everything else is grey.\n\nThe big screen now shows a lot of data in a small area. Home opens with a strip of eight figures and a month switcher, then a 12-column grid of flat cards that hold compact tables: bills, recent rows, accounts, categories and top payees, with the spending chart and its day heat strip at the top left. Home fits one 1440 by 900 screen down to the Recent table. Transactions stays a three-pane ledger, and the phone keeps its single feed.\n\nFigtree carries every word and every large figure. JetBrains Mono (the Nerd Font build, loaded as \"PW Mono\") carries table and row amounts and the category glyphs, so figure columns line up. Cards are flat, 14px round and 12px apart. Motion is short and purposeful, built on the user's 20 UX and animation principles, and all of it turns off under reduced motion. The world refuses a single narrow column on the desktop and refuses glossy fintech hero gradients. Dark is the reference theme; light uses the same roles.",
+    "keyCharacteristics": [
+      "Density first on big screens: a KPI strip of at most eight figures, 34px table rows, 12px gaps.",
+      "Tonal layering (sunken, ground, surface, raised) instead of shadows on cards.",
+      "One amber seed, used as a tonal container for active and primary states.",
+      "Colour on money only: debit coral, credit green, pending gold.",
+      "Figtree for words and big figures, mono for table amounts and category glyphs.",
+      "Short motion (120, 180, 240ms) that settles with an ease-out-quint curve, off under reduced motion.",
+      "A Ctrl+K command palette for the less frequent actions."
+    ],
+    "rules": [
+      {
+        "name": "The Calm Ledger Rule",
+        "body": "Colour is for money direction and state only. If a hue is not amber (current or action), coral, green or gold (money and state), or a category colour inside its circle or its share bar, it is grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tonal Container Rule",
+        "body": "Active and primary states use the amber container with amber text. Solid amber fills are limited to small marks: the badge, a checked box, the chart line, bars, meters and heat cells.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Roles Rule",
+        "body": "Light and dark themes change values, never roles. A new colour is a new token in both themes, or it does not ship.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Words are set in Figtree, always. Mono is limited to amounts below 18px, category glyphs, keyboard key caps (the palette's Esc, the rail's Ctrl K hint) and code or log text. A heading, label or button in mono is a defect.",
+        "section": "typography"
+      },
+      {
+        "name": "The Big Figure Rule",
+        "body": "A figure at 18px or larger uses Figtree with tabular digits and -0.02em tracking. Mono gives the comma a full cell, so large amounts read with gaps.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Copy Rule",
+        "body": "Labels, headings, table headers and buttons are in sentence case (\"To review\", \"Credit used\", \"More filters\"). One figure has one name everywhere (\"This cycle\" for the open statement amount). Use a period or a comma where a dash or a parenthesis would go.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Width Rule",
+        "body": "Every app page uses the same page width and gutter. A page does not invent its own max-width.",
+        "section": "layout"
+      },
+      {
+        "name": "The Glance Rule",
+        "body": "The KPI strip holds no more than eight figures (Miller's law). A ninth figure goes into a card, not into the strip.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Card Rule",
+        "body": "Cards, KPI tiles, tables, rows, panes and the rail never cast a shadow, and a card never lifts as a whole. If an element does not float over other content, it gets depth from its tone.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Solid Drawing Rule",
+        "body": "Principle 11 is a one-step tonal lift on clickable items only: `.lift-on-hover` moves the item 1px up and changes its fill to the raised tone in 120ms. Clickable table rows tint with fill-hover instead. A card is never the clickable item.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Overshoot In Keyframes Rule",
+        "body": "Overshoot is written into the keyframes (the pop reaches 1.18, the palette 1.005, the toast 1.01). The timing curve is always the settle curve, never a bounce or back curve.",
+        "section": "motion"
+      },
+      {
+        "name": "The Still Screen Rule",
+        "body": "Under reduced motion, every effect is off: CSS durations go to 0, view transitions skip, count-up shows the end value, and `replay` and `press` do nothing.",
+        "section": "motion"
+      }
+    ],
+    "dos": [
+      "Do put dense data in tables with 26px headers and 34px rows, and right-align every figure in its own column at one precision.",
+      "Do keep cards flat at a 14px radius with 12px gaps on Home.",
+      "Do give only clickable tiles and items the one-step tonal lift (1px up, raised tone, 120ms).",
+      "Do set every figure of 18px or more in Figtree with tabular digits, and every smaller amount in mono.",
+      "Do write labels and headings in sentence case, and give each figure one name everywhere.",
+      "Do use the 120, 180 and 240ms durations, the settle curve for springs, and overshoot in keyframes.",
+      "Do turn every effect off under reduced motion.",
+      "Do keep the common filters visible and put the rest under \"More filters\".",
+      "Do send less frequent actions through the Ctrl+K palette.",
+      "Do draw UI icons as inline SVG strokes (1.8 to 2px, round caps and joins) in `currentColor`, and keep Nerd Font glyphs inside category circles.",
+      "Do keep touch targets at 44px or more on phones, and widen small desktop icon buttons to a 40px hit box."
+    ],
+    "donts": [
+      "Don't lift, scale or shadow a card on hover.",
+      "Don't put a shadow on a card, tile, table, row, pane or the rail.",
+      "Don't put more than eight figures in the KPI strip.",
+      "Don't mix precisions in one column.",
+      "Don't use a bounce or back timing curve, or a one-shot effect longer than 300ms.",
+      "Don't use dashes or parentheses as sentence punctuation in UI copy.",
+      "Don't set words in mono; mono is for amounts, category glyphs, key caps and code or log text.",
+      "Don't add hues beyond amber, the money signals and category colours.",
+      "Don't set the desktop as a single narrow column, or use glossy hero gradients.",
+      "Don't give a page its own max-width or gutter."
+    ]
+  }
+}

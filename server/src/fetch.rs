@@ -1,0 +1,244 @@
+//! Starts, watches and stops the existing bank fetchers, the same way the
+//! widget does: `.venv/bin/python -m src.main` in the fetcher folder, in a
+//! new process group, pid in `output/fetch.pid`, progress in the status
+//! file, the OTP on stdin, Cancel = SIGTERM to the whole group.
+
+use crate::config::{bank_kind, Bank, BankKind, EnvField};
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, Command};
+
+/// The fetch that runs now. The child itself is owned by the task that waits
+/// for it to end; this keeps what the page still needs: which bank, and stdin.
+pub struct Running {
+    pub bank: String,
+    pub stdin: Option<ChildStdin>,
+}
+
+pub fn output_dir(bank: &Bank) -> PathBuf {
+    bank.dir.join("output")
+}
+
+pub fn status_path(bank: &Bank, kind: &BankKind) -> PathBuf {
+    output_dir(bank).join(kind.status_file)
+}
+
+/// The status file as JSON, or `null` when the bank never ran.
+pub fn read_status(bank: &Bank) -> Value {
+    let Some(kind) = bank_kind(&bank.id) else { return Value::Null };
+    std::fs::read(status_path(bank, kind))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(Value::Null)
+}
+
+pub fn start(bank: &Bank, txdb_home: &Path) -> Result<(Running, Child), String> {
+    let python = bank.dir.join(".venv/bin/python");
+    if !python.exists() {
+        return Err(format!("{} is not installed yet. Open Settings → Banks and press Install.", bank.id.to_uppercase()));
+    }
+    let out = output_dir(bank);
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let log = std::fs::File::create(out.join("widget-fetch.log")).map_err(|e| e.to_string())?;
+    let log2 = log.try_clone().map_err(|e| e.to_string())?;
+    let mut child = Command::new(&python)
+        .args(["-m", "src.main"])
+        .current_dir(&bank.dir)
+        .env("TXDB_HOME", txdb_home)
+        .stdin(Stdio::piped())
+        .stdout(log)
+        .stderr(log2)
+        .process_group(0)
+        .spawn()
+        .map_err(|e| format!("the fetcher did not start: {e}"))?;
+    if let Some(pid) = child.id() {
+        let _ = std::fs::write(out.join("fetch.pid"), pid.to_string());
+    }
+    let stdin = child.stdin.take();
+    Ok((Running { bank: bank.id.clone(), stdin }, child))
+}
+
+pub async fn send_otp(run: &mut Running, code: &str) -> Result<(), String> {
+    let code: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    if code.is_empty() {
+        return Err("empty code".into());
+    }
+    let stdin = run.stdin.as_mut().ok_or("this fetch does not take a code")?;
+    stdin.write_all(format!("{code}\n").as_bytes()).await.map_err(|e| e.to_string())?;
+    stdin.flush().await.map_err(|e| e.to_string())
+}
+
+/// SIGTERM to the fetcher's process group (pid checked against `src.main`),
+/// remove the QR, and write a `cancelled` status atomically.
+pub fn cancel(bank: &Bank) -> Result<(), String> {
+    let kind = bank_kind(&bank.id).ok_or("unknown bank")?;
+    let out = output_dir(bank);
+    if let Ok(pid) = std::fs::read_to_string(out.join("fetch.pid")) {
+        if let Ok(pid) = pid.trim().parse::<i32>() {
+            let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+            if String::from_utf8_lossy(&cmdline).contains("src.main") {
+                unsafe { libc::kill(-pid, libc::SIGTERM) };
+            }
+        }
+    }
+    let _ = std::fs::remove_file(out.join("qr.png"));
+    let status = json!({"stage": "cancelled", "message": "Fetch cancelled.", "qr": "", "card": "", "step": "", "updated": ""});
+    let tmp = out.join(format!(".{}.tmp", kind.status_file));
+    std::fs::write(&tmp, status.to_string()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, status_path(bank, kind)).map_err(|e| e.to_string())
+}
+
+// ---- Settings → Banks ------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct EnvView {
+    key: &'static str,
+    label: &'static str,
+    secret: bool,
+    required: bool,
+    /// A value is saved. Secrets are never sent back, only this flag.
+    saved: bool,
+    /// The value itself, for fields that are not secret.
+    value: Option<String>,
+}
+
+fn read_env(dir: &Path) -> BTreeMap<String, String> {
+    let text = std::fs::read_to_string(dir.join(".env")).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let l = l.trim();
+            if l.starts_with('#') {
+                return None;
+            }
+            let (k, v) = l.split_once('=')?;
+            Some((k.trim().to_string(), v.trim().trim_matches('"').to_string()))
+        })
+        .collect()
+}
+
+pub fn env_view(bank: &Bank, kind: &BankKind) -> Vec<EnvView> {
+    let env = read_env(&bank.dir);
+    kind.env
+        .iter()
+        .map(|f: &EnvField| {
+            let v = env.get(f.key).filter(|v| !v.is_empty());
+            EnvView {
+                key: f.key,
+                label: f.label,
+                secret: f.secret,
+                required: f.required,
+                saved: v.is_some(),
+                value: if f.secret { None } else { v.cloned() },
+            }
+        })
+        .collect()
+}
+
+/// Sets the given keys in the fetcher's `.env` (mode 600) and keeps every
+/// other line as it is. An empty value removes the key.
+pub fn write_env(bank: &Bank, kind: &BankKind, values: &BTreeMap<String, String>) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    for k in values.keys() {
+        if !kind.env.iter().any(|f| f.key == k) {
+            return Err(format!("unknown setting {k}"));
+        }
+        if values[k].contains('\n') {
+            return Err(format!("{k} must be one line"));
+        }
+    }
+    let path = bank.dir.join(".env");
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut done = std::collections::BTreeSet::new();
+    let mut lines: Vec<String> = Vec::new();
+    for line in old.lines() {
+        let key = line.split_once('=').map(|(k, _)| k.trim()).filter(|k| !k.starts_with('#'));
+        match key.and_then(|k| values.get_key_value(k)) {
+            Some((k, v)) => {
+                done.insert(k.clone());
+                if !v.is_empty() {
+                    lines.push(format!("{k}={v}"));
+                }
+            }
+            None => lines.push(line.to_string()),
+        }
+    }
+    for (k, v) in values {
+        if !done.contains(k) && !v.is_empty() {
+            lines.push(format!("{k}={v}"));
+        }
+    }
+    let tmp = bank.dir.join(".env.penniwise.tmp");
+    std::fs::write(&tmp, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
+}
+
+/// The install steps for a fetcher folder, each an argument list.
+pub fn install_steps(kind: &BankKind) -> Vec<Vec<String>> {
+    let mut pip: Vec<String> = ["uv", "pip", "install", "-r", "requirements.txt"].map(String::from).to_vec();
+    pip.extend(kind.pip_extra.iter().map(|s| s.to_string()));
+    vec![
+        vec!["uv".into(), "venv".into(), "--allow-existing".into()],
+        pip,
+        vec![".venv/bin/python".into(), "-m".into(), "playwright".into(), "install".into(), "chromium".into()],
+    ]
+}
+
+/// Runs one step and calls `line` for every output line.
+pub async fn run_step(dir: &Path, step: &[String], mut line: impl FnMut(String)) -> Result<(), String> {
+    line(format!("$ {}", step.join(" ")));
+    let mut child = Command::new(&step[0])
+        .args(&step[1..])
+        .current_dir(dir)
+        .env("VIRTUAL_ENV", dir.join(".venv"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|e| format!("{} did not start: {e}", step[0]))?;
+    let mut out = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut err = BufReader::new(child.stderr.take().unwrap()).lines();
+    loop {
+        tokio::select! {
+            l = out.next_line() => match l { Ok(Some(l)) => line(l), _ => break },
+            l = err.next_line() => match l { Ok(Some(l)) => line(l), _ => {} },
+        }
+    }
+    while let Ok(Some(l)) = err.next_line().await {
+        line(l);
+    }
+    let status = child.wait().await.map_err(|e| e.to_string())?;
+    if status.success() { Ok(()) } else { Err(format!("{} failed ({status})", step[0])) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn env_write_keeps_other_lines_and_hides_secrets() {
+        let dir = std::env::temp_dir().join(format!("pw-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(".env"), "# note\nSBI_USERNAME=old\nOTHER=1\n").unwrap();
+        let bank = Bank { id: "sbi".into(), dir: dir.clone() };
+        let kind = bank_kind("sbi").unwrap();
+        let mut v = BTreeMap::new();
+        v.insert("SBI_USERNAME".to_string(), "me".to_string());
+        v.insert("SBI_PASSWORD".to_string(), "pw".to_string());
+        write_env(&bank, kind, &v).unwrap();
+        let text = std::fs::read_to_string(dir.join(".env")).unwrap();
+        assert_eq!(text, "# note\nSBI_USERNAME=me\nOTHER=1\nSBI_PASSWORD=pw\n");
+        let view = env_view(&bank, kind);
+        let pw = view.iter().find(|f| f.key == "SBI_PASSWORD").unwrap();
+        assert!(pw.saved && pw.value.is_none());
+        v.clear();
+        v.insert("BAD".into(), "x".into());
+        assert!(write_env(&bank, kind, &v).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

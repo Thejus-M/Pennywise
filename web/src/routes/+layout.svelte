@@ -1,0 +1,88 @@
+<script lang="ts">
+	import '#lib/tokens.css';
+	import { onMount } from 'svelte';
+	import { onNavigate } from '$app/navigation';
+	import { reduced } from '#lib/motion.ts';
+	import { store } from '#lib/store.svelte.ts';
+	import { api, setUnauthorizedHandler } from '#lib/api.ts';
+	import { applyPrefs } from '#lib/prefs.ts';
+	import Toasts from '#lib/ui/Toasts.svelte';
+	import Login from '#lib/sections/Login.svelte';
+	import Rail from '#lib/shell/Rail.svelte';
+	import Activity from '#lib/shell/Activity.svelte';
+	import LoginDialog from '#lib/shell/LoginDialog.svelte';
+	import CommandPalette from '#lib/shell/CommandPalette.svelte';
+
+	let { children } = $props();
+	let state = $state<'checking' | 'in' | 'out'>('checking');
+
+	function start() {
+		state = 'in';
+		store.init();
+	}
+
+	// Pose to pose: the page swap runs as a view transition where supported.
+	onNavigate((nav) => {
+		const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
+		if (!doc.startViewTransition || reduced() || nav.from?.url.pathname === nav.to?.url.pathname) return;
+		return new Promise((resolve) => {
+			doc.startViewTransition!(async () => {
+				resolve();
+				await nav.complete;
+			});
+		});
+	});
+
+	onMount(async () => {
+		applyPrefs();
+		setUnauthorizedHandler(() => (state = 'out'));
+		try {
+			const s = await api.get<{ loggedIn: boolean }>('/session');
+			if (s.loggedIn) start();
+			else state = 'out';
+		} catch {
+			// Server not reachable: show the cached data read-only.
+			start();
+			store.offline = true;
+		}
+	});
+</script>
+
+{#if state === 'in'}
+	<div class="app" class:wide={store.wide}>
+		{#if store.wide}<Rail />{/if}
+		<div class="content">
+			<div class="activity"><Activity /></div>
+			{@render children()}
+		</div>
+	</div>
+	<LoginDialog />
+	<CommandPalette />
+{:else if state === 'out'}
+	<Login onlogin={start} />
+{/if}
+<Toasts />
+
+<style>
+	.app.wide {
+		display: flex;
+		min-height: 100dvh;
+	}
+	.content {
+		flex: 1;
+		min-width: 0;
+		view-transition-name: main;
+	}
+	.activity {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		padding: 0 8px;
+	}
+	.activity:empty {
+		display: none;
+	}
+	.app.wide .activity {
+		padding: 12px 24px 0;
+	}
+</style>

@@ -1,0 +1,114 @@
+<script lang="ts">
+	// Home. Big screens: a dense dashboard (KPI strip, then tables).
+	// Phones: the single-column feed (summary, bank chips, bills, recent).
+	import { store } from '#lib/store.svelte.ts';
+	import Header from '#lib/sections/Header.svelte';
+	import Top from '#lib/sections/Top.svelte';
+	import Recent from '#lib/sections/Recent.svelte';
+	import PhoneBills from '#lib/sections/PhoneBills.svelte';
+	import KpiStrip from '#lib/home/KpiStrip.svelte';
+	import SpendingCard from '#lib/home/SpendingCard.svelte';
+	import BillsCard from '#lib/home/BillsCard.svelte';
+	import AccountsCard from '#lib/home/AccountsCard.svelte';
+	import CategoriesCard from '#lib/home/CategoriesCard.svelte';
+	import TopPayees from '#lib/home/TopPayees.svelte';
+	import RecentCard from '#lib/home/RecentCard.svelte';
+
+	let searchEl = $state<HTMLInputElement>();
+
+	function keys(e: KeyboardEvent) {
+		if (store.wide) return;
+		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+		if ((e.key === '/' && !typing) || (e.key === 'f' && (e.ctrlKey || e.metaKey))) {
+			e.preventDefault();
+			searchEl?.focus();
+		}
+	}
+</script>
+
+<svelte:window onkeydown={keys} />
+<svelte:head><title>penniwise</title></svelte:head>
+
+{#if store.wide}
+	<main class="home">
+		<KpiStrip />
+		<div class="grid">
+			<div class="spend"><SpendingCard /></div>
+			<div class="bills"><BillsCard /></div>
+			<div class="recent"><RecentCard count={12} /></div>
+			<div class="side">
+				<AccountsCard />
+				<CategoriesCard limit={7} />
+			</div>
+			<div class="payees"><TopPayees limit={7} /></div>
+		</div>
+	</main>
+{:else}
+	<main class="feed">
+		<Header />
+		<Top />
+		<PhoneBills />
+		<Recent bind:searchEl />
+	</main>
+{/if}
+
+<style>
+	.home {
+		max-width: var(--page-max);
+		margin: 0 auto;
+		padding: var(--s-4) 28px var(--s-8);
+		display: grid;
+		gap: var(--s-3);
+	}
+	/* 12 columns. Wide: spending (7) + bills (5) / recent (7) + accounts and
+	   categories (5) / top payees under recent. Every row is sized by its
+	   tallest card, and the side column runs beside two rows. */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		grid-template-areas:
+			'spend spend spend spend spend spend spend bills bills bills bills bills'
+			'recent recent recent recent recent recent recent side side side side side'
+			'payees payees payees payees payees payees payees side side side side side';
+		gap: var(--s-3);
+		align-items: start;
+	}
+	.spend {
+		grid-area: spend;
+	}
+	.bills {
+		grid-area: bills;
+	}
+	.recent {
+		grid-area: recent;
+	}
+	.side {
+		grid-area: side;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.payees {
+		grid-area: payees;
+	}
+	.spend,
+	.bills {
+		align-self: stretch;
+		display: grid;
+	}
+	@media (max-width: 1180px) {
+		.grid {
+			grid-template-areas:
+				'spend spend spend spend spend spend spend spend spend spend spend spend'
+				'bills bills bills bills bills bills side side side side side side'
+				'recent recent recent recent recent recent recent recent recent recent recent recent'
+				'payees payees payees payees payees payees payees payees payees payees payees payees';
+		}
+	}
+	.feed {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: max(12px, env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom));
+		display: grid;
+		gap: 14px;
+	}
+</style>

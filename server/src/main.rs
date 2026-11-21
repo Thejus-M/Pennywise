@@ -1,0 +1,810 @@
+//! penniwise server: serves the web app, the snapshot read model, the write
+//! commands, live events (SSE) and the bank-fetch control.
+//!
+//! `penniwise setup`  — write the config and set the password.
+//! `penniwise` / `penniwise serve` — run the server.
+
+mod auth;
+mod config;
+mod fetch;
+mod txdb;
+
+use axum::body::Body;
+use axum::extract::{Path, Request, State};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use config::{bank_kind, Bank, Config, BANK_KINDS};
+use futures::Stream;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::convert::Infallible;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::{broadcast, Mutex, Notify, RwLock};
+use tokio_stream::wrappers::BroadcastStream;
+use tokio_stream::StreamExt;
+use tower_http::compression::CompressionLayer;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(rust_embed::Embed)]
+#[folder = "../web/build"]
+struct Web;
+
+#[derive(Clone, Debug)]
+struct Ev {
+    name: &'static str,
+    data: Value,
+}
+
+struct App {
+    cfg_path: PathBuf,
+    cfg: RwLock<Config>,
+    txdb: txdb::Txdb,
+    snap: RwLock<Option<txdb::Snapshot>>,
+    snap_error: RwLock<Option<String>>,
+    snap_wanted: Notify,
+    events: broadcast::Sender<Ev>,
+    running: Mutex<Option<fetch::Running>>,
+    throttle: Mutex<auth::Throttle>,
+    jobs: Mutex<std::collections::BTreeSet<String>>,
+    secure: bool,
+}
+
+type Shared = Arc<App>;
+
+impl App {
+    fn emit(&self, name: &'static str, data: Value) {
+        let _ = self.events.send(Ev { name, data });
+    }
+}
+
+// ---- errors ---------------------------------------------------------------
+
+struct ApiError(StatusCode, String);
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, Json(json!({ "error": self.1 }))).into_response()
+    }
+}
+
+fn bad(msg: impl Into<String>) -> ApiError {
+    ApiError(StatusCode::BAD_REQUEST, msg.into())
+}
+
+type ApiResult<T> = Result<T, ApiError>;
+
+// ---- main -----------------------------------------------------------------
+
+#[tokio::main]
+async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cfg_path = config::config_path();
+    match args.first().map(String::as_str) {
+        Some("setup") => setup(&cfg_path),
+        None | Some("serve") => serve(cfg_path).await,
+        Some("--version") => println!("penniwise {VERSION}"),
+        Some(other) => {
+            eprintln!("unknown command {other}. Use: penniwise [serve|setup|--version]");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn setup(path: &std::path::Path) {
+    let mut cfg = Config::load(path).unwrap_or_else(|_| Config::first_run());
+    let password = match std::env::var("PENNIWISE_PASSWORD") {
+        Ok(p) if !p.is_empty() => p,
+        _ => {
+            let a = rpassword::prompt_password("New password: ").expect("read password");
+            let b = rpassword::prompt_password("Same password again: ").expect("read password");
+            if a != b || a.len() < 8 {
+                eprintln!("The passwords differ or are shorter than 8 characters. Nothing changed.");
+                std::process::exit(1);
+            }
+            a
+        }
+    };
+    cfg.password_hash = auth::hash_password(&password);
+    cfg.session_secret = auth::new_secret();
+    if let Err(e) = cfg.save(path) {
+        eprintln!("cannot save {}: {e}", path.display());
+        std::process::exit(1);
+    }
+    println!("Saved {}", path.display());
+    println!("Data folder: {}", cfg.txdb_home.display());
+    println!("Banks found: {}", cfg.banks.iter().map(|b| b.id.as_str()).collect::<Vec<_>>().join(", "));
+    println!("Start it with `penniwise`, then open http://<this-pc>:{}", cfg.listen.rsplit(':').next().unwrap_or("8787"));
+}
+
+async fn serve(cfg_path: PathBuf) {
+    let cfg = Config::load(&cfg_path).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(1);
+    });
+    if cfg.password_hash.is_empty() || cfg.session_secret.is_empty() {
+        eprintln!("No password set. Run `penniwise setup` first.");
+        std::process::exit(1);
+    }
+    let txdb = txdb::Txdb::new(cfg.txdb_home.clone(), cfg.python.clone());
+    let listen = cfg.listen.clone();
+    let tls = cfg.tls_cert.clone().zip(cfg.tls_key.clone());
+    let (events, _) = broadcast::channel(256);
+    let app = Arc::new(App {
+        cfg_path,
+        secure: tls.is_some(),
+        cfg: RwLock::new(cfg),
+        txdb,
+        snap: RwLock::new(None),
+        snap_error: RwLock::new(None),
+        snap_wanted: Notify::new(),
+        events,
+        running: Mutex::new(None),
+        throttle: Mutex::new(auth::Throttle::default()),
+        jobs: Mutex::new(Default::default()),
+    });
+
+    tokio::spawn(snapshot_loop(app.clone()));
+    app.snap_wanted.notify_one();
+    let _watcher = start_watcher(app.clone()).await;
+    tokio::spawn(midnight_loop(app.clone()));
+
+    let router = routes(app.clone());
+    let addr: std::net::SocketAddr = listen.parse().expect("listen address like 0.0.0.0:8787");
+    match tls {
+        Some((cert, key)) => {
+            let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key).await.expect("TLS files");
+            println!("penniwise {VERSION} on https://{addr}");
+            axum_server::bind_rustls(addr, rustls).serve(router.into_make_service()).await.unwrap();
+        }
+        None => {
+            println!("penniwise {VERSION} on http://{addr}");
+            let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
+            axum::serve(listener, router).await.unwrap();
+        }
+    }
+}
+
+fn routes(app: Shared) -> Router {
+    let api = Router::new()
+        .route("/snapshot", get(snapshot))
+        .route("/events", get(events))
+        .route("/txdb", post(txdb_write))
+        .route("/about", get(about))
+        .route("/developer", post(developer))
+        .route("/banks", get(banks))
+        .route("/banks/{id}", post(bank_save).delete(bank_remove))
+        .route("/banks/{id}/env", post(bank_env))
+        .route("/banks/{id}/install", post(bank_install))
+        .route("/fetch/otp", post(fetch_otp))
+        .route("/fetch/cancel", post(fetch_cancel))
+        .route("/fetch/{id}", post(fetch_start))
+        .route("/fetch/{id}/qr", get(fetch_qr))
+        .route("/receipts/{id}/image", get(receipt_image))
+        .route("/receipts/upload", post(receipt_upload).layer(axum::extract::DefaultBodyLimit::max(25 * 1024 * 1024)))
+        .route("/receipts/scan", post(receipt_scan))
+        .route("/receipts/reader", get(receipt_reader))
+        .nest("/dev", dev_routes(app.clone()))
+        .route("/logout", post(logout))
+        .layer(middleware::from_fn_with_state(app.clone(), require_login))
+        .route("/session", get(session))
+        .route("/login", post(login));
+    Router::new()
+        .nest("/api", api)
+        .fallback(static_file)
+        .layer(CompressionLayer::new().br(true).gzip(true))
+        .with_state(app)
+}
+
+/// Developer modules mount here. While developer mode is off, every path
+/// answers 404, as if it did not exist.
+fn dev_routes(app: Shared) -> Router<Shared> {
+    Router::new()
+        .route("/modules", get(dev_modules))
+        .layer(middleware::from_fn_with_state(app, require_developer))
+}
+
+// ---- auth -----------------------------------------------------------------
+
+async fn require_login(State(app): State<Shared>, req: Request, next: Next) -> Response {
+    let ok = match auth::cookie_from(req.headers()) {
+        Some(t) => auth::valid(&app.cfg.read().await.session_secret, &t),
+        None => false,
+    };
+    if ok { next.run(req).await } else { ApiError(StatusCode::UNAUTHORIZED, "log in first".into()).into_response() }
+}
+
+async fn require_developer(State(app): State<Shared>, req: Request, next: Next) -> Response {
+    if app.cfg.read().await.developer.enabled { next.run(req).await } else { StatusCode::NOT_FOUND.into_response() }
+}
+
+async fn session(State(app): State<Shared>, headers: HeaderMap) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    let logged_in = auth::cookie_from(&headers).is_some_and(|t| auth::valid(&cfg.session_secret, &t));
+    Json(json!({ "loggedIn": logged_in }))
+}
+
+#[derive(Deserialize)]
+struct LoginBody {
+    password: String,
+}
+
+async fn login(State(app): State<Shared>, Json(body): Json<LoginBody>) -> ApiResult<Response> {
+    let mut throttle = app.throttle.lock().await;
+    if let Some(wait) = throttle.wait_left() {
+        return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
+    }
+    let cfg = app.cfg.read().await;
+    let hash = cfg.password_hash.clone();
+    let password = body.password;
+    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &password)).await.unwrap_or(false);
+    if !ok {
+        throttle.fail();
+        return Err(ApiError(StatusCode::UNAUTHORIZED, "Wrong password.".into()));
+    }
+    throttle.ok();
+    let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
+    Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
+}
+
+async fn logout() -> Response {
+    ([(header::SET_COOKIE, auth::clear_cookie())], Json(json!({ "ok": true }))).into_response()
+}
+
+// ---- snapshot -------------------------------------------------------------
+
+/// Rebuilds the snapshot whenever asked, coalescing bursts of requests.
+async fn snapshot_loop(app: Shared) {
+    loop {
+        app.snap_wanted.notified().await;
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        let cfg = app.cfg.read().await.clone();
+        match app.txdb.snapshot(|m| cfg.module_on(m)).await {
+            Ok(s) => {
+                let changed = app.snap.read().await.as_ref().map(|old| old.etag != s.etag).unwrap_or(true);
+                let etag = s.etag.clone();
+                *app.snap.write().await = Some(s);
+                *app.snap_error.write().await = None;
+                if changed {
+                    app.emit("snapshot", json!({ "etag": etag }));
+                }
+            }
+            Err(e) => {
+                eprintln!("snapshot failed: {e}");
+                *app.snap_error.write().await = Some(e.clone());
+                app.emit("snapshot-error", json!({ "error": e }));
+            }
+        }
+    }
+}
+
+async fn snapshot(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Response> {
+    let snap = app.snap.read().await.clone();
+    let Some(snap) = snap else {
+        let err = app.snap_error.read().await.clone().unwrap_or_else(|| "loading".into());
+        return Err(ApiError(StatusCode::SERVICE_UNAVAILABLE, err));
+    };
+    let etag = HeaderValue::from_str(&snap.etag).unwrap();
+    if headers.get(header::IF_NONE_MATCH) == Some(&etag) {
+        return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response());
+    }
+    Ok((
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("application/json")),
+            (header::ETAG, etag),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
+        ],
+        snap.body,
+    )
+        .into_response())
+}
+
+async fn events(State(app): State<Shared>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let stream = BroadcastStream::new(app.events.subscribe()).filter_map(|ev| {
+        ev.ok().map(|ev| Ok(Event::default().event(ev.name).data(ev.data.to_string())))
+    });
+    Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(20)))
+}
+
+// ---- writes ---------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct WriteBody {
+    args: Vec<String>,
+    /// Sent back in the `write-done` event, so the page can match it.
+    #[serde(default)]
+    write_no: u64,
+}
+
+async fn txdb_write(State(app): State<Shared>, Json(body): Json<WriteBody>) -> ApiResult<Json<Value>> {
+    let result = app.txdb.write(&body.args).await;
+    // `txn-category` does not touch data/.changed, so always rebuild.
+    app.snap_wanted.notify_one();
+    match result {
+        Ok(()) => {
+            app.emit("write-done", json!({ "writeNo": body.write_no, "ok": true }));
+            Ok(Json(json!({ "ok": true })))
+        }
+        Err(e) => {
+            app.emit("write-done", json!({ "writeNo": body.write_no, "ok": false, "error": e }));
+            Err(bad(e))
+        }
+    }
+}
+
+// ---- about and developer mode ---------------------------------------------
+
+async fn about(State(app): State<Shared>) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    Json(json!({
+        "version": VERSION,
+        "schema": app.txdb.schema_version(),
+        "dataFolder": cfg.txdb_home,
+        "developer": cfg.developer.enabled,
+        "modules": if cfg.developer.enabled { json!(cfg.developer.modules) } else { json!({}) },
+    }))
+}
+
+#[derive(Deserialize)]
+struct DeveloperBody {
+    enabled: Option<bool>,
+    modules: Option<BTreeMap<String, bool>>,
+}
+
+/// Known developer modules. A new personal feature adds its name here.
+const DEV_MODULES: &[&str] = &["cashew"];
+
+async fn developer(State(app): State<Shared>, Json(body): Json<DeveloperBody>) -> ApiResult<Json<Value>> {
+    let mut cfg = app.cfg.write().await;
+    if let Some(on) = body.enabled {
+        cfg.developer.enabled = on;
+    }
+    if let Some(mods) = body.modules {
+        if !cfg.developer.enabled {
+            return Err(ApiError(StatusCode::NOT_FOUND, "not found".into()));
+        }
+        for (k, v) in mods {
+            if !DEV_MODULES.contains(&k.as_str()) {
+                return Err(bad(format!("unknown module {k}")));
+            }
+            cfg.developer.modules.insert(k, v);
+        }
+    }
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    let out = json!({ "developer": cfg.developer.enabled, "modules": cfg.developer.modules });
+    drop(cfg);
+    app.snap_wanted.notify_one();
+    Ok(Json(out))
+}
+
+async fn dev_modules(State(app): State<Shared>) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    let list: Vec<Value> = DEV_MODULES
+        .iter()
+        .map(|m| json!({ "id": m, "on": cfg.developer.modules.get(*m).copied().unwrap_or(false) }))
+        .collect();
+    Json(json!(list))
+}
+
+// ---- banks ----------------------------------------------------------------
+
+async fn banks(State(app): State<Shared>) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    let running = app.running.lock().await.as_ref().map(|r| r.bank.clone());
+    let jobs = app.jobs.lock().await.clone();
+    let list: Vec<Value> = BANK_KINDS
+        .iter()
+        .map(|k| {
+            let bank = cfg.bank(k.id);
+            json!({
+                "id": k.id,
+                "label": k.label,
+                "txdb": k.txdb,
+                "login": k.login,
+                "configured": bank.is_some(),
+                "dir": bank.map(|b| b.dir.clone()),
+                "dirOk": bank.is_some_and(|b| b.dir.join("src").exists()),
+                "installed": bank.is_some_and(|b| b.dir.join(".venv/bin/python").exists()),
+                "env": bank.map(|b| json!(fetch::env_view(b, k))).unwrap_or(json!([])),
+                "status": bank.map(fetch::read_status).unwrap_or(Value::Null),
+                "running": running.as_deref() == Some(k.id),
+                "installing": jobs.contains(&format!("install:{}", k.id)),
+            })
+        })
+        .collect();
+    Json(json!({ "banks": list, "running": running }))
+}
+
+#[derive(Deserialize)]
+struct BankBody {
+    dir: PathBuf,
+}
+
+async fn bank_save(State(app): State<Shared>, Path(id): Path<String>, Json(body): Json<BankBody>) -> ApiResult<Json<Value>> {
+    bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
+    if !body.dir.join("src").join("main.py").exists() {
+        return Err(bad(format!("{} does not look like a fetcher folder (no src/main.py)", body.dir.display())));
+    }
+    let mut cfg = app.cfg.write().await;
+    cfg.banks.retain(|b| b.id != id);
+    cfg.banks.push(Bank { id, dir: body.dir });
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn bank_remove(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let mut cfg = app.cfg.write().await;
+    cfg.banks.retain(|b| b.id != id);
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct EnvBody {
+    values: BTreeMap<String, String>,
+}
+
+async fn bank_env(State(app): State<Shared>, Path(id): Path<String>, Json(body): Json<EnvBody>) -> ApiResult<Json<Value>> {
+    let cfg = app.cfg.read().await;
+    let bank = cfg.bank(&id).ok_or_else(|| bad("add the bank first"))?;
+    let kind = bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
+    fetch::write_env(bank, kind, &body.values).map_err(bad)?;
+    Ok(Json(json!({ "ok": true, "env": fetch::env_view(bank, kind) })))
+}
+
+async fn bank_install(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let bank = app.cfg.read().await.bank(&id).cloned().ok_or_else(|| bad("add the bank first"))?;
+    let kind = bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
+    let job = format!("install:{id}");
+    if !app.jobs.lock().await.insert(job.clone()) {
+        return Err(bad("the install already runs"));
+    }
+    let app2 = app.clone();
+    tokio::spawn(async move {
+        let mut result = Ok(());
+        for step in fetch::install_steps(kind) {
+            let a = app2.clone();
+            let j = job.clone();
+            result = fetch::run_step(&bank.dir, &step, |line| a.emit("job", json!({ "job": j, "line": line }))).await;
+            if result.is_err() {
+                break;
+            }
+        }
+        app2.jobs.lock().await.remove(&job);
+        let (ok, error) = match result {
+            Ok(()) => (true, None),
+            Err(e) => (false, Some(e)),
+        };
+        app2.emit("job-done", json!({ "job": job, "ok": ok, "error": error }));
+    });
+    Ok(Json(json!({ "ok": true, "job": format!("install:{id}") })))
+}
+
+// ---- fetching -------------------------------------------------------------
+
+async fn fetch_start(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let cfg = app.cfg.read().await.clone();
+    let bank = cfg.bank(&id).cloned().ok_or_else(|| bad("this bank is not set up"))?;
+    let kind = bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
+    let mut running = app.running.lock().await;
+    if let Some(r) = running.as_ref() {
+        return Err(bad(format!("{} is fetching. One fetch runs at a time.", r.bank.to_uppercase())));
+    }
+    let (run, mut child) = fetch::start(&bank, &cfg.txdb_home).map_err(bad)?;
+    *running = Some(run);
+    drop(running);
+    app.emit("fetch-start", json!({ "bank": id }));
+
+    let app2 = app.clone();
+    let txdb_name = kind.txdb.to_string();
+    tokio::spawn(async move {
+        let status = child.wait().await;
+        *app2.running.lock().await = None;
+        let last = app2.txdb.run(&["last-run".to_string(), txdb_name]).await.ok();
+        let last: Value = last.and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+        app2.emit("fetch-done", json!({
+            "bank": id,
+            "exit": status.ok().and_then(|s| s.code()),
+            "lastRun": last,
+            "status": fetch::read_status(&bank),
+        }));
+        app2.snap_wanted.notify_one();
+    });
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct OtpBody {
+    code: String,
+}
+
+async fn fetch_otp(State(app): State<Shared>, Json(body): Json<OtpBody>) -> ApiResult<Json<Value>> {
+    let mut running = app.running.lock().await;
+    let run = running.as_mut().ok_or_else(|| bad("no fetch is running"))?;
+    fetch::send_otp(run, &body.code).await.map_err(bad)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+async fn fetch_cancel(State(app): State<Shared>) -> ApiResult<Json<Value>> {
+    let bank = app.running.lock().await.as_ref().map(|r| r.bank.clone()).ok_or_else(|| bad("no fetch is running"))?;
+    let cfg = app.cfg.read().await;
+    let bank = cfg.bank(&bank).ok_or_else(|| bad("unknown bank"))?;
+    fetch::cancel(bank).map_err(bad)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+/// The login QR the fetcher wrote. Only served while that bank fetches.
+async fn fetch_qr(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Response> {
+    let cfg = app.cfg.read().await;
+    let bank = cfg.bank(&id).ok_or_else(|| bad("unknown bank"))?;
+    let status = fetch::read_status(bank);
+    let qr = status.get("qr").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from)
+        .unwrap_or_else(|| fetch::output_dir(bank).join("qr.png"));
+    let qr = if qr.is_absolute() { qr } else { bank.dir.join(qr) };
+    if !qr.starts_with(&bank.dir) {
+        return Err(bad("QR outside the fetcher folder"));
+    }
+    let bytes = tokio::fs::read(&qr).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "no QR now".into()))?;
+    Ok(([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "no-store")], bytes).into_response())
+}
+
+// ---- receipts (shop bills) ------------------------------------------------
+
+fn valid_receipt_id(id: &str) -> bool {
+    id.len() < 80 && id.starts_with("rcpt-") && id[5..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+#[derive(Deserialize)]
+struct ImageQuery {
+    /// "1" or "true" asks for the thumbnail.
+    #[serde(default)]
+    thumb: Option<String>,
+}
+
+/// The receipt photo: the stored file, or the copy kept in the database
+/// (exported once to a cache file).
+async fn receipt_image(
+    State(app): State<Shared>,
+    Path(id): Path<String>,
+    axum::extract::Query(q): axum::extract::Query<ImageQuery>,
+) -> ApiResult<Response> {
+    if !valid_receipt_id(&id) {
+        return Err(bad("bad receipt id"));
+    }
+    let data = app.txdb.home.join("data");
+    let (stored, thumb) = app.txdb.receipt_paths(&id).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "no such receipt".into()))?;
+    let want_thumb = matches!(q.thumb.as_deref(), Some("1") | Some("true"));
+    let pick = if want_thumb && !thumb.is_empty() { thumb } else { stored };
+    let mut file = data.join(&pick);
+    if pick.is_empty() || !file.starts_with(&data) || !file.is_file() {
+        let cache = std::env::temp_dir().join("penniwise-receipts");
+        let _ = std::fs::create_dir_all(&cache);
+        file = cache.join(format!("{id}.jpg"));
+        if !file.is_file() {
+            app.txdb
+                .run(&["receipt-image-export".into(), id.clone(), file.to_string_lossy().into()])
+                .await
+                .map_err(|_| ApiError(StatusCode::NOT_FOUND, "this bill has no photo".into()))?;
+        }
+    }
+    let bytes = tokio::fs::read(&file).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "photo missing".into()))?;
+    let mime = mime_guess::from_path(&file).first_or(mime_guess::mime::IMAGE_JPEG);
+    Ok(([(header::CONTENT_TYPE, mime.to_string()), (header::CACHE_CONTROL, "private, max-age=86400".into())], bytes).into_response())
+}
+
+async fn receipt_reader(State(app): State<Shared>) -> Json<Value> {
+    let cfg = app.cfg.read().await;
+    let jobs = app.jobs.lock().await;
+    Json(json!({ "reader": cfg.reader().is_some(), "inbox": cfg.inbox(), "scanning": jobs.contains("scan") }))
+}
+
+/// Saves one photo (raw body; name in `x-filename`) into the inbox, then
+/// starts a scan when the receipt reader is set up.
+async fn receipt_upload(State(app): State<Shared>, headers: HeaderMap, body: axum::body::Bytes) -> ApiResult<Json<Value>> {
+    let kind = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let ext = match kind {
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        "image/webp" => "webp",
+        _ => return Err(bad("send a JPEG, PNG or WebP photo")),
+    };
+    if body.len() < 100 {
+        return Err(bad("the photo is empty"));
+    }
+    let inbox = app.cfg.read().await.inbox();
+    tokio::fs::create_dir_all(&inbox).await.map_err(|e| bad(e.to_string()))?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let name = format!("penniwise-{stamp}.{ext}");
+    let path = inbox.join(&name);
+    tokio::fs::write(&path, &body).await.map_err(|e| bad(e.to_string()))?;
+    let started = start_scan(app.clone()).await;
+    Ok(Json(json!({ "ok": true, "file": name, "scanning": started })))
+}
+
+async fn receipt_scan(State(app): State<Shared>) -> ApiResult<Json<Value>> {
+    if app.cfg.read().await.reader().is_none() {
+        return Err(bad("The receipt reader is not set up on this PC."));
+    }
+    Ok(Json(json!({ "ok": true, "scanning": start_scan(app).await })))
+}
+
+/// Runs the receipt reader over the inbox (one scan at a time), then links
+/// what it can. Output lines stream as `job` events with job "scan".
+async fn start_scan(app: Shared) -> bool {
+    let (reader, inbox) = {
+        let cfg = app.cfg.read().await;
+        (cfg.reader(), cfg.inbox())
+    };
+    let Some(reader) = reader else { return false };
+    if !app.jobs.lock().await.insert("scan".into()) {
+        return true;
+    }
+    tokio::spawn(async move {
+        let steps = vec![
+            vec![".venv/bin/python".to_string(), "-m".into(), "src.main".into(), "scan".into(), "--method".into(), "H-vision-llm-gemma".into(), "--folder".into(), inbox.to_string_lossy().into()],
+            vec![".venv/bin/python".to_string(), "-m".into(), "src.main".into(), "auto-link".into()],
+        ];
+        let mut result = Ok(());
+        for step in steps {
+            let a = app.clone();
+            result = fetch::run_step(&reader, &step, |line| a.emit("job", json!({ "job": "scan", "line": line }))).await;
+            if result.is_err() {
+                break;
+            }
+        }
+        app.jobs.lock().await.remove("scan");
+        app.snap_wanted.notify_one();
+        let (ok, error) = match result {
+            Ok(()) => (true, None),
+            Err(e) => (false, Some(e)),
+        };
+        app.emit("job-done", json!({ "job": "scan", "ok": ok, "error": error }));
+    });
+    true
+}
+
+// ---- file watching --------------------------------------------------------
+
+/// Watches `data/.changed` (any DB write) and every bank's `output/` folder
+/// (status files and the QR). Files are replaced by rename, so the folders
+/// are watched, not the files.
+async fn start_watcher(app: Shared) -> Option<notify::RecommendedWatcher> {
+    use notify::{RecursiveMode, Watcher};
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<PathBuf>();
+    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        // Only real writes. Reading a status file raises an access event,
+        // and answering that with another read made an endless loop.
+        if let Ok(ev) = res {
+            if is_write(&ev.kind) {
+                for p in ev.paths {
+                    let _ = tx.send(p);
+                }
+            }
+        }
+    })
+    .ok()?;
+    let cfg = app.cfg.read().await.clone();
+    let data_dir = cfg.txdb_home.join("data");
+    if let Err(e) = watcher.watch(&data_dir, RecursiveMode::NonRecursive) {
+        eprintln!("cannot watch {}: {e}", data_dir.display());
+    }
+    let mut outputs: Vec<(PathBuf, Bank)> = Vec::new();
+    for b in &cfg.banks {
+        let out = fetch::output_dir(b);
+        let _ = std::fs::create_dir_all(&out);
+        if watcher.watch(&out, RecursiveMode::NonRecursive).is_ok() {
+            outputs.push((out, b.clone()));
+        }
+    }
+    let changed = app.txdb.changed_file();
+    tokio::spawn(async move {
+        while let Some(first) = rx.recv().await {
+            // Collect a burst (a fetcher writes temp file, rename, QR) and
+            // answer it once per bank, at most every 150 ms.
+            let mut paths = vec![first];
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            while let Ok(p) = rx.try_recv() {
+                paths.push(p);
+            }
+            if paths.iter().any(|p| *p == changed) {
+                app.snap_wanted.notify_one();
+            }
+            for (out, bank) in &outputs {
+                let status_file = bank_kind(&bank.id).map(|k| k.status_file).unwrap_or("");
+                let hit = paths.iter().any(|p| {
+                    p.parent() == Some(out.as_path())
+                        && matches!(p.file_name().and_then(|n| n.to_str()), Some(n) if n == status_file || n == "qr.png")
+                });
+                if hit {
+                    app.emit("fetch-status", json!({ "bank": bank.id, "status": fetch::read_status(bank) }));
+                }
+            }
+        }
+    });
+    Some(watcher)
+}
+
+/// A file was written, created, renamed or removed (not just read).
+fn is_write(kind: &notify::EventKind) -> bool {
+    use notify::event::{AccessKind, AccessMode, ModifyKind};
+    use notify::EventKind;
+    match kind {
+        EventKind::Create(_) | EventKind::Remove(_) => true,
+        EventKind::Modify(ModifyKind::Metadata(_)) => false,
+        EventKind::Modify(_) => true,
+        EventKind::Access(AccessKind::Close(AccessMode::Write)) => true,
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod watch_tests {
+    use super::is_write;
+    use notify::event::{AccessKind, AccessMode, CreateKind, DataChange, ModifyKind};
+    use notify::EventKind;
+
+    #[test]
+    fn reads_do_not_count_as_writes() {
+        assert!(!is_write(&EventKind::Access(AccessKind::Open(AccessMode::Read))));
+        assert!(!is_write(&EventKind::Access(AccessKind::Close(AccessMode::Read))));
+        assert!(is_write(&EventKind::Access(AccessKind::Close(AccessMode::Write))));
+        assert!(is_write(&EventKind::Modify(ModifyKind::Data(DataChange::Any))));
+        assert!(is_write(&EventKind::Create(CreateKind::File)));
+    }
+}
+
+/// Tells the pages when the local day changes ("Today", "This month", bills).
+async fn midnight_loop(app: Shared) {
+    let mut last = local_date();
+    loop {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        let now = local_date();
+        if now != last {
+            last = now.clone();
+            app.emit("day-changed", json!({ "date": now }));
+        }
+    }
+}
+
+fn local_date() -> String {
+    unsafe {
+        let t = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&t, &mut tm);
+        format!("{:04}-{:02}-{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday)
+    }
+}
+
+// ---- static files ---------------------------------------------------------
+
+async fn static_file(req: Request) -> Response {
+    let path = req.uri().path().trim_start_matches('/');
+    let (file, path) = match Web::get(path) {
+        Some(f) if !path.is_empty() => (f, path.to_string()),
+        // Every app route falls back to the SPA shell.
+        _ => match Web::get("index.html") {
+            Some(f) => (f, "index.html".to_string()),
+            None => return (StatusCode::NOT_FOUND, "web app not built: run `just web`").into_response(),
+        },
+    };
+    let mime = mime_guess::from_path(&path).first_or_octet_stream();
+    let cache = if path.starts_with("_app/immutable/") {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
+    Response::builder()
+        .header(header::CONTENT_TYPE, mime.as_ref())
+        .header(header::CACHE_CONTROL, cache)
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Referrer-Policy", "no-referrer")
+        .body(Body::from(file.data.into_owned()))
+        .unwrap()
+}
