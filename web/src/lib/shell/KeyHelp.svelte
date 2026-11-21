@@ -10,7 +10,7 @@
 		['?', 'this help']
 	];
 	const byPage: Record<string, { title: string; keys: Key[] }> = {
-		'/': { title: 'Home', keys: [['R', 'start a review run'], ['/', 'search (phone)']] },
+		'/': { title: 'Home', keys: [['R', 'start a review run']] },
 		'/transactions': {
 			title: 'Transactions',
 			keys: [
