@@ -35,7 +35,7 @@
 			<p class="empty">Nothing moved from the usual month yet.</p>
 		{:else}
 			<table class="tbl">
-				<thead><tr><th>Category</th><th class="r">Now</th><th class="r">Usual</th><th class="r">Change</th></tr></thead>
+				<thead><tr><th>Category</th><th class="r">Now</th><th class="r">vs usual</th><th class="r">Change</th></tr></thead>
 				<tbody>
 					{#each changes as c (c.name)}
 						<tr class="click" onclick={() => open(c.name)}>
