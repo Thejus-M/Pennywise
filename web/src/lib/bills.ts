@@ -47,7 +47,8 @@ export function billDetails(c: any, pools: any[]): { k: string; v: string }[] {
 		{ k: 'In credit', v: parts.inCredit ? money(Math.abs(parts.payNow)) : '' },
 		{ k: 'Last bill closed', v: cc.known ? M.formatShortDate(cc.lastClosed, true) : M.formatShortDate(c.statementDate, true) },
 		{ k: 'Minimum due', v: parts.payNow > 0 ? fmtMoney(c.minimum_due || '') : '' },
-		{ k: 'Pay by', v: c.dueDate ? M.formatShortDate(c.dueDate, true) + '  ·  ' + M.dueCountdown(c.dueDate) : '' },
+		// A paid bill has no "due today" (QA R1-6).
+		{ k: 'Pay by', v: c.dueDate && parts.payNow > 0 && !parts.awaiting ? M.formatShortDate(c.dueDate, true) + '  ·  ' + M.dueCountdown(c.dueDate) : '' },
 		{ k: 'Next bill closes', v: cc.known ? M.formatShortDate(cc.closesOn, true) : '' },
 		{ k: 'Bill so far', v: Math.round(parts.nextBill) > 0 ? money(parts.nextBill) : '' },
 		{ k: 'Total outstanding', v: fmtMoney(c.total_outstanding) },
@@ -86,4 +87,12 @@ export function billView(c: any, markedPaid: boolean, today = M.todayIso()) {
 		line2: `${money(Math.round(paid))} of ${money(Math.round(total))} paid · ${money(Math.round(p.payNow))} left` + (v.line2 ? ' · ' + v.line2 : ''),
 		partPaid: { paid, total, left: p.payNow }
 	};
+}
+
+/** The bank still asks for money on this card, so "Mark as paid" makes
+ *  sense. A bill marked paid by hand can always be unmarked. */
+export function canMarkPaid(c: any, override: any): boolean {
+	if (override?.markedPaid) return true;
+	const p = M.billParts(c);
+	return p.payNow > 0 && !p.awaiting && !p.inCredit;
 }
