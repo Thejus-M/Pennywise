@@ -148,7 +148,9 @@ export function glide(node: HTMLElement, opts: { active?: string; radius?: strin
 	node.prepend(pill);
 	let o = opts;
 	function place() {
-		const el = node.querySelector<HTMLElement>(o.active ?? '.on');
+		// The last match wins: an open sheet's "More" beats the page tab.
+		const all = node.querySelectorAll<HTMLElement>(o.active ?? '.on');
+		const el = all.length ? all[all.length - 1] : null;
 		if (o.radius) pill.style.setProperty('--glide-radius', o.radius);
 		if (o.bg) pill.style.setProperty('--glide-bg', o.bg);
 		if (!el || el.offsetParent === null) {

@@ -477,4 +477,12 @@
 			background-color: var(--fg);
 		}
 	}
+	.legend .key {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.legend .key i {
+		margin-left: 0;
+	}
 </style>
