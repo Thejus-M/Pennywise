@@ -53,7 +53,7 @@ struct App {
     snap_wanted: Notify,
     events: broadcast::Sender<Ev>,
     running: Mutex<Option<fetch::Running>>,
-    throttle: Mutex<auth::Throttle>,
+    throttle: Mutex<auth::Throttles>,
     jobs: Mutex<std::collections::BTreeSet<String>>,
     secure: bool,
 }
@@ -148,7 +148,7 @@ async fn serve(cfg_path: PathBuf) {
         snap_wanted: Notify::new(),
         events,
         running: Mutex::new(None),
-        throttle: Mutex::new(auth::Throttle::default()),
+        throttle: Mutex::new(auth::Throttles::default()),
         jobs: Mutex::new(Default::default()),
     });
 
@@ -163,12 +163,15 @@ async fn serve(cfg_path: PathBuf) {
         Some((cert, key)) => {
             let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key).await.expect("TLS files");
             println!("penniwise {VERSION} on https://{addr}");
-            axum_server::bind_rustls(addr, rustls).serve(router.into_make_service()).await.unwrap();
+            axum_server::bind_rustls(addr, rustls)
+                .serve(router.into_make_service_with_connect_info::<std::net::SocketAddr>())
+                .await
+                .unwrap();
         }
         None => {
             println!("penniwise {VERSION} on http://{addr}");
             let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
-            axum::serve(listener, router).await.unwrap();
+            axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();
         }
     }
 }
@@ -313,9 +316,15 @@ struct LoginBody {
     password: String,
 }
 
-async fn login(State(app): State<Shared>, Json(body): Json<LoginBody>) -> ApiResult<Response> {
+async fn login(
+    State(app): State<Shared>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
+    Json(body): Json<LoginBody>,
+) -> ApiResult<Response> {
+    let addr = peer.ip().to_string();
     let mut throttle = app.throttle.lock().await;
-    if let Some(wait) = throttle.wait_left() {
+    if let Some(wait) = throttle.wait_left(&addr) {
+        eprintln!("login refused for {addr}: too many wrong passwords, {} s left", wait.as_secs() + 1);
         return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
     }
     let cfg = app.cfg.read().await;
@@ -323,10 +332,11 @@ async fn login(State(app): State<Shared>, Json(body): Json<LoginBody>) -> ApiRes
     let password = body.password;
     let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &password)).await.unwrap_or(false);
     if !ok {
-        throttle.fail();
+        let n = throttle.fail(&addr);
+        eprintln!("wrong password from {addr} ({n} in a row)");
         return Err(ApiError(StatusCode::UNAUTHORIZED, "Wrong password.".into()));
     }
-    throttle.ok();
+    throttle.ok(&addr);
     let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
 }

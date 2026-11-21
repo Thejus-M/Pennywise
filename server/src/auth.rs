@@ -90,10 +90,43 @@ pub fn clear_cookie() -> String {
 }
 
 /// Wrong passwords: 5 free tries, then a wait that starts at one minute and doubles.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Throttle {
     failures: u32,
     locked_until: Option<Instant>,
+}
+
+/// One throttle for each address that tries to log in, and one for all of
+/// them together (so many addresses cannot share out the guesses). A
+/// success clears only that address's count.
+#[derive(Default)]
+pub struct Throttles {
+    all: Throttle,
+    by_addr: std::collections::HashMap<String, Throttle>,
+}
+
+impl Throttles {
+    pub fn wait_left(&self, addr: &str) -> Option<Duration> {
+        let mine = self.by_addr.get(addr).and_then(Throttle::wait_left);
+        let all = if self.all.failures >= 20 { self.all.wait_left() } else { None };
+        mine.max(all)
+    }
+    /// Counts a wrong password; returns how many this address has had.
+    pub fn fail(&mut self, addr: &str) -> u32 {
+        self.all.fail();
+        if self.by_addr.len() > 1000 {
+            self.by_addr.retain(|_, t| t.wait_left().is_some());
+        }
+        let t = self.by_addr.entry(addr.to_string()).or_default();
+        t.fail();
+        t.failures
+    }
+    pub fn ok(&mut self, addr: &str) {
+        self.by_addr.remove(addr);
+        if self.by_addr.is_empty() {
+            self.all.ok();
+        }
+    }
 }
 
 impl Throttle {
@@ -123,6 +156,43 @@ mod tests {
         assert!(valid(&s, &t));
         assert!(!valid(&new_secret(), &t));
         assert!(!valid(&s, "123.abc"));
+    }
+
+    #[test]
+    fn the_wait_starts_after_five_tries_and_doubles() {
+        let mut t = Throttle::default();
+        for _ in 0..4 {
+            t.fail();
+        }
+        assert!(t.wait_left().is_none());
+        t.fail();
+        let first = t.wait_left().unwrap();
+        assert!(first > Duration::from_secs(55) && first <= Duration::from_secs(60));
+        t.fail();
+        assert!(t.wait_left().unwrap() > Duration::from_secs(115));
+        t.ok();
+        assert!(t.wait_left().is_none());
+    }
+
+    #[test]
+    fn one_address_locked_does_not_lock_another() {
+        let mut ts = Throttles::default();
+        for _ in 0..5 {
+            ts.fail("10.0.0.9");
+        }
+        assert!(ts.wait_left("10.0.0.9").is_some());
+        assert!(ts.wait_left("10.0.0.2").is_none());
+        ts.ok("10.0.0.2");
+        assert!(ts.wait_left("10.0.0.9").is_some(), "a success elsewhere does not clear it");
+    }
+
+    #[test]
+    fn many_addresses_together_hit_the_shared_limit() {
+        let mut ts = Throttles::default();
+        for i in 0..20 {
+            ts.fail(&format!("10.0.1.{i}"));
+        }
+        assert!(ts.wait_left("10.0.2.1").is_some());
     }
 
     #[test]
