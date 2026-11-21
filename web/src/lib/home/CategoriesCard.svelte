@@ -20,7 +20,7 @@
 </script>
 
 <section class="card" aria-labelledby="cat-title">
-	<h2 class="card-title" id="cat-title"><span>Categories</span><span class="sub">vs usual month</span></h2>
+	<h2 class="card-title" id="cat-title"><span>Categories</span><span class="sub">vs usual {store.homeMonth.startsWith('FY-') ? 'year' : 'month'}</span></h2>
 	{#if list.length === 0}
 		<p class="empty">No spending this month yet.</p>
 	{:else}
