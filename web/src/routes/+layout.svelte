@@ -42,7 +42,7 @@
 		if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === 'h') {
 			e.preventDefault();
-			store.toast(toggleAmounts() ? 'Amounts hidden. Press h to show them.' : 'Amounts shown.');
+			store.toast(toggleAmounts() ? 'Amounts hidden. Press h to show them.' : 'Amounts shown.', '', undefined, 'amounts');
 		}
 	}
 
