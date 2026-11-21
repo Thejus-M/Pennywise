@@ -55,7 +55,7 @@
 			{#each list as c (c.name)}<span style="flex: {c.share}; background: {colorOf(c.name)}"></span>{/each}
 		</div>
 		<table class="tbl">
-			<thead><tr><th>Category</th><th class="r">Spent</th><th class="r">Usual</th><th class="r">Share</th></tr></thead>
+			<thead><tr><th>Category</th><th class="r">Spent</th><th class="r">vs usual</th><th class="r">Share</th></tr></thead>
 			<tbody>
 				{#each top as c (c.name)}
 					{@const u = usual.get(c.name) ?? 0}
