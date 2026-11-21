@@ -8,6 +8,8 @@
 	import RowPanel from '#lib/sections/RowPanel.svelte';
 	import Header from '#lib/sections/Header.svelte';
 	import ReviewBar from '#lib/sections/ReviewBar.svelte';
+	import Chip from '#lib/ui/Chip.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -47,6 +49,15 @@
 		});
 	});
 
+	// QA R2-1: from 900 to 1240 px the filters pane is hidden. A Filters
+	// button opens it over the list, and the active filters show as chips.
+	let paneOpen = $state(false);
+	let paneBtn = $state<HTMLButtonElement>();
+	function closePane() {
+		paneOpen = false;
+		paneBtn?.focus();
+	}
+
 	let scroller = $state<HTMLElement>();
 	let q = $state(store.filter.q ?? '');
 	let searchEl = $state<HTMLInputElement>();
@@ -64,7 +75,8 @@
 		if ((e.key === '/' && !typing) || (e.key === 'f' && (e.ctrlKey || e.metaKey))) {
 			e.preventDefault();
 			searchEl?.focus();
-		} else if (e.key === 'Escape' && !typing && store.reviewRun) store.stopReview();
+		} else if (e.key === 'Escape' && paneOpen) closePane();
+		else if (e.key === 'Escape' && !typing && store.reviewRun) store.stopReview();
 		else if (e.key === 'Escape' && !typing && store.openId) store.closeRow();
 	}
 </script>
@@ -74,7 +86,8 @@
 
 {#if store.wide}
 	<div class="page">
-		<div class="filters"><FiltersPane /></div>
+		{#if paneOpen}<button class="pane-scrim" aria-label="Close filters" onclick={closePane}></button>{/if}
+		<div class="filters" class:open={paneOpen}><FiltersPane /></div>
 		<section class="center" aria-label="Transactions">
 			<div class="top">
 				<h1>Transactions</h1>
@@ -96,6 +109,16 @@
 					}}
 				/>
 			</label>
+			<div class="midbar">
+				<button class="btn small" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={() => (paneOpen = !paneOpen)}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+					Filters{#if store.filterCount > 0}<span class="badge">{store.filterCount}</span>{/if}
+				</button>
+				{#each store.filterChips as c (c.id)}
+					<Chip active onclick={() => store.removeChip(c.id)} title="Remove this filter">{c.label} <Icon name="close" size={12} /></Chip>
+				{/each}
+				{#if store.filterChips.length > 0}<button class="link" onclick={() => store.clearFilters()}>Clear all</button>{/if}
+			</div>
 			<div class="scroll" class:staged={!!current} bind:this={scroller}>
 				{#if scroller}<TxnList rows={store.rows} {scroller} />{/if}
 			</div>
@@ -142,12 +165,76 @@
 		margin: 0 auto;
 		padding: 16px 28px 0;
 	}
+	.midbar,
+	.pane-scrim {
+		display: none;
+	}
 	@media (max-width: 1240px) {
 		.page {
+			position: relative;
 			grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
 		}
 		.filters {
 			display: none;
+		}
+		.filters.open {
+			display: block;
+			position: absolute;
+			z-index: 31;
+			top: 16px;
+			bottom: 16px;
+			left: 28px;
+			width: 300px;
+			padding: 16px 12px;
+			border-radius: var(--radius-card);
+			background: var(--bg);
+			border: 1px solid var(--border-normal);
+			box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+		}
+		.pane-scrim {
+			display: block;
+			position: absolute;
+			z-index: 30;
+			inset: 0;
+			background: var(--scrim);
+		}
+		.midbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 6px;
+		}
+		.midbar .btn svg {
+			width: 16px;
+			height: 16px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+		}
+		.midbar .btn.on {
+			color: var(--accent-text);
+			font-weight: 700;
+		}
+		.midbar .badge {
+			min-width: 16px;
+			height: 16px;
+			margin-left: 4px;
+			padding: 0 4px;
+			border-radius: 99px;
+			background: var(--accent);
+			color: var(--bg);
+			display: inline-grid;
+			place-items: center;
+			font-size: 10px;
+			font-weight: 700;
+		}
+		.midbar .link {
+			margin-left: auto;
+			min-height: 32px;
+			color: var(--accent-text);
+			font-weight: 600;
+			font-size: 13px;
 		}
 	}
 	.filters,
