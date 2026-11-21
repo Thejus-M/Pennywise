@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { store } from '#lib/store.svelte.ts';
 	import { api } from '#lib/api.ts';
-	import { getPref, setPref } from '#lib/prefs.ts';
+	import { getPref, setPref, setThemeAnimated } from '#lib/prefs.ts';
 	import Header from '#lib/sections/Header.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import BankMark from '#lib/ui/BankMark.svelte';
@@ -129,7 +129,7 @@
 			<span class="k">Theme</span>
 			<div class="wrap">
 				{#each [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']] as [v, l] (v)}
-					<Chip active={theme === v} onclick={() => { theme = v; setPref('theme', v); }}>{l}</Chip>
+					<Chip active={theme === v} onclick={(e: MouseEvent) => { theme = v; setThemeAnimated(v, e); }}>{l}</Chip>
 				{/each}
 			</div>
 		</div>

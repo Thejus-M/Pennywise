@@ -3,7 +3,7 @@
 	// the theme. The familiar shortcut (Jakob) for the less frequent actions.
 	import { goto } from '$app/navigation';
 	import { store } from '#lib/store.svelte.ts';
-	import { amountsHidden, getPref, setPref, toggleAmounts } from '#lib/prefs.ts';
+	import { amountsHidden, getPref, setThemeAnimated, toggleAmounts } from '#lib/prefs.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	type Cmd = { id: string; label: string; hint: string; run: () => void };
@@ -31,7 +31,7 @@
 			.filter((c: any) => c.type === 'expense')
 			.map((c: any) => ({ id: 'c-' + c.name, label: `Category: ${c.name}`, hint: 'this month', run: () => { store.showCategory(c.name, store.today.slice(0, 7)); goto('/transactions'); } })),
 		{ id: 'hide', label: amountsHidden() ? 'Show amounts' : 'Hide amounts', hint: 'H', run: () => toggleAmounts() },
-		{ id: 'theme', label: `Theme: switch to ${getPref('theme') === 'light' ? 'dark' : 'light'}`, hint: 'appearance', run: () => setPref('theme', getPref('theme') === 'light' ? 'dark' : 'light') }
+		{ id: 'theme', label: `Theme: switch to ${getPref('theme') === 'light' ? 'dark' : 'light'}`, hint: 'appearance', run: () => setThemeAnimated(getPref('theme') === 'light' ? 'dark' : 'light') }
 	]);
 	const list = $derived.by(() => {
 		const s = q.trim().toLowerCase();
