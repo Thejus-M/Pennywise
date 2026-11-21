@@ -169,9 +169,9 @@
 			<span class="when">{M.formatFullDate(t.date)} · {account}</span>
 		</div>
 		<div class="tabs">
-			<button class="tab" class:on={!editing && !info} onclick={() => { store.editId = null; store.infoId = null; }}>Details</button>
-			<button class="tab" class:on={info} onclick={() => store.explain(t.id)}>Explain</button>
-			<button class="tab" class:on={editing} onclick={() => store.edit(t.id)}>Edit</button>
+			<button class="tab" class:on={!editing && !info} aria-pressed={!editing && !info} onclick={() => { store.editId = null; store.infoId = null; }}>Details</button>
+			<button class="tab" class:on={info} aria-pressed={info} onclick={() => store.explain(t.id)}>Explain</button>
+			<button class="tab" class:on={editing} aria-pressed={editing} onclick={() => store.edit(t.id)}>Edit</button>
 		</div>
 	{/if}
 
@@ -290,7 +290,7 @@
 							<span class="acts">
 								<button class="link" onclick={() => (billMode = 'link')}>Link a receipt</button>
 								<button class="link" onclick={() => (billMode = 'type')}>Type the bill</button>
-								<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange={onPick} /></label>
+								<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={onPick} /></label>
 							</span>
 						{:else}
 							<button class="link" onclick={() => (billMode = '')}>Cancel</button>
