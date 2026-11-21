@@ -337,3 +337,22 @@ export function topSources(rows: Txn[], p: string, nameOf: (t: Txn) => string, l
 		.sort((a, b) => b.amount - a.amount)
 		.slice(0, limit);
 }
+
+export type BalancePoint = { date: string; balance: number };
+
+/** The running balance of one account over the last `days` days: the last
+ *  balance of each day, oldest first. `derived`: some figures were worked
+ *  out by txdb, not read from the statement. */
+export function balanceSeries(rows: Txn[], accountId: string, today: string, days = 90): { points: BalancePoint[]; derived: boolean } {
+	const from = new Date(new Date(today + 'T00:00:00').getTime() - days * 86_400_000).toISOString().slice(0, 10);
+	const byDay = new Map<string, number>();
+	let derived = false;
+	// Snapshot rows are newest first; the first seen for a day is its last balance.
+	for (const t of rows) {
+		if (t.accountId !== accountId || t.balance == null || !t.date || t.date < from) continue;
+		if (!byDay.has(t.date)) byDay.set(t.date, t.balance);
+		if (t.balanceDerived) derived = true;
+	}
+	const points = [...byDay.entries()].map(([date, balance]) => ({ date, balance })).sort((a, b) => a.date.localeCompare(b.date));
+	return { points, derived };
+}

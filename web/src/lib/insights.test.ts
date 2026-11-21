@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources, balanceSeries } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -185,5 +185,20 @@ describe('changes and sources', () => {
 		];
 		const s = topSources(rows, '2026-11', (t) => t.groupKey);
 		expect(s).toEqual([{ key: 'acme', name: 'acme', amount: 52000, count: 2, category: '' }]);
+	});
+});
+
+describe('balance series', () => {
+	it('keeps the last balance of each day, oldest first, inside the window', () => {
+		const rows = [
+			{ accountId: 'A', date: '2026-11-20', balance: 900 },
+			{ accountId: 'A', date: '2026-11-20', balance: 950 },
+			{ accountId: 'A', date: '2026-11-10', balance: 1000, balanceDerived: true },
+			{ accountId: 'B', date: '2026-11-15', balance: 5 },
+			{ accountId: 'A', date: '2026-01-01', balance: 1 }
+		];
+		const s = balanceSeries(rows, 'A', '2026-11-21');
+		expect(s.points).toEqual([{ date: '2026-11-10', balance: 1000 }, { date: '2026-11-20', balance: 900 }]);
+		expect(s.derived).toBe(true);
 	});
 });
