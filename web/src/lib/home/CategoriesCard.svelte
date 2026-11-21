@@ -39,7 +39,7 @@
 				<tbody>
 					{#each changes as c (c.name)}
 						<tr class="click" onclick={() => open(c.name)}>
-							<td class="grow"><span class="cat"><CatAvatar category={c.name === 'Uncategorized' ? '' : c.name} amount={-1} size={20} />{c.name}</span></td>
+							<td class="grow"><span class="cat"><CatAvatar category={c.name === 'Uncategorized' ? '' : c.name} amount={-1} size={20} /><span class="nm">{c.name}</span></span></td>
 							<td class="r num">{r(c.amount)}</td>
 							<td class="r num sub">{r(c.usual)}</td>
 							<td class="r num chg" class:debit={c.change > 0} class:credit={c.change < 0}>{c.change > 0 ? '▲' : '▼'} {r(Math.abs(c.change))}</td>
@@ -61,7 +61,7 @@
 					{@const u = usual.get(c.name) ?? 0}
 					{@const diff = u > 0 ? (c.amount - u) / u : null}
 					<tr class="click" onclick={() => open(c.name)}>
-						<td class="grow"><span class="cat"><CatAvatar category={c.name === 'Uncategorized' ? '' : c.name} amount={-1} size={20} />{c.name}</span></td>
+						<td class="grow"><span class="cat"><CatAvatar category={c.name === 'Uncategorized' ? '' : c.name} amount={-1} size={20} /><span class="nm">{c.name}</span></span></td>
 						<td class="r num">{r(c.amount)}</td>
 						<td class="r">
 							{#if diff === null}<span class="sub">new</span>
@@ -86,9 +86,16 @@
 		margin-bottom: 6px;
 	}
 	.cat {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
 		gap: 8px;
+		min-width: 0;
+	}
+	/* A long name ends in "…", not cut mid-letter (QA R1-10). */
+	.nm {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.chg {
 		font-size: 12px;
