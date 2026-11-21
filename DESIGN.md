@@ -417,15 +417,19 @@ The core of the dense desktop.
 - **Login dialog:** raised, 28px radius, 24px padding, the Float shadow, a blurred scrim. OTP boxes are 46 by 56px mono figures; a wrong code shakes the form.
 
 ### Motion
-Motion follows the user's 20 UX and animation principles and lives in `lib/motion.ts` and the motion tokens.
-- **Durations:** fast 120ms (hover, colour, press release, page exit), mid 180ms (page entry, palette, staging), slow 240ms (pop, toasts, count-up). One-shot effects stay at 300ms or less: shake 280ms, flash 300ms, pulse 300ms. Only loops run longer: the fetch spin (900ms) and the activity progress bar.
-- **Curves:** ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) to enter, ease-in (`cubic-bezier(0.5, 0, 0.75, 0)`) to exit, ease-in-out (`cubic-bezier(0.65, 0, 0.35, 1)`) to move, and settle (`cubic-bezier(0.22, 1, 0.36, 1)`, ease-out-quint) for anything that springs.
-- **Effects:** press squash (`use:press`); a 160ms wind-back before the fetch spin; a view-transition cross-fade with a 4 to 6px slide between pages; count-up figures (`use:countUp`); a pop on the review tick, a flash on the saved row and a pulse on the review badge (`replay`); a shake on a failed login; a palette and toasts that settle with a small overshoot.
+Motion follows the user's 20 UX and animation principles (the 12 animation principles plus the UX laws) and lives in `lib/motion.ts`, the motion tokens and the motion library in `tokens.css`. It is rich but quick: routine changes take 150 to 300ms, and only four authored moments run longer (400 to 700ms). No motion ever blocks a tap.
+- **Durations:** xfast 90ms (press down), fast 120ms (hover, colour, exits), mid 180ms (scrims, fades), slow 240ms (entrances, pops, count-up), xslow 360ms (sheets, glides, list rises), hero 560ms (the four authored moments). Exits run at about two thirds of their entrance.
+- **Curves:** ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) to enter, ease-exit (`cubic-bezier(0.4, 0, 1, 1)`) to leave, ease-in-out to move, settle for keyframe overshoot, and the spring (`--ease-spring`, a `linear()` curve with about 4% overshoot) for anything that glides or springs. `springOut` is the same spring in JS.
+- **Library:** `rise`, `sheet`, `popIn`, `fadeQuick` (Svelte transitions); `glide` (one pill moves between the active tab, rail item or segment); `drawPath` (a stroke draws itself); `tweenArray` / `lerpArrays` (charts morph between months); `revealTheme` (the theme spreads as a circle from the button); `.stagger-in` with `--i` (a list rises one by one, capped at 8 steps of 28ms); `.enter` (content replaces a skeleton); `.arrive` (a row from a fetch slides in and glows); `.bump` (a value changed in place); `.fold` (accordion by grid rows, never by height); `firstTime(key)` so entrances play once per visit.
+- **Authored moments:** the bill slip prints out; the charts draw in and morph between months; the theme switch spreads from the pressed control; new rows arrive after a fetch.
+- **Feedback:** press squash (`use:press`) on every control; pop, flash, pulse, shake (`replay`); count-up figures (`use:countUp`).
 
 ### Named Rules
-**The Overshoot In Keyframes Rule.** Overshoot is written into the keyframes (the pop reaches 1.18, the palette 1.005, the toast 1.01). The timing curve is always the settle curve, never a bounce or back curve.
+**The Overshoot Rule.** Overshoot lives in keyframes or in the one spring curve (about 4%), never a bounce or elastic curve.
 
-**The Still Screen Rule.** Under reduced motion, every effect is off: CSS durations go to 0, view transitions skip, count-up shows the end value, and `replay` and `press` do nothing.
+**The Once Rule.** Entrances (list rises, chart draws, the bill print) play the first time a thing is seen in a visit, not on every re-render or filter change. Changes after that morph or glide.
+
+**The Still Screen Rule.** Under reduced motion nothing moves: durations go to 0, view transitions skip, count-up shows the end value, draws appear complete. Opacity changes that carry meaning stay as short fades (the accordion, the glide pill, Svelte transitions).
 
 ## Do's and Don'ts
 
@@ -435,7 +439,7 @@ Motion follows the user's 20 UX and animation principles and lives in `lib/motio
 - **Do** give only clickable tiles and items the one-step tonal lift (1px up, raised tone, 120ms).
 - **Do** set every figure of 18px or more in Figtree with tabular digits, and every smaller amount in mono.
 - **Do** write labels and headings in sentence case, and give each figure one name everywhere.
-- **Do** use the 120, 180 and 240ms durations, the settle curve for springs, and overshoot in keyframes.
+- **Do** use the motion tokens (90 to 360ms, 560ms only for the four authored moments), the spring for glides, and play entrances once.
 - **Do** turn every effect off under reduced motion.
 - **Do** keep the common filters visible and put the rest under "More filters".
 - **Do** send less frequent actions through the Ctrl+K palette.
