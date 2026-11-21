@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
+	import { untrack } from 'svelte';
 	// Search + Filter toggle, the active-chip row, and the filter panel.
 	// FEATURES §9 (Tracked reads Reviewed for normal users, ROADMAP 2.2).
 	import { store, M } from '#lib/store.svelte.ts';
@@ -9,11 +10,22 @@
 	let { searchEl = $bindable() }: { searchEl?: HTMLInputElement } = $props();
 
 	let q = $state(store.filter.q ?? '');
-	let timer: ReturnType<typeof setTimeout>;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	function onSearch() {
 		clearTimeout(timer);
-		timer = setTimeout(() => store.setFilterPart('q', q), 150);
+		timer = setTimeout(() => {
+			timer = undefined;
+			store.setFilterPart('q', q);
+		}, 150);
 	}
+	// The search text can change from outside (a link with ?q=, Clear all).
+	// Follow it, except while a typed change is still waiting to go in.
+	$effect(() => {
+		const fq = store.filter.q ?? '';
+		untrack(() => {
+			if (timer === undefined && fq !== q) q = fq;
+		});
+	});
 	let panelOpen = $state(false);
 	const active = $derived(M.countActive(store.filter));
 
