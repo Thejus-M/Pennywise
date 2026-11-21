@@ -4,7 +4,7 @@
 	// its figures; click to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { cumulative, dailySpend, daysInMonth, heatDays, shiftYm } from '#lib/insights.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, shiftYm, usualMonthSpend } from '#lib/insights.ts';
 
 	const W = 600;
 	const H = 120;
@@ -15,7 +15,9 @@
 	const run = $derived(cumulative(days).slice(0, lastDay));
 	const prev = $derived(cumulative(dailySpend(store.transactions, shiftYm(ym, -1))));
 	const n = $derived(days.length);
-	const max = $derived(Math.max(1, ...run, ...prev.slice(0, n)));
+	const usual = $derived(usualMonthSpend(store.transactions, ym));
+	const ideal = $derived(usual > 0 ? idealPace(usual, n) : []);
+	const max = $derived(Math.max(1, ...run, ...prev.slice(0, n), ...ideal));
 	const barMax = $derived(Math.max(1, ...days));
 	const dues = $derived(store.cardList.map((c: any) => c.dueDate).filter(Boolean));
 	const heat = $derived(heatDays(store.transactions, ym, dues));
@@ -43,9 +45,9 @@
 <section class="card" aria-labelledby="sp-title">
 	<h2 class="card-title" id="sp-title">
 		<span>Spending</span>
-		<span class="legend">
+		<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
 			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
-			<i class="now"></i>this month <i class="last"></i>last month
+			<i class="now"></i>this month <i class="last"></i>last month{#if ideal.length}<i class="ideal"></i>usual pace{/if}
 		</span>
 	</h2>
 	<div class="chart">
@@ -67,6 +69,7 @@
 				{/if}
 			{/each}
 			<path d={line(prev.slice(0, n))} class="prev" />
+			{#if ideal.length}<path d={line(ideal)} class="ideal" />{/if}
 			<path d={area} class="area" />
 			<path d={line(run)} class="run" />
 			{#if hover !== null}
@@ -85,6 +88,7 @@
 				<span>day <span class="num">{rupees(days[hover] ?? 0)}</span></span>
 				{#if hover < run.length}<span>so far <span class="num">{rupees(run[hover])}</span></span>{/if}
 				<span class="dim">last month <span class="num">{rupees(prev[hover] ?? prev[prev.length - 1] ?? 0)}</span></span>
+				{#if ideal.length}<span class="dim">usual pace <span class="num">{rupees(ideal[hover] ?? 0)}</span></span>{/if}
 			</div>
 		{/if}
 	</div>
@@ -107,6 +111,8 @@
 <style>
 	.legend {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		align-items: center;
 		gap: 6px;
 		font-size: 11px;
@@ -129,8 +135,21 @@
 	.legend .last {
 		background: var(--dim-4);
 	}
+	.legend .ideal {
+		height: 0;
+		border-top: 2px dotted var(--dim-3);
+		border-radius: 0;
+	}
 	.chart {
 		position: relative;
+	}
+	.ideal {
+		fill: none;
+		stroke: var(--dim-3);
+		stroke-width: 1.5;
+		stroke-dasharray: 1 4;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
 	}
 	svg {
 		display: block;
