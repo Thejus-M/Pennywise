@@ -5,10 +5,18 @@
 	// button that fills it in (txdb receipt-balance).
 	import { M, store } from '#lib/store.svelte.ts';
 	import { slipLines } from './bill-lines.ts';
+	import { countUp, firstTime } from '#lib/motion.ts';
+	import { untrack } from 'svelte';
 
 	let { receipt }: { receipt: any } = $props();
 	const items = $derived(receipt.items ?? []);
 	const s = $derived(slipLines(receipt));
+	// Hero: the first time a bill is opened in this visit, it prints out:
+	// the paper unrolls from the torn edge, the lines tick in one by one
+	// (capped), the rules draw, the total counts up, the worked-out tags pop.
+	const print = firstTime('slip:' + untrack(() => receipt.id));
+	const totalValue = $derived(Number(s.printed ?? receipt.total) || 0);
+	const lastStep = $derived(Math.min(items.length, 10) + Math.min(s.lines.length, 6));
 	const r = (n: number | null | undefined) => (n == null ? '' : (n < 0 ? '-' : '') + '₹' + M.formatGrouped(Math.abs(Number(n))));
 	/** 2, 0.486, 1.098: whole counts plain, weights to three places at most. */
 	const qtyText = (q: number) => (Number.isInteger(q) ? String(q) : String(Math.round(q * 1000) / 1000));
@@ -18,7 +26,7 @@
 	}
 </script>
 
-<div class="slip">
+<div class="slip" class:print style="--n: {lastStep}">
 	<div class="head">
 		<b class="shop">{receipt.merchant || 'Bill'}</b>
 		<span class="meta">
@@ -32,26 +40,29 @@
 		{#each items as it, i (i)}
 			{@const q = Number(it.qty)}
 			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
-			<span class="d">
+			<span class="d" style="--i: {Math.min(i, 10)}">
 				<span class="name">{it.description || it.name || 'Item'}</span>
 				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
 			</span>
-			<span class="a">{r(it.amount)}</span>
+			<span class="a" style="--i: {Math.min(i, 10)}">{r(it.amount)}</span>
 		{/each}
 	</div>
 	{#if s.lines.length}
 		<div class="rule thin"></div>
 		<div class="rows extra">
 			{#each s.lines as l, i (i)}
-				<span class="d" class:sub={l.kind === 'sub'}>
+				<span class="d" class:sub={l.kind === 'sub'} style="--i: {Math.min(items.length, 10) + Math.min(i, 6)}">
 					{l.label}{#if l.workedOut}<span class="wo" title="Worked out by pennywise so the bill adds up">worked out</span>{/if}
 				</span>
-				<span class="a" class:off={!!l.note}>{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small>{' ' + l.note}</small>{/if}</span>
+				<span class="a" class:off={!!l.note} style="--i: {Math.min(items.length, 10) + Math.min(i, 6)}">{l.note === 'free' ? 'free' : r(l.amount)}{#if l.note && l.note !== 'free'}<small>{' ' + l.note}</small>{/if}</span>
 			{/each}
 		</div>
 	{/if}
 	<div class="rule"></div>
-	<div class="rows total"><span class="d">Total</span><span class="a">{r(s.printed ?? receipt.total)}</span></div>
+	<div class="rows total">
+		<span class="d">Total</span>
+		{#if print}<span class="a" use:countUp={{ value: totalValue, format: r }}></span>{:else}<span class="a">{r(s.printed ?? receipt.total)}</span>{/if}
+	</div>
 	{#if receipt.paymentMethod || receipt.saved}
 		<p class="foot">
 			{#if receipt.paymentMethod}Paid by {receipt.paymentMethod}{/if}{#if receipt.paymentMethod && receipt.saved} · {/if}{#if receipt.saved}You saved <span class="num">{r(receipt.saved)}</span>{/if}
@@ -205,5 +216,65 @@
 		color: var(--accent-text);
 		font-weight: 700;
 		border: 0;
+	}
+	/* ---- the print (hero) ---- */
+	@keyframes unroll {
+		from {
+			clip-path: inset(-10px 0 100% 0 round 0 0 12px 12px);
+		}
+		to {
+			clip-path: inset(-10px 0 0 0 round 0 0 12px 12px);
+		}
+	}
+	@keyframes tick-in {
+		from {
+			opacity: 0;
+			transform: translateY(-5px);
+		}
+	}
+	@keyframes draw-x {
+		from {
+			transform: scaleX(0);
+		}
+	}
+	@keyframes tag-pop {
+		0% {
+			opacity: 0;
+			transform: scale(0.5);
+		}
+		60% {
+			opacity: 1;
+			transform: scale(1.15);
+		}
+	}
+	.print {
+		animation: unroll var(--t-hero) var(--ease-out) both;
+	}
+	.print .head {
+		animation: tick-in var(--t-slow) var(--ease-out) 60ms both;
+	}
+	.print .rows .d,
+	.print .rows .a {
+		animation: tick-in 280ms var(--ease-out) both;
+		animation-delay: calc(140ms + var(--i, 0) * 34ms);
+	}
+	.print .rule {
+		transform-origin: 0 50%;
+		animation: draw-x 420ms var(--ease-out) 120ms both;
+	}
+	.print .rule + .rows.total .d,
+	.print .rule + .rows.total .a {
+		animation: tick-in 320ms var(--ease-spring) both;
+		animation-delay: calc(180ms + var(--n, 0) * 34ms);
+	}
+	.print .wo {
+		animation: tag-pop 320ms var(--ease-settle) both;
+		animation-delay: calc(260ms + var(--n, 0) * 34ms);
+	}
+	.print .foot,
+	.print .gap,
+	.print .doubt {
+		animation: tick-in 300ms var(--ease-out) both;
+		animation-delay: calc(260ms + var(--n, 0) * 34ms);
 	}
 </style>
