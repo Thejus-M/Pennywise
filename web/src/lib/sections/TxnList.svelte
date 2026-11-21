@@ -46,21 +46,34 @@
 		get(virtualizer).setOptions({ ...get(virtualizer).options, count, scrollMargin, getItemKey: (i: number) => list[i]?.id ?? i });
 	});
 
-	// Page-scroll mode: where the list starts. Read on mount and on window
-	// resize only; never from the list's own size (that loops).
+	// Page-scroll mode: where the list starts. Measured again (at most once a
+	// frame) when the page size changes, on scroll and on window resize, so
+	// a status line or a panel opening above the list cannot shift the rows
+	// (QA R1-2). Setting the same value again is a no-op, and scrollMargin
+	// does not change the list's own height, so this cannot loop.
 	onMount(() => {
 		if (scroller) return;
+		let frame = 0;
 		const update = () => {
+			frame = 0;
 			if (!listEl) return;
 			const m = Math.round(listEl.getBoundingClientRect().top + window.scrollY);
 			if (m !== margin) margin = m;
 		};
+		const soon = () => {
+			if (!frame) frame = requestAnimationFrame(update);
+		};
 		update();
-		const t = setInterval(update, 1000);
-		window.addEventListener('resize', update);
+		const ro = new ResizeObserver(soon);
+		ro.observe(document.body);
+		if (listEl?.parentElement) ro.observe(listEl.parentElement);
+		window.addEventListener('scroll', soon, { passive: true });
+		window.addEventListener('resize', soon);
 		return () => {
-			clearInterval(t);
-			window.removeEventListener('resize', update);
+			cancelAnimationFrame(frame);
+			ro.disconnect();
+			window.removeEventListener('scroll', soon);
+			window.removeEventListener('resize', soon);
 		};
 	});
 
