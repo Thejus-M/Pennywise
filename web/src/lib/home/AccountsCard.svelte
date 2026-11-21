@@ -46,7 +46,7 @@
 		<p class="empty">No bank set up yet. <a href="/settings">Add one in Settings</a>.</p>
 	{:else}
 		<table class="tbl">
-			<thead><tr><th>Bank</th><th>Account</th><th class="r">Balance or due</th><th class="r"><span class="wide-only">Fetched</span></th><th></th></tr></thead>
+			<thead><tr><th>Bank</th><th>Account</th><th class="r">Balance<span class="roomy"> or due</span></th><th class="r"><span class="wide-only">Fetched</span></th><th></th></tr></thead>
 			<tbody>
 				{#each shown as b (b.id)}
 					{@const f = store.freshOf(b)}
@@ -57,7 +57,7 @@
 							<td class="sub">
 								{#if a.last4}
 									<button class="acc" aria-expanded={openAcc === a.id} title="Show the last three transactions" onclick={() => (openAcc = openAcc === a.id ? null : a.id)}>
-										{a.kind} ••{a.last4}<span class="chev" class:on={openAcc === a.id}>›</span>
+										{a.kind} <span class="nw">••{a.last4}<span class="chev" class:on={openAcc === a.id}>›</span></span>
 									</button>
 								{:else}{a.kind}{/if}
 							</td>
@@ -243,6 +243,28 @@
 		.acc,
 		.mini {
 			min-height: 40px;
+		}
+	}
+	/* A 360 px phone (QA R2-4): a shorter head, tighter cells, and the
+	   account name may break before the number. */
+	@media (max-width: 420px) {
+		.roomy {
+			display: none;
+		}
+		.tbl td,
+		.tbl th {
+			padding-left: 5px;
+			padding-right: 5px;
+		}
+		.nw {
+			white-space: nowrap;
+		}
+		.acc {
+			white-space: normal;
+			text-align: left;
+			flex-wrap: wrap;
+			column-gap: 4px;
+			row-gap: 0;
 		}
 	}
 	.empty a {
