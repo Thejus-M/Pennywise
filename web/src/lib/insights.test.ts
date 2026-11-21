@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, spentToDay, usualMonthSpend } from './insights';
+import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -93,5 +93,25 @@ describe('ideal pace', () => {
 		expect(p.length).toBe(30);
 		expect(p[0]).toBe(10);
 		expect(p[29]).toBe(300);
+	});
+});
+
+describe('heat strip', () => {
+	it('money in leaves out transfers and refunds', () => {
+		const rows = [
+			{ date: '2026-11-02', amount: 5000 },
+			{ date: '2026-11-02', amount: 300, refundOf: 'x' },
+			{ date: '2026-11-03', amount: 1000, transferId: 't' }
+		];
+		const inc = dailyIncome(rows, '2026-11');
+		expect(inc[1]).toBe(5000);
+		expect(inc[2]).toBe(0);
+		expect(heatDays(rows, '2026-11')[1].income).toBe(5000);
+	});
+	it('week total runs Monday to Sunday and stays in the month', () => {
+		const days = new Array(30).fill(10); // November 2026: the 1st is a Sunday
+		expect(weekSpend(days, '2026-11', 0)).toBe(10); // Sun 1st: its week starts in October
+		expect(weekSpend(days, '2026-11', 1)).toBe(70); // Mon 2nd to Sun 8th
+		expect(weekSpend(days, '2026-11', 29)).toBe(10); // Mon 30th, alone in November
 	});
 });
