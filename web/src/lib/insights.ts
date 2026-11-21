@@ -93,13 +93,31 @@ export function ago(iso: string | undefined, now = Date.now()): string {
 	return `${Math.floor(h / 24)}d ago`;
 }
 
-/** fresh: under a day; stale: older; failed: the last run ended in error. */
-export function freshness(lastIso: string | undefined, stage: string | undefined, now = Date.now()): 'fresh' | 'stale' | 'failed' | 'never' {
+export type Freshness = 'fresh' | 'stale' | 'failed' | 'mismatch' | 'never';
+
+/** fresh: fetched within `staleHours`; stale: older; failed: the last run
+ *  ended in error; mismatch: the running balances do not add up. */
+export function freshness(
+	lastIso: string | undefined,
+	stage: string | undefined,
+	now = Date.now(),
+	staleHours = 48,
+	mismatch = false
+): Freshness {
 	if (stage === 'error') return 'failed';
+	if (mismatch) return 'mismatch';
 	const h = hoursSince(lastIso, now);
 	if (h === null) return 'never';
-	return h < 48 ? 'fresh' : 'stale';
+	return h < staleHours ? 'fresh' : 'stale';
 }
+
+export const freshnessText: Record<Freshness, string> = {
+	fresh: 'Up to date',
+	stale: 'Not fetched lately',
+	failed: 'Last fetch failed',
+	mismatch: 'Balance check failed',
+	never: 'Never fetched'
+};
 
 /** Median of the last `months` months' spend for each category (before `ym`). */
 export function categoryUsual(rows: Txn[], ym: string, months = 3): Map<string, number> {

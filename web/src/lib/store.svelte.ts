@@ -3,6 +3,7 @@
 
 import * as M from '#lib/model/widget.js';
 import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
+import { freshness, type Freshness } from '#lib/insights.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -65,6 +66,27 @@ class Store {
 	categories: Any[] = $derived(this.snap?.receiptCategories ?? []);
 	balances: Any[] = $derived(this.snap?.balances ?? []);
 	lastFetched: Record<string, string> = $derived(this.snap?.lastFetched ?? {});
+	/** accountId → { problems, firstDate }: running balances that do not add up. */
+	balanceChecks: Record<string, Any> = $derived(this.snap?.balanceChecks ?? {});
+	/** accountId → the date the account is locked through (Reconcile and lock). */
+	locks: Record<string, string> = $derived(this.snap?.locks ?? {});
+	/** Hours after which a bank counts as stale (Settings → Appearance). */
+	staleHours = $state(Number(load('pw.staleHours')) || 48);
+
+	/** Balance-check problems of every account of one bank. */
+	bankProblems(bank: string): number {
+		let n = 0;
+		for (const [id, c] of Object.entries(this.balanceChecks)) if (id.split('|')[0] === bank) n += c?.problems ?? 0;
+		return n;
+	}
+	/** The freshness dot of one bank (b: a /api/banks entry). */
+	freshOf(b: Any): Freshness {
+		return freshness(this.lastFetched[b.txdb], this.fetchStatus[b.id]?.stage, Date.now(), this.staleHours, this.bankProblems(b.txdb) > 0);
+	}
+	setStaleHours(h: number) {
+		this.staleHours = h;
+		save('pw.staleHours', String(h));
+	}
 
 	monthSummary = $derived(M.monthSummary(this.transactions, this.today));
 	billsDue: number = $derived(M.billsDueTotal(this.cardList, this.bills));

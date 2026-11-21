@@ -42,6 +42,8 @@ describe('insights', () => {
 		expect(freshness('2026-11-10T09:00:00', 'done', now)).toBe('stale');
 		expect(freshness('2026-11-20T09:00:00', 'error', now)).toBe('failed');
 		expect(freshness(undefined, undefined, now)).toBe('never');
+		expect(freshness('2026-11-20T09:00:00', 'done', now, 48, true)).toBe('mismatch');
+		expect(freshness('2026-11-19T09:00:00', 'done', now, 12)).toBe('stale');
 	});
 });
 

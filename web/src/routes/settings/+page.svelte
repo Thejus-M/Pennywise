@@ -120,6 +120,14 @@
 				{/each}
 			</div>
 		</div>
+		<div class="line">
+			<span class="k">Bank is stale after</span>
+			<div class="wrap">
+				{#each [[24, '1 day'], [48, '2 days'], [96, '4 days'], [168, '1 week']] as [v, l] (v)}
+					<Chip active={store.staleHours === v} onclick={() => store.setStaleHours(Number(v))}>{l}</Chip>
+				{/each}
+			</div>
+		</div>
 	</section>
 
 	<section class="card">
