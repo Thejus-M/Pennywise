@@ -112,11 +112,13 @@
 				<p class="sub">No items on this bill yet. Use Edit bill to type them.</p>
 			{/if}
 			<dl>
-				{#if receipt.subtotal}<dt>Subtotal</dt><dd class="num">{r2(receipt.subtotal)}</dd>{/if}
-				{#each receipt.fees ?? [] as f, i (i)}<dt>{f.label}</dt><dd class="num">{f.waived ? 'free' : r2(f.amount)}</dd>{/each}
-				{#if receipt.discount}<dt>Discount</dt><dd class="num">-{r2(receipt.discount)}</dd>{/if}
-				{#if receipt.tax}<dt>Tax</dt><dd class="num">{r2(receipt.tax)}</dd>{/if}
-				{#if receipt.roundOff}<dt>Round off</dt><dd class="num">{r2(receipt.roundOff)}</dd>{/if}
+				{#if (receipt.items ?? []).length === 0}
+					{#if receipt.subtotal}<dt>Subtotal</dt><dd class="num">{r2(receipt.subtotal)}</dd>{/if}
+					{#each receipt.fees ?? [] as f, i (i)}<dt>{f.label}</dt><dd class="num">{f.waived ? 'free' : r2(f.amount)}</dd>{/each}
+					{#if receipt.discount}<dt>Discount</dt><dd class="num">-{r2(receipt.discount)}</dd>{/if}
+					{#if receipt.tax}<dt>Tax</dt><dd class="num">{r2(receipt.tax)}</dd>{/if}
+					{#if receipt.roundOff}<dt>Round off</dt><dd class="num">{r2(receipt.roundOff)}</dd>{/if}
+				{/if}
 				{#if editing || (receipt.items ?? []).length === 0}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}
 				{#if receipt.paymentMethod}<dt>Paid by</dt><dd>{receipt.paymentMethod}</dd>{/if}
 				{#if receipt.category?.category}<dt>Category</dt><dd>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}</dd>{/if}

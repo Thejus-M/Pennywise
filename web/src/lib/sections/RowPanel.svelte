@@ -281,7 +281,7 @@
 						<BillEditor bind:rows={billRows} target={t.amount} saveLabel="Save changes" onsave={saveEdit2} oncancel={() => (billMode = '')} />
 					{:else if receipt}
 						<a class="slip-link" href="/receipts?id={receipt.id}" aria-label="Open the bill">
-							<BillSlip {receipt} max={5} />
+							<BillSlip {receipt} />
 						</a>
 					{:else if billMode === 'link'}
 						{#if nearby.length === 0}

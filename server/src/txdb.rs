@@ -39,6 +39,7 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "dupe-ok",
     "dupe-remove",
     "merchant-merge",
+    "receipt-balance",
 ];
 
 /// Snapshot fields that belong to developer modules, per module.

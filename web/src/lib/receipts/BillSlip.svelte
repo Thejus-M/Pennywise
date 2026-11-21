@@ -1,12 +1,20 @@
 <script lang="ts">
-	// The widget's bill slip: a torn top edge, items with dotted leaders, a
-	// dashed rule and the total.
-	import { M } from '#lib/store.svelte.ts';
+	// The widget's bill slip: a torn top edge, every item with dotted
+	// leaders, then the bill's own lines (discount, charges, GST, round off)
+	// and the total. Lines penniwise worked out so the bill adds up carry a
+	// small mark. When the lines still do not add up, the gap shows, with a
+	// button that fills it in (txdb receipt-balance).
+	import { M, store } from '#lib/store.svelte.ts';
+	import { slipLines } from './bill-lines.ts';
 
-	let { receipt, max = 0 }: { receipt: any; max?: number } = $props();
-	const items = $derived(max > 0 ? (receipt.items ?? []).slice(0, max) : (receipt.items ?? []));
-	const more = $derived((receipt.items ?? []).length - items.length);
-	const r = (n: number | null | undefined) => (n == null ? '' : '₹' + M.formatGrouped(Math.abs(Number(n))));
+	let { receipt }: { receipt: any } = $props();
+	const items = $derived(receipt.items ?? []);
+	const s = $derived(slipLines(receipt));
+	const r = (n: number | null | undefined) => (n == null ? '' : (n < 0 ? '-' : '') + '₹' + M.formatGrouped(Math.abs(Number(n))));
+	function balance() {
+		store.write(['receipt-balance', receipt.id]);
+		store.toast('Filling in what the bill is missing…');
+	}
 </script>
 
 <div class="slip">
@@ -21,9 +29,24 @@
 			<span class="a">{r(it.amount)}</span>
 		</div>
 	{/each}
-	{#if more > 0}<div class="more">and {more} more</div>{/if}
+	{#if s.lines.length}
+		<div class="rule thin"></div>
+		{#each s.lines as l, i (i)}
+			<div class="line" class:sub={l.kind === 'sub'} class:off={!!l.note}>
+				<span class="d">{l.label}{#if l.workedOut}<span class="wo" title="Worked out by penniwise so the bill adds up"> · worked out</span>{/if}</span>
+				<span class="dots"></span>
+				<span class="a">{l.note === 'free' ? 'free' : r(l.amount)}{l.note && l.note !== 'free' ? ` (${l.note})` : ''}</span>
+			</div>
+		{/each}
+	{/if}
 	<div class="rule"></div>
-	<div class="line total"><span class="d">TOTAL</span><span class="dots"></span><span class="a">{r(receipt.total)}</span></div>
+	<div class="line total"><span class="d">TOTAL</span><span class="dots"></span><span class="a">{r(s.printed ?? receipt.total)}</span></div>
+	{#if !s.ok && s.gap != null}
+		<div class="gap">
+			<span>{s.gap > 0 ? `${r(s.gap)} is not on the bill lines` : `The lines add up to ${r(-s.gap)} more than was paid`}</span>
+			<button type="button" class="fix" onclick={(e) => { e.preventDefault(); e.stopPropagation(); balance(); }}>Make it add up</button>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -78,8 +101,41 @@
 	.a {
 		white-space: nowrap;
 	}
-	.more {
+	.line.sub {
+		color: var(--dim-2);
+	}
+	.line.off .a {
 		color: var(--dim-3);
+	}
+	.wo {
+		color: var(--accent-text);
+		font-family: var(--sans);
+		font-size: 11px;
+	}
+	.rule.thin {
+		border-top-style: dotted;
+		opacity: 0.6;
+	}
+	.gap {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6px;
+		margin-top: 6px;
+		padding: 6px 8px;
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--pending) 14%, transparent);
+		font-family: var(--sans);
+	}
+	.fix {
+		min-height: 32px;
+		padding: 0 10px;
+		border-radius: 8px;
+		background: var(--accent-container);
+		color: var(--accent-text);
+		font-weight: 700;
+		border: 0;
 	}
 	.rule {
 		margin: 4px 0 2px;
