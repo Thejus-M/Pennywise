@@ -8,6 +8,8 @@ type Txn = any;
 
 const isTransfer = (t: Txn) => !!(t.transferId || t.transferSelf);
 const isRefund = (t: Txn) => t.refundOf !== undefined;
+/** A friend paying back their share of a group payment (txdb splits): not income. */
+const isRepay = (t: Txn) => (t as any).repays !== undefined;
 
 // Refunds are neither income nor spending (owner's rule, 2026-11-22): a
 // refund row counts for nothing, and the purchase it refunds counts only
@@ -21,10 +23,21 @@ function refundedMap(rows: Txn[]): Map<string, number> {
 	refundCache.set(rows, m);
 	return m;
 }
-/** What a row counts as spending: the debit less what was refunded on it. */
+/** A trip's row (txdb trips): left out of everyday spending, counted as its trip instead. */
+const isTrip = (t: Txn) => t.tripId !== undefined && t.tripId !== null;
+/** What a row counts as everyday spending: the debit less what was refunded on it; 0 for a trip's row
+ *  (the trip shows as one figure of its own, tripsInPeriod). */
 function spendOf(t: Txn, refunded: Map<string, number>): number {
+	if (isTrip(t)) return 0;
+	return costOf(t, refunded);
+}
+/** What a row cost me (trip or not): the debit, my share of a group payment, less what was refunded. */
+function costOf(t: Txn, refunded: Map<string, number>): number {
 	if (isTransfer(t) || isRefund(t) || !(t.amount < 0)) return 0;
-	return Math.max(0, -t.amount - (refunded.get(t.id) ?? 0));
+	// A payment made for a group: only my share is my spend.
+	const split = (t as any).split as { myShare: number } | undefined;
+	const paid = split ? split.myShare : -t.amount;
+	return Math.max(0, paid - (refunded.get(t.id) ?? 0));
 }
 /** The bank charge on the out side of a transfer (TR15): the only part of a
  *  transfer that counts as spending, under the bank-fees category. */
@@ -127,11 +140,19 @@ export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
 		if (!inPeriod(t.date, ym)) continue;
 		const v = isTransfer(t) ? feeOf(t) : spendOf(t, refunded);
 		if (!v) continue;
-		const name = isTransfer(t) ? FEE_CATEGORY : t.category || 'Uncategorized';
-		const cur = by.get(name) ?? { amount: 0, count: 0 };
-		cur.amount += v;
-		cur.count += 1;
-		by.set(name, cur);
+		// A bill whose items are in several categories: the spend splits by those parts
+		// (they add up to the paid amount, so scale them to the unrefunded part `v`).
+		const parts = !isTransfer(t) ? ((t as any).categoryParts as { category: string; amount: number }[] | undefined) : undefined;
+		const paid = parts?.reduce((s, p) => s + p.amount, 0) ?? 0;
+		const slices: [string, number][] = parts?.length && paid > 0
+			? parts.map((p) => [p.category || 'Uncategorized', (v * p.amount) / paid])
+			: [[isTransfer(t) ? FEE_CATEGORY : t.category || 'Uncategorized', v]];
+		for (const [name, amount] of slices) {
+			const cur = by.get(name) ?? { amount: 0, count: 0 };
+			cur.amount += amount;
+			cur.count += 1;
+			by.set(name, cur);
+		}
 	}
 	const list = [...by.entries()]
 		.map(([name, x]) => ({ name, amount: Math.round(x.amount * 100) / 100, count: x.count, share: 0 }))
@@ -241,7 +262,7 @@ export function topPayees(rows: Txn[], ym: string, nameOf: (t: Txn) => string, l
 export function dailyIncome(rows: Txn[], ym: string): number[] {
 	const out = new Array(daysInMonth(ym)).fill(0);
 	for (const t of rows) {
-		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t) || isRefund(t) || t.amount <= 0) continue;
+		if (!t.date || t.date.slice(0, 7) !== ym || isTransfer(t) || isRefund(t) || isRepay(t) || t.amount <= 0) continue;
 		const d = Number(t.date.slice(8, 10)) - 1;
 		if (d >= 0 && d < out.length) out[d] += t.amount;
 	}
@@ -308,11 +329,15 @@ export function periodSummary(rows: Txn[], p: string) {
 		if (!inPeriod(t.date, p)) continue;
 		if (isTransfer(t)) spent += feeOf(t);
 		else if (isRefund(t)) refunded += t.amount > 0 ? t.amount : 0;
+		else if (isRepay(t)) continue;
 		else if (t.amount < 0) spent += spendOf(t, map);
 		else income += t.amount;
 	}
+	let trips = 0;
+	for (const t of rows) if (isTrip(t) && inPeriod(t.date, p)) trips += costOf(t, map);
 	const r = (x: number) => Math.round(x * 100) / 100;
-	return { spent: r(spent), income: r(income), refunded: r(refunded), net: r(income - spent) };
+	// spent: everyday spending (trips left out); trips: what the trips in the period cost, apart
+	return { spent: r(spent), income: r(income), refunded: r(refunded), net: r(income - spent - trips), trips: r(trips) };
 }
 
 /** Money sent between your own accounts in a period (the out side of each
@@ -345,7 +370,7 @@ export function categoryChanges(list: CategorySlice[], usual: Map<string, number
 export function topSources(rows: Txn[], p: string, nameOf: (t: Txn) => string, limit = 8): Payee[] {
 	const by = new Map<string, Payee>();
 	for (const t of rows) {
-		if (!inPeriod(t.date, p) || isTransfer(t) || isRefund(t) || t.amount <= 0) continue;
+		if (!inPeriod(t.date, p) || isTransfer(t) || isRefund(t) || isRepay(t) || t.amount <= 0) continue;
 		const key = t.groupKey || t.merchant;
 		const cur = by.get(key) ?? { key, name: nameOf(t), amount: 0, count: 0, category: t.category || '' };
 		cur.amount += t.amount;
@@ -375,4 +400,45 @@ export function balanceSeries(rows: Txn[], accountId: string, today: string, day
 	}
 	const points = [...byDay.entries()].map(([date, balance]) => ({ date, balance })).sort((a, b) => a.date.localeCompare(b.date));
 	return { points, derived };
+}
+
+export type Owed = { person: string; amount: number; count: number; items: { id: string; date: string; share: number }[] };
+
+/** Money people still owe me from group payments (txdb splits), largest first. */
+export function owedToMe(rows: Txn[]): Owed[] {
+	const by = new Map<string, Owed>();
+	for (const t of rows) {
+		const sp = (t as any).split as { people: { person: string; share: number; settled: boolean }[] } | undefined;
+		for (const p of sp?.people ?? []) {
+			if (p.settled) continue;
+			const cur = by.get(p.person) ?? { person: p.person, amount: 0, count: 0, items: [] };
+			cur.amount = Math.round((cur.amount + p.share) * 100) / 100;
+			cur.count += 1;
+			cur.items.push({ id: t.id, date: t.date, share: p.share });
+			by.set(p.person, cur);
+		}
+	}
+	return [...by.values()].sort((a, b) => b.amount - a.amount);
+}
+
+export type TripSlice = { id: number; name: string; start: string; end: string; amount: number; total: number; count: number };
+
+/** The trips with spending in a period (a month or an FY): what their rows in the period cost me, and the
+ *  whole trip's cost. Largest first. `trips` is the snapshot's list. */
+export function tripsInPeriod(rows: Txn[], trips: any[], p: string): TripSlice[] {
+	const refunded = refundedMap(rows);
+	const by = new Map<number, { amount: number; count: number }>();
+	for (const t of rows) {
+		if (!isTrip(t) || !inPeriod(t.date, p)) continue;
+		const v = costOf(t, refunded);
+		const cur = by.get(t.tripId) ?? { amount: 0, count: 0 };
+		cur.amount += v;
+		cur.count += 1;
+		by.set(t.tripId, cur);
+	}
+	return (trips || [])
+		.filter((t) => by.has(t.id))
+		.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, total: t.total,
+			amount: Math.round(by.get(t.id)!.amount * 100) / 100, count: by.get(t.id)!.count }))
+		.sort((a, b) => b.amount - a.amount);
 }
