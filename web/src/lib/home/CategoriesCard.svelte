@@ -3,7 +3,7 @@
 	// (median of the 3 months before). Click a row to see its transactions.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { categoryChanges, categorySpend, categoryUsual } from '#lib/insights.ts';
+	import { categoryChanges, categorySpend, categoryUsual, tripsInPeriod } from '#lib/insights.ts';
 	import { press, glide } from '#lib/motion.ts';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
@@ -14,6 +14,8 @@
 	let tab = $state<'share' | 'changed'>('share');
 	const changes = $derived(categoryChanges(list, usual).slice(0, limit));
 	const rest = $derived(list.slice(limit).reduce((s, x) => s + x.amount, 0));
+	// trips in this period: one line each, apart from everyday categories
+	const trips = $derived(tripsInPeriod(store.transactions, store.snap?.trips ?? [], store.homeMonth));
 	const colorOf = (name: string) => store.categories.find((c: any) => c.name === name)?.color || 'var(--dim-4)';
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
 	function open(name: string) {
@@ -74,9 +76,44 @@
 		</table>
 		{#if rest > 0}<p class="rest">Other categories <span class="num">{r(rest)}</span></p>{/if}
 	{/if}
+	{#if trips.length && tab === 'share'}
+		<div class="trips">
+			{#each trips as t (t.id)}
+				<a class="trip" href="/trips?id={t.id}" use:press>
+					<span class="nm">✈ Trip to {t.name}</span>
+					<span class="sub">{t.count} {t.count === 1 ? 'payment' : 'payments'}{t.amount !== t.total ? ' · ' + r(t.total) + ' in all' : ''}</span>
+					<span class="num">{r(t.amount)}</span>
+				</a>
+			{/each}
+		</div>
+	{/if}
 </section>
 
 <style>
+	.trips {
+		display: grid;
+		gap: 4px;
+		margin-top: 10px;
+		padding-top: 10px;
+		border-top: 1px dashed var(--sep);
+	}
+	.trip {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		gap: 12px;
+		align-items: baseline;
+		padding: 6px 8px;
+		border-radius: 8px;
+		color: inherit;
+		text-decoration: none;
+	}
+	.trip:hover {
+		background: var(--fill-hover);
+	}
+	.trip .sub {
+		color: var(--dim-2);
+		font-size: 12px;
+	}
 	.stack span {
 		transition: flex-grow var(--t-xslow) var(--ease-spring);
 	}

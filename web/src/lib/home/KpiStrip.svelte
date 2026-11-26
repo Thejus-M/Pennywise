@@ -65,6 +65,7 @@
 		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
 		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
 		{#if moved > 0}<button class="sub excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
+		{#if ms.trips > 0}<a class="sub excl hit" href="/trips" title="Trips are counted apart from everyday spending">excl. <span class="num">{r(ms.trips)}</span> trips</a>{/if}
 	</div>
 	<div style="--i: 1" class:stagger-in={intro} class="kpi">
 		<span class="label">Money in</span>

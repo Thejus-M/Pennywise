@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources, balanceSeries } from './insights';
+import { tripsInPeriod, owedToMe, categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources, balanceSeries } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -204,5 +204,49 @@ describe('balance series', () => {
 		const s = balanceSeries(rows, 'A', '2026-11-21');
 		expect(s.points).toEqual([{ date: '2026-11-10', balance: 1000 }, { date: '2026-11-20', balance: 900 }]);
 		expect(s.derived).toBe(true);
+	});
+});
+
+describe('categorySpend with item categories', () => {
+	it('splits a bill by its categoryParts', () => {
+		const rows: any[] = [{ id: 'a', date: '2026-11-02', amount: -300, category: 'Groceries',
+			categoryParts: [{ category: 'Groceries', subcategory: '', amount: 240 }, { category: 'Personal Care', subcategory: '', amount: 60 }] }];
+		const list = categorySpend(rows, '2026-11');
+		expect(list.map((x) => [x.name, x.amount])).toEqual([['Groceries', 240], ['Personal Care', 60]]);
+	});
+});
+
+describe('group payments', () => {
+	const rows: any[] = [
+		{ id: 'p', date: '2026-11-05', amount: -1200, category: 'Food Out', split: { myShare: 300, paid: 1200, people: [{ person: 'Ashwin', share: 300, settled: true }, { person: 'Riya', share: 600, settled: false }] } },
+		{ id: 'b', date: '2026-11-06', amount: 300, repays: { repays: 'p', person: 'Ashwin' } }
+	];
+	it('counts only my share, and a repayment is not income', () => {
+		const s = periodSummary(rows, '2026-11');
+		expect([s.spent, s.income]).toEqual([300, 0]);
+		expect(categorySpend(rows, '2026-11')[0].amount).toBe(300);
+	});
+	it('lists what is still owed', () => {
+		expect(owedToMe(rows).map((o) => [o.person, o.amount])).toEqual([['Riya', 600]]);
+	});
+});
+
+describe('trips', () => {
+	const rows: any[] = [
+		{ id: 'h', date: '2026-12-12', amount: -3000, category: 'Stay', tripId: 1 },
+		{ id: 'd', date: '2026-12-13', amount: -1200, category: 'Food Out', tripId: 1, split: { myShare: 300, paid: 1200, people: [] } },
+		{ id: 'j', date: '2027-01-02', amount: -500, category: 'Transport', tripId: 1 },
+		{ id: 'g', date: '2026-12-20', amount: -100, category: 'Groceries' }
+	];
+	const trips = [{ id: 1, name: 'Goa', start: '2026-12-12', end: '2027-01-02', total: 3800 }];
+	it('leaves trip rows out of everyday spending', () => {
+		expect(categorySpend(rows, '2026-12').map((x) => x.name)).toEqual(['Groceries']);
+		const s = periodSummary(rows, '2026-12');
+		expect([s.spent, s.trips]).toEqual([100, 3300]);
+		expect(usualMonthSpend(rows, '2027-02')).toBe(100);
+	});
+	it('shows each trip as one figure per period', () => {
+		expect(tripsInPeriod(rows, trips, '2026-12')).toEqual([{ id: 1, name: 'Goa', start: '2026-12-12', end: '2027-01-02', total: 3800, amount: 3300, count: 2 }]);
+		expect(tripsInPeriod(rows, trips, '2027-01')[0].amount).toBe(500);
 	});
 });
