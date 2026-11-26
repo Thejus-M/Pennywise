@@ -157,6 +157,9 @@ class Store {
 	});
 	/** Items: every bill item name with its shop prices and history (snapshot.goods, lib/goods.ts). */
 	goods: Any[] = $derived(this.snap?.goods ?? []);
+	/** People for splits and the bill splitter's saved groups (txdb splits). */
+	people: Any[] = $derived(this.snap?.people ?? []);
+	groups: Any[] = $derived(this.snap?.groups ?? []);
 	receipts: Any[] = $derived(
 		[...(this.snap?.receipts ?? [])].sort((a: Any, b: Any) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
 	);
@@ -613,6 +616,39 @@ class Store {
 	private patchReceipt(id: string, patch: Any) {
 		return (s: Any) => ({ ...s, receipts: (s.receipts ?? []).map((r: Any) => (r.id === id ? { ...r, ...patch } : r)) });
 	}
+	// ---- splits (same commands as the widget; the snapshot reloads after each)
+	splitTxn(id: string, people: { person: string; amount: number }[], detail: Any) {
+		this.write(['txn-split', id, ...people.map((p) => `${p.person}=${p.amount}`), ...(detail ? ['--detail', JSON.stringify(detail)] : [])]);
+	}
+	unsplitTxn(id: string) {
+		this.write(['txn-unsplit', id]);
+	}
+	settleSplit(id: string, person: string, creditId = '') {
+		this.write(creditId ? ['split-settle', id, person, creditId] : ['split-settle', id, person]);
+	}
+	unsettleSplit(id: string, person: string) {
+		this.write(['split-unsettle', id, person]);
+	}
+	addPerson(name: string): string {
+		name = name.trim();
+		if (!name) return '';
+		const have = this.people.find((p: Any) => p.name.toLowerCase() === name.toLowerCase());
+		if (have) return have.name;
+		this.write(['person-add', name], (s) => ({ ...s, people: [...(s.people ?? []), { name, source: 'manual', count: 0, lastDate: '' }] }));
+		return name;
+	}
+	saveGroup(name: string, members: string[]) {
+		name = name.trim();
+		if (!name || !members.length) return;
+		this.write(['group-save', name, ...members], (s) => ({
+			...s,
+			groups: [...(s.groups ?? []).filter((g: Any) => g.name.toLowerCase() !== name.toLowerCase()), { name, members: [...members] }]
+		}));
+	}
+	deleteGroup(name: string) {
+		this.write(['group-delete', name], (s) => ({ ...s, groups: (s.groups ?? []).filter((g: Any) => g.name !== name) }));
+	}
+
 	linkReceipt(id: string, txnId: string) {
 		this.write(['receipt-link', id, txnId], this.patchReceipt(id, { state: 'linked', transactionId: txnId }));
 	}
