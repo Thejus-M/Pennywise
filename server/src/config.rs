@@ -26,6 +26,10 @@ pub struct Config {
     pub tls_cert: Option<PathBuf>,
     #[serde(default)]
     pub tls_key: Option<PathBuf>,
+    /// With `tls_cert`/`tls_key`: also serve HTTPS on this address (e.g. `0.0.0.0:8788`) while `listen`
+    /// stays plain HTTP. Without it, `listen` itself is HTTPS.
+    #[serde(default)]
+    pub tls_listen: Option<String>,
     /// Where uploaded receipt photos go (default: <txdb_home>/data/inbox).
     #[serde(default)]
     pub receipts_inbox: Option<PathBuf>,
@@ -176,6 +180,7 @@ impl Config {
             session_secret: String::new(),
             tls_cert: None,
             tls_key: None,
+            tls_listen: None,
             receipts_inbox: None,
             receipt_reader: None,
             bank_order: Vec::new(),
