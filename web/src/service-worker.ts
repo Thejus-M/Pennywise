@@ -5,11 +5,11 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // The app shell and the files the page loads first are stored at install,
 // so a cold start on the phone opens from the cache. Hashed build files
 // change names on each build, so old ones are simply never asked for.
-const CACHE = 'pw-shell-v2';
+const CACHE = 'pw-shell-v3';
 
 /** The page and every /_app/ file it names (scripts, styles, preloads). */
 async function shellFiles(): Promise<string[]> {
-	const out = ['/', '/icon.svg', '/manifest.webmanifest', '/fonts/jbm-nf-Regular.woff2', '/fonts/jbm-nf-Bold.woff2', '/fonts/figtree.woff2'];
+	const out = ['/', '/icon.svg', '/icon-192.png', '/manifest.webmanifest', '/fonts/jbm-nf-Regular.woff2', '/fonts/jbm-nf-Bold.woff2', '/fonts/figtree.woff2'];
 	try {
 		const html = await (await fetch('/', { cache: 'no-store' })).text();
 		for (const m of html.matchAll(/["'](\/_app\/[^"']+)["']/g)) out.push(m[1]);

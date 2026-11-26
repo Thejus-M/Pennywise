@@ -137,10 +137,11 @@ async fn serve(cfg_path: PathBuf) {
     let txdb = txdb::Txdb::new(cfg.txdb_home.clone(), cfg.python.clone());
     let listen = cfg.listen.clone();
     let tls = cfg.tls_cert.clone().zip(cfg.tls_key.clone());
+    let tls_listen = cfg.tls_listen.clone().filter(|_| tls.is_some());
     let (events, _) = broadcast::channel(256);
     let app = Arc::new(App {
         cfg_path,
-        secure: tls.is_some(),
+        secure: tls.is_some() && tls_listen.is_none(),
         cfg: RwLock::new(cfg),
         txdb,
         snap: RwLock::new(None),
@@ -159,20 +160,27 @@ async fn serve(cfg_path: PathBuf) {
 
     let router = routes(app.clone());
     let addr: std::net::SocketAddr = listen.parse().expect("listen address like 0.0.0.0:8787");
-    match tls {
-        Some((cert, key)) => {
-            let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key).await.expect("TLS files");
-            println!("penniwise {VERSION} on https://{addr}");
-            axum_server::bind_rustls(addr, rustls)
-                .serve(router.into_make_service_with_connect_info::<std::net::SocketAddr>())
-                .await
-                .unwrap();
+    let serve_tls = |addr: std::net::SocketAddr, cert: PathBuf, key: PathBuf, router: Router| async move {
+        let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key).await.expect("TLS files");
+        println!("penniwise {VERSION} on https://{addr}");
+        axum_server::bind_rustls(addr, rustls)
+            .serve(router.into_make_service_with_connect_info::<std::net::SocketAddr>())
+            .await
+            .unwrap();
+    };
+    let serve_http = |addr: std::net::SocketAddr, router: Router| async move {
+        println!("penniwise {VERSION} on http://{addr}");
+        let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
+        axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();
+    };
+    match (tls, tls_listen) {
+        // plain HTTP on `listen` and HTTPS on `tls_listen` (the phone PWA needs HTTPS)
+        (Some((cert, key)), Some(tl)) => {
+            let taddr: std::net::SocketAddr = tl.parse().expect("tls_listen address like 0.0.0.0:8788");
+            tokio::join!(serve_http(addr, router.clone()), serve_tls(taddr, cert, key, router));
         }
-        None => {
-            println!("penniwise {VERSION} on http://{addr}");
-            let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
-            axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();
-        }
+        (Some((cert, key)), None) => serve_tls(addr, cert, key, router).await,
+        (None, _) => serve_http(addr, router).await,
     }
 }
 
