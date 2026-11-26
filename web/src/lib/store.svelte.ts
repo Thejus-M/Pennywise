@@ -359,7 +359,8 @@ class Store {
 		on('fetch-status', (d) => (this.fetchStatus = { ...this.fetchStatus, [d.bank]: d.status }));
 		on('fetch-done', (d) => this.fetchDone(d));
 		on('job', (d) => {
-			const lines = [...(this.jobLines[d.job] ?? []), d.line].slice(-200);
+			// A scan streams the model's reply token by token: keep far more of it.
+			const lines = [...(this.jobLines[d.job] ?? []), d.line].slice(d.job === 'scan' ? -6000 : -200);
 			this.jobLines = { ...this.jobLines, [d.job]: lines };
 		});
 		on('job-done', (d) => {
