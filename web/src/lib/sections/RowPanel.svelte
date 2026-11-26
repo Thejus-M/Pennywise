@@ -534,9 +534,11 @@
 	.acts {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		justify-content: flex-end;
 		gap: 12px;
 	}
+	.acts .split-ic + .unlink { margin-left: 0; }
 	.unlink {
 		margin-left: 12px;
 	}
@@ -800,10 +802,10 @@
 	.under .out { flex: none; margin-left: 6px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--fg); white-space: nowrap; }
 	.tax .wh-nm { color: var(--dim-1); }
 	.parts { grid-column: 1 / -1; color: var(--dim-3); font-size: 11px; }
-	.split-ic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: var(--dim-1); transition: background 120ms, color 120ms; touch-action: manipulation; }
+	.split-ic { display: inline-grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 10px; color: var(--dim-1); transition: background 120ms, color 120ms; touch-action: manipulation; }
 	.split-ic:hover { background: var(--fill-hover); color: var(--accent-text); }
 	.split-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-	.split-ic.inline { order: 9; margin-left: auto; }
+	.split-ic.inline { order: 9; margin: 0 0 0 auto; }
 	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
 	.who-line b { color: var(--fg); font-weight: 600; }
 	.who-line i { width: 8px; height: 8px; border-radius: 50%; }
