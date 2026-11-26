@@ -29,6 +29,8 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "receipt-review",
     "receipt-remove",
     "receipt-set-category",
+    "goods-set-category",
+    "goods-merge",
     "receipt-use-computed",
     "receipt-recalc",
     "receipt-edit",

@@ -93,16 +93,6 @@ function _daysBefore(iso, todayIso) {
 }
 function todayIso_() { return todayIso() }
 
-var _MONTH_FULL_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-]
-
-// "Today, October 5" / "Yesterday, October 4" / "Saturday, October 3"
-// (within the past week) / "October 2" eventually — used for RECENT's
-// date-group headers (one per calendar day), not per-row.
-// The weekday is always shown: "Today · Wednesday, 18-Nov", "Yesterday · Tuesday, 17-Nov",
-// "Saturday, 14-Nov". `todayIso` comes from the panel (it moves at midnight); omitted = now.
 function dateGroupLabel(dateIso, todayIso) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(String(dateIso || ""))) return String(dateIso || "No date")
   var diffDays = _daysBefore(dateIso, todayIso)
@@ -243,19 +233,6 @@ function cardFallbackName(accountType, last4, cardOverviewsByLast4, bank) {
 
 // A label and its masked number, with the label left out when there is
 // none: "SimplyCLICK ••5896", or just "••5896".
-function accountLabel(label, last4) {
-  var text = String(label || "").trim()
-  return (text ? text + " " : "") + "••" + last4
-}
-
-// ---- The short account tag shown next to the bank / network logo ---------
-// The logo already says which bank (or card network) it is, so the tag does
-// not repeat it:
-//   bank account  ->  "••7367"                  (never "HDFC ••7367" / "Savings")
-//   credit card   ->  "HDFC Millennia ••7462"   (the card's own name, the words
-//                     Mastercard / Visa / RuPay / Credit / Card / Bank dropped -
-//                     the mark beside it is the network - and the BANK kept in
-//                     front, because a card mark alone does not say whose it is)
 var _ACRONYMS = { UPI: true, EMI: true, HDFC: true, ICICI: true, SBI: true, IDFC: true, RBL: true, AU: true }
 var _CARD_FILLER_RE = /\b(MASTERCARD|VISA|RUPAY|CREDIT|CARD|BANK|HDFC|ICICI|SBI|AXIS|IDFC|RBL)\b/gi
 var _BANKISH_RE = /\b(HDFC|ICICI|SBI|AXIS|IDFC|RBL|BANK|SAVINGS|SAVING|ACCOUNT|A\/C)\b/gi
@@ -291,11 +268,6 @@ function cardNetwork(t, cardOverviewsByLast4) {
   var overview = cardOverviewsByLast4 && cardOverviewsByLast4[t.last4]
   if (overview && overview.network) return String(overview.network).toUpperCase()
   return cardBrandParts(cardFallbackName("credit", t.last4, cardOverviewsByLast4)).network
-}
-
-function formatAccount(t, accountNameOverrides, cardOverviewsByLast4) {
-  var fallback = cardFallbackName(t.accountType, t.last4, cardOverviewsByLast4, t.bank)
-  return accountLabel(accountDisplayName(fallback, t.last4, accountNameOverrides), t.last4)
 }
 
 function accountKey(t) {
@@ -924,40 +896,6 @@ function accountBank(accountId) {
 // (defaults to today). `spent`/`income` are non-negative; `net` is signed
 // (income - spent). Reads the full, unfiltered transaction list — this is
 // a "whole picture" stat, not scoped to whatever account chip is selected.
-function monthSummary(transactions, referenceDateIso) {
-  var ym = (referenceDateIso || todayIso()).slice(0, 7)          // local date, not UTC
-  var spent = 0
-  var income = 0
-  var refunded = 0
-  for (var i = 0; i < transactions.length; i++) {
-    var t = transactions[i]
-    if (t.date.slice(0, 7) !== ym) continue
-    // Money that only moved between your own accounts (or paid a card bill)
-    // is neither spending nor income.
-    if (t.transferId || t.transferSelf) continue
-    if (t.amount < 0) spent += -t.amount
-    // A credit linked to the purchase it refunds takes that money back off "spent" (in the month the
-    // refund arrived) instead of counting as income. Unlinked credits stay income.
-    else if (t.refundOf !== undefined) refunded += t.amount
-    else income += t.amount
-  }
-  spent = Math.max(0, spent - refunded)
-  return {
-    spent: spent,
-    income: income,
-    refunded: refunded,
-    net: income - spent,
-    currency: transactions.length > 0 ? transactions[0].currency : "INR",
-    monthLabel: _MONTH_FULL_NAMES[Number(ym.slice(5, 7)) - 1]
-  }
-}
-
-// "Savings ••7367: ₹21,524.34" — one entry from hdfc_account_balances.json
-// (bank/accountType/last4/balance/currency — see hdfc-statement-fetcher's
-// fetch_savings.fetch_savings_balance()). Same name-resolution rule as
-// formatAccount: "Savings" fallback for checking accounts, "Credit Card"
-// for credit (in case a card's available-credit ever gets added to this
-// same file), overridable the same way via accountNameOverrides.
 var _INFO_GLYPH = "󰋽"
 var _TRANSFER_META = {
   ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure" },
@@ -1033,11 +971,19 @@ function txnExplain(t, ctx) {
 //   min, max   bounds on |amount| in RUPEES (t.amount is rupees, see
 //              formatAmount: no division by 100), or null; inclusive
 //   month      "" (all) | "YYYY-MM" | "30d"; never saved
+//   category   "" (all) | "Uncategorized" (no category) | a category name. Transfers are in no category.
+//   subcategory "" (all) | "(none)" (no sub) | a sub name. Only with a category.
 // Pure functions only, so tests/test_filter_js.py can run them under node.
 
 function defaultFilter() {
-  return { q: "", accounts: [], dir: "any", tracked: "any", transfers: "any", bill: "any", pending: "any", refund: "any", min: null, max: null, month: "", from: "", to: "" }
+  return { q: "", accounts: [], dir: "any", tracked: "any", transfers: "any", bill: "any", pending: "any", refund: "any", min: null, max: null, month: "", from: "", to: "", category: "", subcategory: "" }
 }
+
+// The category of a row as the filter sees it. A blank category is Uncategorized.
+var UNCATEGORIZED = "Uncategorized"
+var NO_SUB = "(none)"
+function rowCategory(t) { return t.category || UNCATEGORIZED }
+function rowSubcategory(t) { return t.subcategory || NO_SUB }
 
 function _pad2(n) { return (n < 10 ? "0" : "") + n }
 
@@ -1183,6 +1129,8 @@ function filterTransactions(rows, f, ctx) {
   var billWant = f.bill === "any" ? null : f.bill === "has"
   var pendingWant = !f.pending || f.pending === "any" ? null : f.pending === "only"
   var refundWant = !f.refund || f.refund === "any" ? null : f.refund   // "linked" | "needs"
+  var catWant = f.category || ""
+  var subWant = catWant ? (f.subcategory || "") : ""
   var out = []
   for (var i = 0; i < rows.length; i++) {
     var t = rows[i]
@@ -1200,6 +1148,11 @@ function filterTransactions(rows, f, ctx) {
     if (billWant !== null && billWant !== !!linked[t.id]) continue
     if (pendingWant !== null && pendingWant !== (t.status !== "settled")) continue
     if (refundWant !== null && !_refundFilterHit(t, refundWant)) continue
+    if (catWant) {
+      if (_isTransferRow(t)) continue                       // a transfer is in no category
+      if (rowCategory(t) !== catWant) continue
+      if (subWant && rowSubcategory(t) !== subWant) continue
+    }
     if (hasMin || hasMax) {
       var abs = Math.abs(Number(t.amount))
       if (abs !== abs) continue               // NaN amount: never inside a range
@@ -1271,10 +1224,12 @@ function activeFilterChips(f, options) {
   if (f.month === "30d") chips.push({ id: "month", label: "Last 30 days" })
   else if (f.month) chips.push({ id: "month", label: monthLabel(f.month) })
   if (f.from || f.to) chips.push({ id: "period", label: periodLabel(f.from, f.to) })
+  if (f.category) chips.push({ id: "category", label: f.subcategory ? f.category + " › " + f.subcategory : f.category })
   return chips
 }
 
-// A copy of `f` with the part named by a chip id reset.
+// The categories of some rows (the rows the other filters left), each with its sub counts.
+// Largest first. Transfers are in no category. Uncategorized is its own count.
 function removeFilterPart(f, id) {
   var n = JSON.parse(JSON.stringify(f))
   if (id === "q") n.q = ""
@@ -1292,6 +1247,7 @@ function removeFilterPart(f, id) {
   else if (id === "max") n.max = null
   else if (id === "month") n.month = ""
   else if (id === "period") { n.from = ""; n.to = "" }
+  else if (id === "category") { n.category = ""; n.subcategory = "" }
   return n
 }
 
@@ -1318,13 +1274,16 @@ function parseAmountInput(s) {
 function serializeFilter(f, drawer) {
   var o = {
     accounts: f.accounts.slice().sort(), dir: f.dir, tracked: f.tracked,
-    transfers: f.transfers, bill: f.bill, pending: f.pending || "any", refund: f.refund, min: f.min, max: f.max
+    transfers: f.transfers, bill: f.bill, pending: f.pending || "any", refund: f.refund, min: f.min, max: f.max,
+    category: f.category || "", subcategory: f.category ? (f.subcategory || "") : ""
   }
   if (drawer === "recurring" || drawer === "receipts") o.drawer = drawer   // the open tab under the chips
   return JSON.stringify(o)
 }
 
-function restoreFilter(json, options) {
+// `categoryNames`, when given, must hold the category (or Uncategorized) a saved filter names;
+// an unknown one is dropped, so a renamed category never leaves an empty list behind.
+function restoreFilter(json, options, categoryNames) {
   var f = defaultFilter()
   var data
   try { data = JSON.parse(json) } catch (e) { return f }
@@ -1344,6 +1303,17 @@ function restoreFilter(json, options) {
     var v = data[k]
     if (typeof v === "number" && isFinite(v) && v > 0 && v <= _MAX_AMOUNT) f[k] = v
   })
+  var catOk = function (c) {
+    if (typeof c !== "string" || c === "" || c.length > 80) return false
+    if (c === UNCATEGORIZED || !categoryNames) return true
+    return categoryNames.indexOf(c) !== -1
+  }
+  if (catOk(data.category)) {
+    f.category = data.category
+    if (typeof data.subcategory === "string" && data.subcategory !== "" && data.subcategory.length <= 80) {
+      f.subcategory = data.subcategory
+    }
+  }
   return f
 }
 
@@ -1373,7 +1343,7 @@ function subcategoryIcon(categoryName, sub, categories) {
 
 
 // Header text while the AI guess runs: "Batch 2 / 3 · thinking · 480 tokens · 1:12".
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, prettyCardName, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, monthLabel, parseAmountInput, parseCurrencyString, prettyCardName, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1409,7 +1379,6 @@ export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
 export const monthLabel = M.monthLabel;
-export const monthSummary = M.monthSummary;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
 export const prettyCardName = M.prettyCardName;

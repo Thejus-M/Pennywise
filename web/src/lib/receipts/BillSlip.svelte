@@ -8,7 +8,8 @@
 	import { countUp, firstTime } from '#lib/motion.ts';
 	import { untrack } from 'svelte';
 
-	let { receipt }: { receipt: any } = $props();
+	// readonly: the slip only shows the bill (the row panel). Edits happen in the view-bill page.
+	let { receipt, readonly = false }: { receipt: any; readonly?: boolean } = $props();
 	const items = $derived(receipt.items ?? []);
 	const s = $derived(slipLines(receipt));
 	// Hero: the first time a bill is opened in this visit, it prints out:
@@ -74,7 +75,7 @@
 	{#if !s.ok && s.gap != null}
 		<div class="gap">
 			<span>{s.empty ? 'No items on this bill yet' : s.gap > 0 ? `${r(s.gap)} is not on the bill lines` : `The lines add up to ${r(-s.gap)} more than was paid`}</span>
-			<button type="button" class="fix" onclick={(e) => { e.preventDefault(); e.stopPropagation(); balance(); }}>Make it add up</button>
+			{#if !readonly}<button type="button" class="fix" onclick={(e) => { e.preventDefault(); e.stopPropagation(); balance(); }}>Make it add up</button>{/if}
 		</div>
 	{/if}
 </div>

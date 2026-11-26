@@ -7,10 +7,8 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import CategoryPicker from './CategoryPicker.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
-	import BillEditor from '#lib/receipts/BillEditor.svelte';
 	import BillSlip from '#lib/receipts/BillSlip.svelte';
-	import { billLines, receiptCommands, rowsFromItems, type BillRow } from '#lib/receipts/bill-lines.ts';
-	import { replay, glide, rise } from '#lib/motion.ts';
+	import { replay, glide } from '#lib/motion.ts';
 
 	let { t, side = false }: { t: any; side?: boolean } = $props();
 
@@ -40,9 +38,8 @@
 
 	// Bill (receipt) on this payment: open it, link one, or type the lines.
 	const receipt = $derived(store.receiptByTxn[t.id] ?? null);
-	let billMode = $state<'' | 'link' | 'type' | 'edit'>('');
-	const blank = (): BillRow[] => [{ d: '', q: '', p: '' }];
-	let billRows = $state<BillRow[]>(blank());
+	// Bills are edited only in the view-bill page (/receipts). The row can link, unlink or add a photo.
+	let billMode = $state<'' | 'link'>('');
 	const dayDiff = (a: string, b: string) => Math.abs((new Date(a).getTime() - new Date(b).getTime()) / 86_400_000);
 	const nearby = $derived(
 		store.receipts
@@ -64,38 +61,7 @@
 		unlinkArmed = false;
 		store.unlinkReceipt(id);
 	}
-	function saveBill() {
-		const lines = billLines(billRows);
-		if (!lines) return;
-		store.noteBill(t.id, lines);
-		billRows = blank();
-		billMode = '';
-	}
-	function editBill() {
-		billRows = rowsFromItems(receipt?.items ?? []);
-		if (billRows.length === 0) billRows = blank();
-		billMode = 'edit';
-	}
-	function saveEdit2() {
-		if (!receipt) return;
-		const head = { merchant: receipt.merchant ?? '', date: receipt.date ?? '', total: String(receipt.total ?? '') };
-		const cmds = receiptCommands(receipt.id, rowsFromItems(receipt.items ?? []), billRows, head, head);
-		const items = billRows.filter((r) => r.d.trim()).map((r, i) => ({ line: r.line ?? 1000 + i, description: r.d.trim(), qty: r.q === '' ? null : Number(r.q), amount: r.p === '' ? null : Number(r.p) }));
-		store.saveReceiptItems(receipt.id, cmds, items, {});
-		billMode = '';
-	}
-
-	// The note, edited in place (no trip to the Edit tab).
-	let noting = $state(false);
-	let noteDraft = $state('');
-	function startNote() {
-		noteDraft = note || '';
-		noting = true;
-	}
-	function saveNote() {
-		if (noteDraft.trim() !== (note || '').trim()) store.setNote(t.id, noteDraft);
-		noting = false;
-	}
+	// The note is edited in the Edit panel (with the name and category), not here.
 
 	function saveEdit() {
 		if ((store.merchantNames[t.groupKey] || '') !== nameText.trim() && t.groupKey) store.rename(t.groupKey, nameText);
@@ -183,7 +149,6 @@
 		<div class="tabs" use:glide={{ active: '.tab.on', bg: 'var(--fill-selected)', radius: 'var(--radius)' }}>
 			<button class="tab" class:on={!editing && !info} aria-pressed={!editing && !info} onclick={() => { store.editId = null; store.infoId = null; }}>Details</button>
 			<button class="tab" class:on={info} aria-pressed={info} onclick={() => store.explain(t.id)}>Explain</button>
-			<button class="tab" class:on={editing} aria-pressed={editing} onclick={() => store.edit(t.id)}>Edit</button>
 		</div>
 	{/if}
 
@@ -267,70 +232,30 @@
 			{#if t.groupKeyOrig}
 				<p class="dim2">Merged with another payee. <button class="link" onclick={() => store.unmergePayee(t.groupKeyOrig)}>Undo merge</button></p>
 			{/if}
-			<div class="sect note-sect">
-				<div class="sect-head">
-					<span class="lbl">Note</span>
-					{#if !noting}<button class="link" onclick={startNote}>{note ? 'Edit' : 'Add note'}</button>{/if}
+			{#if note || remark}
+				<div class="sect note-sect">
+					<div class="sect-head"><span class="lbl">{note ? 'Note' : 'Bank remark'}</span></div>
+					<p class="note-text">{note || remark}</p>
 				</div>
-				{#if noting}
-					<!-- svelte-ignore a11y_autofocus -->
-					<textarea
-						in:rise={{ y: -4, duration: 200 }}
-						class="note-input"
-						bind:value={noteDraft}
-						rows="3"
-						maxlength="500"
-						placeholder={remark ? `Bank remark: ${remark}` : 'What was this for?'}
-						aria-label="Note"
-						autofocus
-						onkeydown={(e) => {
-							if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveNote();
-							if (e.key === 'Escape') { e.stopPropagation(); noting = false; }
-						}}
-					></textarea>
-					<div class="note-acts">
-						{#if note}<button class="btn small ghost danger-text" onclick={() => { noteDraft = ''; saveNote(); }}>Delete</button>{/if}
-						<span class="spacer"></span>
-						<button class="btn small ghost" onclick={() => (noting = false)}>Cancel</button>
-						<button class="btn small" onclick={saveNote}>Save</button>
-					</div>
-				{:else if note}
-					<button class="note-card" in:rise={{ y: 4, duration: 240 }} onclick={startNote} title="Edit the note">{note}</button>
-				{:else}
-					<button class="note-empty" onclick={startNote}>{remark ? `Bank remark: ${remark}` : 'No note yet. Tap to add one.'}</button>
-				{/if}
-			</div>
+			{/if}
 
-			{#if t.amount < 0 && !isLeg}
+			{#if receipt}
 				<div class="sect">
 					<div class="sect-head">
 						<span class="lbl">Bill</span>
-						{#if receipt && billMode === 'edit'}
-							<span class="acts"></span>
-						{:else if receipt}
-							<span class="acts">
-								<a class="link" href="/receipts?id={receipt.id}">Open</a>
-								<button class="link" onclick={editBill}>Edit bill</button>
-								<!-- QA R2-5: away from Open, and a second tap to confirm. -->
-								<button class="link unlink" class:armed={unlinkArmed} onclick={() => unlink(receipt.id)}>{unlinkArmed ? 'Tap again to unlink' : 'Unlink'}</button>
-							</span>
-						{:else if billMode === ''}
-							<span class="acts">
-								<button class="link" onclick={() => (billMode = 'link')}>Link a receipt</button>
-								<button class="link" onclick={() => (billMode = 'type')}>Type the bill</button>
-								<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={onPick} /></label>
-							</span>
-						{:else}
-							<button class="link" onclick={() => (billMode = '')}>Cancel</button>
-						{/if}
+						<span class="acts">
+							<!-- QA R2-5: away from Open, and a second tap to confirm. -->
+							<button class="link unlink" class:armed={unlinkArmed} onclick={() => unlink(receipt.id)}>{unlinkArmed ? 'Tap again to unlink' : 'Unlink'}</button>
+						</span>
 					</div>
-					{#if receipt && billMode === 'edit'}
-						<BillEditor bind:rows={billRows} target={t.amount} saveLabel="Save changes" onsave={saveEdit2} oncancel={() => (billMode = '')} />
-					{:else if receipt}
-						<a class="slip-link" href="/receipts?id={receipt.id}" aria-label="Open the bill">
-							<BillSlip {receipt} />
-						</a>
-					{:else if billMode === 'link'}
+					<a class="slip-link" href="/receipts?id={receipt.id}" aria-label="Open the bill to edit it">
+						<BillSlip {receipt} readonly />
+					</a>
+					<p class="dim3 slip-note">To change the bill, open it. <a class="link" href="/receipts?id={receipt.id}">Open bill</a></p>
+				</div>
+			{:else if t.amount < 0 && !isLeg}
+				<div class="sect">
+					{#if billMode === 'link'}
 						{#if nearby.length === 0}
 							<p class="dim3">No receipt is waiting to be linked. <a class="link" href="/receipts">Add one</a>.</p>
 						{/if}
@@ -345,10 +270,13 @@
 								</li>
 							{/each}
 						</ul>
-					{:else if billMode === 'type'}
-						<BillEditor bind:rows={billRows} target={t.amount} onsave={saveBill} oncancel={() => { billMode = ''; billRows = blank(); }} />
+						<button class="link" onclick={() => (billMode = '')}>Cancel</button>
 					{:else}
-						<p class="dim3">No bill linked.</p>
+						<p class="acts-line">
+							<span class="dim3">No bill linked.</span>
+							<button class="link" onclick={() => (billMode = 'link')}>Link a receipt</button>
+							<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={onPick} /></label>
+						</p>
 					{/if}
 				</div>
 			{/if}
@@ -373,23 +301,39 @@
 					{/each}
 				</dl>
 			{/if}
-			<p class="actions-line">
-				<button class="link check" aria-pressed={t.tracked} onclick={(e) => { replay((e.currentTarget as HTMLElement).querySelector('.box'), 'pop'); store.setReviewed([t.id], !t.tracked); }}>
-					<span class="box" class:on={t.tracked} aria-hidden="true"></span>
-					Reviewed
-				</button>
-				<kbd class="kbd" title="Keyboard shortcut: R">R</kbd>
-				{#if !side}
+			{#if side}
+				<dl class="more">
+					{#each explain.filter((r: any) => ['Counterparty', 'Reference'].includes(r.k) && r.v && r.v !== t.merchant) as r (r.k)}
+						<dt class="dim2">{r.k}</dt>
+						<dd>{r.v}</dd>
+					{/each}
+				</dl>
+			{/if}
+			{#if !side}
+				<p class="actions-line">
 					<span class="spacer"></span>
 					<button class="link" onclick={() => store.explain(t.id)}>Explain</button>
-					<button class="link" onclick={() => store.edit(t.id)}>Edit</button>
-				{/if}
-			</p>
+				</p>
+			{/if}
 		</div>
 	{/if}
 </div>
 
 <style>
+	.note-text {
+		margin: 2px 0 8px;
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--mark-note, var(--accent)) 12%, var(--raised));
+		border-left: 3px solid var(--mark-note, var(--accent));
+		color: var(--fg);
+		font-size: 14px;
+		line-height: 1.45;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.slip-note { margin: 4px 0 0; }
+	.acts-line { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 	.panel {
 		position: relative;
 		min-width: 0;
@@ -601,24 +545,6 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.kbd {
-		font-family: var(--mono);
-		font-size: 11px;
-		padding: 1px 6px;
-		border-radius: 6px;
-		border: 1px solid var(--border-normal);
-		color: var(--dim-2);
-	}
-	@media (pointer: coarse) {
-		.kbd {
-			display: none;
-		}
-	}
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: calc(5 * var(--dp));
-	}
 	.link {
 		color: var(--accent);
 		font-weight: 700;
@@ -763,59 +689,5 @@
 	}
 	.offer .btn {
 		justify-self: start;
-	}
-	.note-card,
-	.note-empty {
-		display: block;
-		width: 100%;
-		padding: 10px 12px;
-		border-radius: 12px;
-		border: 0;
-		text-align: left;
-		font: inherit;
-		font-size: 14px;
-		line-height: 1.45;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		cursor: text;
-	}
-	.note-card {
-		background: color-mix(in srgb, var(--mark-note, var(--accent)) 12%, var(--raised));
-		color: var(--fg);
-		border-left: 3px solid var(--mark-note, var(--accent));
-	}
-	.note-empty {
-		background: none;
-		border: 1px dashed var(--sep);
-		color: var(--dim-3);
-	}
-	.note-input {
-		width: 100%;
-		min-height: 80px;
-		padding: 10px 12px;
-		border-radius: 12px;
-		border: 1px solid var(--accent);
-		background: var(--raised);
-		color: var(--fg);
-		font: inherit;
-		font-size: 14px;
-		line-height: 1.45;
-		resize: vertical;
-	}
-	.note-acts {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.note-acts .spacer {
-		flex: 1;
-	}
-	.danger-text {
-		color: var(--debit);
-	}
-	@media (pointer: coarse) {
-		.note-acts .btn {
-			min-height: 44px;
-		}
 	}
 </style>

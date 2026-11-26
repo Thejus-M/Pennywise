@@ -3,8 +3,10 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	// Permanent filter panel for the Transactions page (big screens).
 	import { store, M } from '#lib/store.svelte.ts';
-	import BankMark from '#lib/ui/BankMark.svelte';
 	import CategoryFilter from './CategoryFilter.svelte';
+	import AccountStrip from './AccountStrip.svelte';
+	import ShowFilters from './ShowFilters.svelte';
+	import AmountFilter from './AmountFilter.svelte';
 
 	const f = $derived(store.filter);
 	const monthLabel = $derived(
@@ -18,22 +20,7 @@
 		if (b?.lastMonth && next > b.lastMonth) return;
 		store.setFilterPart('month', next);
 	}
-	let more = $state(false);
-	let minText = $state('');
-	let maxText = $state('');
-	const opt = (part: string, value: string, label: string) => ({ part, value, label });
-	// The common filters first; the rest behind "More filters" (Hick's law).
-	const groups = [
-		{ title: 'Direction', items: [opt('dir', 'any', 'All'), opt('dir', 'out', 'Out'), opt('dir', 'in', 'In')] },
-		{ title: 'Review', items: [opt('tracked', 'any', 'All'), opt('tracked', 'untracked', 'To review'), opt('tracked', 'tracked', 'Reviewed')] }
-	];
-	const moreGroups = [
-		{ title: 'Transfers', items: [opt('transfers', 'any', 'Show'), opt('transfers', 'hide', 'Hide'), opt('transfers', 'only', 'Only')] },
-		{ title: 'Status', items: [opt('pending', 'any', 'All'), opt('pending', 'only', 'Pending'), opt('pending', 'hide', 'Settled')] }
-	];
-	const moreActive = $derived(
-		(f.transfers ?? 'any') !== 'any' || (f.pending ?? 'any') !== 'any' || f.min != null || f.max != null || f.accounts.length > 0
-	);
+	let showAllCats = $state(false);
 </script>
 
 <aside class="pane" aria-label="Filters">
@@ -57,56 +44,27 @@
 		</div>
 	</div>
 
-	{#each groups as g (g.title)}
-		<div class="group">
-			<h3>{g.title}</h3>
-			<div class="seg">
-				{#each g.items as it (it.value)}
-					<button class:on={(f[it.part] ?? 'any') === it.value} onclick={() => store.setFilterPart(it.part, it.value)}>{it.label}</button>
-				{/each}
-			</div>
-		</div>
-	{/each}
-
-	<button class="more" aria-expanded={more || moreActive} onclick={() => (more = !more)}>
-		<span>More filters{#if moreActive}<span class="on-dot"></span>{/if}</span>
-		<Icon name={more || moreActive ? 'up' : 'down'} size={14} />
-	</button>
-	{#if more || moreActive}
-		{#each moreGroups as g (g.title)}
-			<div class="group">
-				<h3>{g.title}</h3>
-				<div class="seg">
-					{#each g.items as it (it.value)}
-						<button class:on={(f[it.part] ?? 'any') === it.value} onclick={() => store.setFilterPart(it.part, it.value)}>{it.label}</button>
-					{/each}
-				</div>
-			</div>
-		{/each}
-		<div class="group">
-			<h3>Accounts</h3>
-			{#each store.accountOptions as a (a.key)}
-				<label class="check">
-					<input type="checkbox" checked={f.accounts.includes(a.key)} onchange={() => store.toggleAccount(a.key)} />
-					<BankMark bank={a.bank} size={13} />
-					<span>{a.label}</span>
-				</label>
-			{/each}
+	<div class="group">
+		<h3>Show</h3>
+		<ShowFilters />
 	</div>
-
-			<div class="group">
-			<h3>Amount</h3>
-				<div class="amounts">
-				<input placeholder="Min" inputmode="decimal" bind:value={minText} onchange={() => store.setFilterPart('min', M.parseAmountInput(minText))} />
-				<input placeholder="Max" inputmode="decimal" bind:value={maxText} onchange={() => store.setFilterPart('max', M.parseAmountInput(maxText))} />
-			</div>
-			<span class="hint">1.5k · 2l · 1cr</span>
-	</div>
-	{/if}
 
 	<div class="group">
-		<h3>Category</h3>
-		<CategoryFilter />
+		<h3>Accounts</h3>
+		<AccountStrip />
+	</div>
+
+	<div class="group">
+		<h3>Amount</h3>
+		<AmountFilter />
+	</div>
+
+	<div class="group">
+		<div class="gh">
+			<h3>Category</h3>
+			<button class="link small" aria-expanded={showAllCats} onclick={() => (showAllCats = !showAllCats)}>{showAllCats ? 'Collapse' : 'Show all'}</button>
+		</div>
+		<CategoryFilter bind:showAll={showAllCats} />
 	</div>
 </aside>
 
@@ -170,29 +128,13 @@
 		color: var(--fg);
 		box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
 	}
-	.more {
+	.gh {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		justify-content: space-between;
-		height: 32px;
-		padding: 0 10px;
-		border-radius: 10px;
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--dim-1);
-		background: var(--chip);
 	}
-	.more:hover {
-		background: var(--chip-hover);
-	}
-	.on-dot {
-		display: inline-block;
-		width: 6px;
-		height: 6px;
-		margin-left: 6px;
-		border-radius: 50%;
-		background: var(--accent);
-		vertical-align: 2px;
+	.link.small {
+		font-size: 12px;
 	}
 	.stepper {
 		display: flex;
@@ -214,39 +156,5 @@
 	}
 	.stepper button:hover {
 		background: var(--fill-hover);
-	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 6px 4px;
-		font-size: 14px;
-		cursor: pointer;
-	}
-	.check input {
-		accent-color: var(--accent);
-		width: 16px;
-		height: 16px;
-	}
-	.amounts {
-		display: flex;
-		gap: 8px;
-	}
-	.amounts input {
-		min-width: 0;
-		width: 0;
-		flex: 1;
-		height: 38px;
-		padding: 0 12px;
-		border-radius: 12px;
-		background: var(--surface);
-		border: 1px solid transparent;
-	}
-	.amounts input:focus {
-		border-color: var(--accent);
-	}
-	.hint {
-		font-size: 12px;
-		color: var(--dim-3);
 	}
 </style>
