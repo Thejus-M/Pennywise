@@ -8,7 +8,9 @@
 	// FEATURES §9 (Tracked reads Reviewed for normal users, ROADMAP 2.2).
 	import { store, M } from '#lib/store.svelte.ts';
 	import Chip from '#lib/ui/Chip.svelte';
-	import BankMark from '#lib/ui/BankMark.svelte';
+	import AccountStrip from './AccountStrip.svelte';
+	import ShowFilters from './ShowFilters.svelte';
+	import AmountFilter from './AmountFilter.svelte';
 
 	// showCount: false where the page prints the row count itself (QA R2-2).
 	let { searchEl = $bindable(), showCount = true }: { searchEl?: HTMLInputElement; showCount?: boolean } = $props();
@@ -33,23 +35,7 @@
 	let panelOpen = $state(false);
 	const active = $derived(store.filterCount);
 
-	let minText = $state('');
-	let maxText = $state('');
-	$effect(() => {
-		minText = store.filter.min == null ? '' : String(store.filter.min);
-		maxText = store.filter.max == null ? '' : String(store.filter.max);
-	});
-	function setAmount(part: 'min' | 'max', text: string) {
-		const v = M.parseAmountInput(text);
-		store.setFilterPart(part, v);
-	}
-	function wheel(part: 'min' | 'max', e: WheelEvent) {
-		e.preventDefault();
-		const step = e.shiftKey ? 1000 : 100;
-		const cur = Number(store.filter[part] ?? 0);
-		const next = Math.max(0, cur + (e.deltaY < 0 ? step : -step));
-		store.setFilterPart(part, next === 0 && part === 'min' ? null : next);
-	}
+	let showAllCats = $state(false);
 
 	const monthLabel = $derived(
 		store.filter.month === '30d' ? 'Last 30 days' : store.filter.month ? M.monthLabel(store.filter.month) : 'All months'
@@ -64,9 +50,6 @@
 	}
 	const thisMonth = $derived(store.today.slice(0, 7));
 
-	const reviewedLabel = $derived(
-		store.filter.tracked === 'tracked' ? 'Reviewed' : store.filter.tracked === 'untracked' ? 'Not reviewed' : 'Reviewed'
-	);
 	const chipText = (c: any) =>
 		String(c.label ?? c.text ?? '')
 			.replace(/^Tracked$/, 'Reviewed')
@@ -127,45 +110,20 @@
 	<button class="scrim" aria-label="Close filters" onclick={() => (panelOpen = false)}></button>
 	<div class="panel" role="group" aria-label="Filters">
 		<div class="group">
-			<span class="label">Accounts</span>
-			<div class="wrap">
-				{#each store.accountOptions as a, i (a.key)}
-					<Chip active={store.filter.accounts.includes(a.key)} onclick={() => store.toggleAccount(a.key)} title={i < 6 ? `${a.label} (Alt+${i + 1})` : a.label}>
-						<BankMark bank={a.bank} size={11} />{a.last4}
-					</Chip>
-				{/each}
-			</div>
-		</div>
-		<div class="group">
 			<span class="label">Show</span>
-			<div class="wrap">
-				<Chip active={store.filter.dir === 'in'} onclick={() => store.setFilterPart('dir', store.filter.dir === 'in' ? 'any' : 'in')}>In</Chip>
-				<Chip active={store.filter.dir === 'out'} onclick={() => store.setFilterPart('dir', store.filter.dir === 'out' ? 'any' : 'out')}>Out</Chip>
-				<Chip active={store.filter.tracked !== 'any'} onclick={() => store.cycle('tracked', ['any', 'tracked', 'untracked'])}>{reviewedLabel}</Chip>
-				<Chip active={store.filter.transfers !== 'any'} onclick={() => store.cycle('transfers', ['any', 'only', 'hide'])}>
-					{store.filter.transfers === 'only' ? 'Transfers only' : store.filter.transfers === 'hide' ? 'No transfers' : 'Transfers'}
-				</Chip>
-				<Chip active={(store.filter.pending ?? 'any') !== 'any'} onclick={() => store.cycle('pending', ['any', 'only', 'hide'])}>
-					{store.filter.pending === 'hide' ? 'Settled only' : 'Pending'}
-				</Chip>
-				{#if Object.keys(store.linkedIds).length > 0}
-					<Chip active={store.filter.bill !== 'any'} onclick={() => store.cycle('bill', ['any', 'has', 'none'])}>
-						{store.filter.bill === 'has' ? 'Has bill' : store.filter.bill === 'none' ? 'No bill' : 'Bill'}
-					</Chip>
-				{/if}
-			</div>
+			<ShowFilters />
 		</div>
 		<div class="group">
-			<span class="label">Category</span>
-			<CategoryFilter compact />
+			<span class="label">Accounts</span>
+			<AccountStrip />
+		</div>
+		<div class="group">
+			<span class="label gh">Category <button class="link cap" aria-expanded={showAllCats} onclick={() => (showAllCats = !showAllCats)}>{showAllCats ? 'Collapse' : 'Show all'}</button></span>
+			<CategoryFilter compact bind:showAll={showAllCats} />
 		</div>
 		<div class="group">
 			<span class="label">Amount</span>
-			<div class="wrap">
-				<input class="amount" placeholder="Min" inputmode="decimal" bind:value={minText} onchange={() => setAmount('min', minText)} onwheel={(e) => wheel('min', e)} aria-label="Minimum amount" />
-				<input class="amount" placeholder="Max" inputmode="decimal" bind:value={maxText} onchange={() => setAmount('max', maxText)} onwheel={(e) => wheel('max', e)} aria-label="Maximum amount" />
-				<span class="cap dim3">1.5k · 2l · 1cr</span>
-			</div>
+			<AmountFilter />
 		</div>
 		<div class="group">
 			<span class="label">Date</span>
@@ -303,6 +261,10 @@
 	.group {
 		display: grid;
 		gap: calc(5 * var(--dp));
+		min-width: 0;
+	}
+	.group > :global(*) {
+		min-width: 0;
 	}
 	.label {
 		font-size: var(--fs-caption);
@@ -315,16 +277,10 @@
 		gap: calc(5 * var(--dp));
 		align-items: center;
 	}
-	.amount {
-		width: calc(80 * var(--dp));
-		height: calc(26 * var(--dp));
-		padding: 0 calc(8 * var(--dp));
-		border-radius: calc(8 * var(--dp));
-		background: var(--chip);
-		border: 1px solid transparent;
-	}
-	.amount:focus {
-		border-color: var(--accent);
+	.gh {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
 	}
 	.stepper {
 		display: inline-flex;

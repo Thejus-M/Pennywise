@@ -656,6 +656,8 @@ async fn fetch_start(State(app): State<Shared>, Path(id): Path<String>) -> ApiRe
             "lastRun": last,
             "status": fetch::read_status(&bank),
         }));
+        // A bill added before its bank row arrives is filed only by this run.
+        run_auto_link(app2.clone()).await;
         app2.snap_wanted.notify_one();
     });
     Ok(Json(json!({ "ok": true })))
@@ -815,6 +817,21 @@ async fn start_scan(app: Shared) -> bool {
         app.emit("job-done", json!({ "job": "scan", "ok": ok, "error": error }));
     });
     true
+}
+
+/// Files bills against bank rows (receipt-ledger-stitcher `auto-link`). Runs after every
+/// fetch and after every new bill (the scan job), never on a timer.
+async fn run_auto_link(app: Shared) {
+    let Some(reader) = app.cfg.read().await.reader() else { return };
+    if !app.jobs.lock().await.insert("auto-link".into()) {
+        return;
+    }
+    let step = vec![".venv/bin/python".to_string(), "-m".into(), "src.main".into(), "auto-link".into()];
+    if let Err(e) = fetch::run_step(&reader, &step, |_| {}).await {
+        eprintln!("auto-link failed: {e}");
+    }
+    app.jobs.lock().await.remove("auto-link");
+    app.snap_wanted.notify_one();
 }
 
 // ---- file watching --------------------------------------------------------

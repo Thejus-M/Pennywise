@@ -155,20 +155,30 @@ class Store {
 		}
 		return m;
 	});
+	/** Items: every bill item name with its shop prices and history (snapshot.goods, lib/goods.ts). */
+	goods: Any[] = $derived(this.snap?.goods ?? []);
 	receipts: Any[] = $derived(
 		[...(this.snap?.receipts ?? [])].sort((a: Any, b: Any) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
 	);
 	/** transaction id → its linked receipt. */
 	receiptByTxn: Record<string, Any> = $derived.by(() => {
 		const m: Record<string, Any> = {};
-		for (const r of this.snap?.receipts ?? []) if (r.state === 'linked' && r.transactionId) m[r.transactionId] = r;
+		for (const r of this.snap?.receipts ?? []) {
+			if (r.state !== 'linked' || !r.transactionId) continue;
+			m[r.transactionId] = r;
+			for (const id of r.refundIds ?? []) m[id] = r;
+		}
 		return m;
 	});
 	toLink: number = $derived((this.snap?.receipts ?? []).filter((r: Any) => r.state === 'unmatched').length);
 	scanning = $state(false);
 	linkedIds: Record<string, boolean> = $derived.by(() => {
 		const m: Record<string, boolean> = {};
-		for (const r of this.snap?.receipts ?? []) if (r.state === 'linked' && r.transactionId) m[r.transactionId] = true;
+		for (const r of this.snap?.receipts ?? []) {
+			if (r.state !== 'linked' || !r.transactionId) continue;
+			m[r.transactionId] = true;
+			for (const id of r.refundIds ?? []) m[id] = true;
+		}
 		return m;
 	});
 

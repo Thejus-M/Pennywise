@@ -23,6 +23,12 @@
 	const pending = $derived(t.status && t.status !== 'settled');
 	const sub = $derived(t.category ? `${t.category}${t.subcategory ? ' · ' + t.subcategory : ''}` : '');
 
+	// The pencil opens the edit panel. It must not also toggle the row.
+	function editRow(e: Event) {
+		e.stopPropagation();
+		store.edit(t.id);
+	}
+
 	function toggleOpen() {
 		if (store.selectionMode) return toggleSelect();
 		if (open && !store.wide) store.closeRow();
@@ -88,6 +94,11 @@
 						</span>{/if}
 					{#if hasBill}<span class="mark" style="--m: var(--mark-bill)" title="Has a bill">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21z M9.5 8h5 M9.5 11.5h5" /></svg>
+						</span>{/if}
+					{#if open}<span class="mark pencil" style="--m: var(--dim-1, var(--fg))" role="button" tabindex="0" title="Edit name, category and note" aria-label="Edit this payment"
+							onclick={editRow}
+							onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editRow(e); } }}>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3zM13.5 7.5l3 3" /></svg>
 						</span>{/if}
 					{#if t.refundOf !== undefined || t.refundState}<span class="mark" style="--m: var(--mark-refund)" title={t.refundState === 'pending' ? 'Refund pending' : 'Refund'}>
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2" /></svg>
@@ -222,6 +233,15 @@
 		flex: none;
 		display: grid;
 		place-items: center;
+	}
+	.pencil {
+		margin-left: 6px;
+		cursor: pointer;
+		border-radius: 6px;
+	}
+	.pencil:hover,
+	.pencil:focus-visible {
+		opacity: 0.7;
 	}
 	.mark svg {
 		width: 15px;
