@@ -9,6 +9,7 @@
 	import { press } from '#lib/motion.ts';
 	import Header from '#lib/sections/Header.svelte';
 	import ReceiptView from '#lib/receipts/ReceiptView.svelte';
+	import BillMachine from '#lib/receipts/BillMachine.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'all';
@@ -59,7 +60,12 @@
 		for (const f of files) await store.uploadReceipt(f);
 		if (fileEl) fileEl.value = '';
 	}
-	const last = $derived((store.jobLines['scan'] ?? []).slice(-1)[0] ?? '');
+	const scanLines = $derived(store.jobLines['scan'] ?? []);
+	// Hidden by its close button; a new scan shows it again.
+	let machineHidden = $state(false);
+	$effect(() => {
+		if (store.scanning) machineHidden = false;
+	});
 	const r2 = (n: number) => '₹' + M.formatGrouped(Math.abs(Number(n) || 0));
 	const txnName = (r: any) => {
 		const t = r.transactionId ? store.transactions.find((x: any) => x.id === r.transactionId) : null;
@@ -82,11 +88,8 @@
 		</div>
 	</header>
 
-	{#if store.scanning || last}
-		<div class="scan" role="status">
-			{#if store.scanning}<span class="spinner" aria-hidden="true"></span>{/if}
-			<span class="msg">{store.scanning ? 'Reading receipts' : 'Last read'}{last ? ': ' + last : ''}</span>
-		</div>
+	{#if store.scanning || (scanLines.length && !machineHidden)}
+		<BillMachine lines={scanLines} scanning={store.scanning} onclose={() => (machineHidden = true)} />
 	{:else if reader && !reader.reader}
 		<p class="note">Photos are saved, but the receipt reader is not set up on this PC, so nothing is read yet. You can still link a receipt by hand.</p>
 	{/if}

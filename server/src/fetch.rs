@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 
 /// The fetch that runs now. The child itself is owned by the task that waits
@@ -201,13 +201,28 @@ pub async fn run_step(dir: &Path, step: &[String], mut line: impl FnMut(String))
         .kill_on_drop(true)
         .spawn()
         .map_err(|e| format!("{} did not start: {e}", step[0]))?;
-    let mut out = BufReader::new(child.stdout.take().unwrap()).lines();
+    // stdout splits on newline and on NUL too: the receipt reader ends every
+    // live piece (each streamed LLM token) with NUL, so it shows at once.
+    let mut out = BufReader::new(child.stdout.take().unwrap());
     let mut err = BufReader::new(child.stderr.take().unwrap()).lines();
+    let mut pending: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 4096];
     loop {
         tokio::select! {
-            l = out.next_line() => match l { Ok(Some(l)) => line(l), _ => break },
+            n = out.read(&mut buf) => match n {
+                Ok(n) if n > 0 => {
+                    pending.extend_from_slice(&buf[..n]);
+                    for piece in take_pieces(&mut pending) {
+                        line(piece);
+                    }
+                }
+                _ => break,
+            },
             l = err.next_line() => match l { Ok(Some(l)) => line(l), _ => {} },
         }
+    }
+    if !pending.is_empty() {
+        line(String::from_utf8_lossy(&pending).into_owned());
     }
     while let Ok(Some(l)) = err.next_line().await {
         line(l);
@@ -216,9 +231,36 @@ pub async fn run_step(dir: &Path, step: &[String], mut line: impl FnMut(String))
     if status.success() { Ok(()) } else { Err(format!("{} failed ({status})", step[0])) }
 }
 
+/// The complete pieces at the front of `pending` (ended by newline or NUL),
+/// removed from it. Empty pieces after a NUL are dropped; an empty line stays.
+fn take_pieces(pending: &mut Vec<u8>) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    for i in 0..pending.len() {
+        let b = pending[i];
+        if b == b'\n' || b == 0 {
+            if !(b == 0 && i == start) {
+                out.push(String::from_utf8_lossy(&pending[start..i]).into_owned());
+            }
+            start = i + 1;
+        }
+    }
+    pending.drain(..start);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pieces_split_on_newline_and_nul() {
+        let mut p = b"a\0b\nc\0\0d".to_vec();
+        assert_eq!(take_pieces(&mut p), vec!["a", "b", "c"]);
+        assert_eq!(p, b"d");
+        p.extend_from_slice(b"\n\n");
+        assert_eq!(take_pieces(&mut p), vec!["d", ""]);
+    }
 
     #[test]
     fn env_write_keeps_other_lines_and_hides_secrets() {
