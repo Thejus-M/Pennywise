@@ -198,5 +198,9 @@
 	.x:hover { background: var(--fill-hover); color: var(--debit); }
 	.x.add:hover { color: var(--credit); }
 	.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-	.danger { color: var(--debit); }
+	.btn { height: calc(28 * var(--dp)); padding: 0 calc(12 * var(--dp)); border-radius: var(--radius); font: inherit; font-size: var(--fs-caption); font-weight: 700; color: var(--fg); background: var(--fill-normal); border: 1px solid var(--border-normal); cursor: pointer; white-space: nowrap; }
+	.btn:hover:not(:disabled) { background: var(--fill-hover); }
+	.btn:disabled { opacity: 0.45; cursor: default; }
+	.btn.primary { color: var(--accent); background: rgb(var(--accent-rgb) / 0.08); border-color: rgb(var(--accent-rgb) / 0.45); }
+	.btn.danger { color: var(--debit); }
 </style>
