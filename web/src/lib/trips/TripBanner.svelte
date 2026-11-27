@@ -21,24 +21,25 @@
 		</span>
 	</a>
 {:else if always}
-	<a class="trip-banner quiet" href={next ? `/trips/${next.id}` : '/trips'}>
+	<a class="trip-banner quiet lift-on-hover" href={next ? `/trips/${next.id}` : '/trips'}>
 		<span class="p" aria-hidden="true">✈</span>
 		{#if next}
 			<span class="t"><b>{next.name}</b> · {next.startsIn === 1 ? 'tomorrow' : `in ${next.startsIn} days`}</span>
-			<span class="v">{next.budget ? r(next.budget) : 'Trips ›'}</span>
+			<span class="v">{next.budget ? r(next.budget) : 'Trips'}</span>
 		{:else}
-			<span class="t"><b>Trips</b> · plan one, its spending stays together</span>
-			<span class="v">›</span>
+			<span class="t"><b>Trips</b>. Plan one and keep its spending together.</span>
+			<span class="v">Plan</span>
 		{/if}
 	</a>
 {/if}
 
 <style>
-	.trip-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--accent-container); color: var(--accent-text); text-decoration: none; font-size: 13px; }
-	.trip-banner.quiet { background: var(--surface); color: var(--fg); }
+	.trip-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-pill); background: var(--accent-container); color: var(--accent-text); text-decoration: none; font-size: 13px; }
+	.trip-banner.quiet { background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+	.trip-banner:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 	.trip-banner.quiet .p { color: var(--accent-text); }
 	.trip-banner.over { background: var(--debit-container); color: var(--debit); }
 	.p { font-size: 16px; }
 	.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.v { font-family: var(--mono); font-weight: 700; }
+	.v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; }
 </style>

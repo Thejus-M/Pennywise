@@ -33,7 +33,7 @@
 			<input type="password" bind:value={password} autocomplete="current-password" autofocus required />
 		</label>
 		{#if error}<p class="cap debit" role="alert">{error}</p>{/if}
-		<button class="btn" disabled={busy || !password}>{busy ? 'Checking…' : 'Log in'}</button>
+		<button class="btn primary" disabled={busy || !password}>{busy ? 'Checking…' : 'Log in'}</button>
 		<p class="cap dim3">Set or change the password on the PC with <code>penniwise setup</code>.</p>
 	</form>
 </main>
@@ -72,17 +72,6 @@
 	}
 	input:focus {
 		border-color: var(--accent);
-	}
-	.btn {
-		height: calc(28 * var(--dp));
-		border-radius: var(--radius);
-		color: var(--accent);
-		font-weight: 700;
-		background: rgb(var(--accent-rgb) / 0.06);
-		border: 1px solid rgb(var(--accent-rgb) / 0.4);
-	}
-	.btn:disabled {
-		opacity: 0.5;
 	}
 	p {
 		margin: 0;

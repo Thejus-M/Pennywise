@@ -58,14 +58,14 @@
 		{/each}
 	</div>
 	<div class="foot">
-		<button class="add" onclick={add}>+ Item</button>
+		<button class="add" onclick={add}>Add item</button>
 		<span class="check" class:ok={diff !== null && Math.abs(diff) < 0.5} class:off={diff !== null && Math.abs(diff) >= 0.5}>
 			Items <span class="num">{r(sum)}</span>{#if target != null}{' · '}payment <span class="num">{r(target)}</span>{#if diff !== null && Math.abs(diff) >= 0.5}{' · '}{diff > 0 ? 'over' : 'short'} by <span class="num">{r(diff)}</span>{/if}{/if}
 		</span>
 	</div>
 	<div class="buttons">
 		<button class="btn primary" disabled={!valid} onclick={onsave}>{saveLabel}</button>
-		<button class="btn" onclick={oncancel}>Cancel</button>
+		<button class="btn ghost" onclick={oncancel}>Cancel</button>
 	</div>
 </div>
 
@@ -154,20 +154,5 @@
 	.buttons {
 		display: flex;
 		gap: 6px;
-	}
-	.btn {
-		min-height: 32px;
-		padding: 0 12px;
-		border-radius: 10px;
-		font-size: 13px;
-		font-weight: 700;
-		background: var(--chip);
-	}
-	.btn.primary {
-		background: var(--accent-container);
-		color: var(--accent-text);
-	}
-	.btn:disabled {
-		opacity: 0.45;
 	}
 </style>

@@ -249,9 +249,9 @@
 	.count {
 		min-width: calc(14 * var(--dp));
 		height: calc(14 * var(--dp));
-		border-radius: 99px;
+		border-radius: var(--radius-pill);
 		background: var(--accent);
-		color: var(--bg);
+		color: var(--on-accent);
 		display: inline-grid;
 		place-items: center;
 		font-size: calc(9 * var(--dp));
@@ -274,14 +274,14 @@
 		margin-left: 0;
 	}
 	.link {
-		color: var(--accent);
+		color: var(--accent-text);
 		font-weight: 700;
 	}
 	.panel {
 		display: grid;
 		gap: calc(10 * var(--dp));
 		padding: calc(10 * var(--dp)) var(--row-px);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--fill-normal);
 		animation: open var(--t-mid) var(--ease-settle);
 	}
@@ -313,7 +313,7 @@
 		display: inline-flex;
 		align-items: center;
 		height: calc(26 * var(--dp));
-		border-radius: 99px;
+		border-radius: var(--radius-pill);
 		background: var(--chip);
 	}
 	.stepper button {
@@ -321,7 +321,7 @@
 		place-items: center;
 		width: calc(24 * var(--dp));
 		height: 100%;
-		border-radius: 99px;
+		border-radius: var(--radius-pill);
 	}
 	.stepper button:hover {
 		background: var(--chip-hover);
@@ -336,11 +336,11 @@
 		align-items: center;
 	}
 	.done {
-		color: var(--accent);
+		color: var(--accent-text);
 		font-weight: 700;
 		min-height: 32px;
 		padding: 0 calc(8 * var(--dp));
-		border-radius: var(--radius);
+		border-radius: var(--radius-pill);
 	}
 	.done:hover {
 		background: rgb(var(--accent-rgb) / 0.1);
@@ -386,9 +386,9 @@
 		max-height: calc(100dvh - var(--tabbar-h, 72px) - 56px);
 		overflow: auto;
 		overscroll-behavior: contain;
-		border-radius: 18px 18px 0 0;
-		background: var(--bg);
-		border-top: 1px solid var(--border-normal);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		background: var(--raised);
+		border-top: 1px solid var(--line);
 		padding: 0 16px 16px;
 		box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
 		animation: sheet 220ms var(--ease);
@@ -402,14 +402,14 @@
 		z-index: 1;
 		margin: 0 -16px;
 		padding: 12px 16px 10px;
-		background: var(--bg);
+		background: var(--raised);
 		border-bottom: 1px solid var(--sep);
 	}
-	.sheet-head b { font-size: 16px; }
-	.sheet-head .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-container); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+	.sheet-head b { font-size: var(--t-lg); font-weight: 800; letter-spacing: -0.02em; }
+	.sheet-head .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent-container); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
 	.sheet-head .sp { flex: 1; }
-	.sheet-head .reset { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; }
-	.phone .done.top { min-height: 40px; padding: 0 16px; background: var(--accent-container); color: var(--accent-text); border-radius: 12px; }
+	.sheet-head .reset { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; }
+	.phone .done.top { min-height: 44px; padding: 0 18px; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-pill); }
 	@keyframes sheet {
 		from {
 			transform: translateY(40px);

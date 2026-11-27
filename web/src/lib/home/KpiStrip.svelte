@@ -73,18 +73,20 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && calOpen) calOpen = false; }} />
 
-<header class="strip">
-	<div class="month">
-		<button class="nav hit" aria-label={'Previous ' + navWord} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
-		<div class="mname">
-			<span class="seg" role="group" aria-label="Period" use:glide={{ active: 'button.on', radius: '8px' }}>
+<section class="strip" aria-label="The period in figures">
+	<div class="head">
+		<div class="when">
+			<span class="seg" role="group" aria-label="Period" use:glide={{ active: 'button.on', radius: 'var(--radius-pill)' }}>
 				<button class="hit" class:on={isMonth(ym)} aria-pressed={isMonth(ym)} onclick={toMonth}>Month</button>
 				<button class="hit" class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
 				<button class="hit" class:on={range} aria-pressed={range} aria-expanded={calOpen} title="Any first and last day" bind:this={rangeBtn} onclick={openRange}>Range</button>
 			</span>
-			<span class="title-wrap">{#key ym}<span class="title" in:rise={{ x: dir * 18, y: 0, duration: 300 }}>{periodName(ym)}</span>{/key}</span>
+			<h2 class="pw-title title-wrap">{#key ym}<span class="title" in:rise={{ x: dir * 18, y: 0, duration: 300 }}>{periodName(ym)}</span>{/key}</h2>
 		</div>
-		<button class="nav hit" aria-label={'Next ' + navWord} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
+		<div class="navs">
+			<button class="btn ghost nav" aria-label={'Previous ' + navWord} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
+			<button class="btn ghost nav" aria-label={'Next ' + navWord} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
+		</div>
 	</div>
 	{#if calOpen}
 		{#if store.wide}
@@ -99,74 +101,72 @@
 		{/if}
 	{/if}
 
-	<div style="--i: 0" class:stagger-in={intro} class="kpi main">
-		<span class="label">Spent</span>
-		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
-		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
-		{#if moved > 0}<button class="sub excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
-		{#if ms.trips > 0}<a class="sub excl hit" href="/trips" title="Trips are counted apart from everyday spending">excl. <span class="num">{r(ms.trips)}</span> trips</a>{/if}
+	<div class="body">
+		<div style="--i: 0" class:stagger-in={intro} class="card hero main">
+			<span class="eyebrow">Spent</span>
+			<span class="display v" use:countUp={{ value: ms.spent, format: r }}></span>
+			<div class="notes">
+				{#if pace !== null}<span class="pw-tag" class:debit={pace > 0.05} class:credit={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% on last month</span>{/if}
+				{#if moved > 0}<button class="excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>Leaves out <span class="num">{r(moved)}</span> in transfers</button>{/if}
+				{#if ms.trips > 0}<a class="excl hit" href="/trips" title="Trips are counted apart from everyday spending">Leaves out <span class="num">{r(ms.trips)}</span> in trips</a>{/if}
+			</div>
+		</div>
+		<div class="tiles">
+			<div style="--i: 1" class:stagger-in={intro} class="kpi">
+				<span class="label">Money in</span>
+				<span class="v num credit" use:countUp={{ value: ms.income, format: r }}></span>
+			</div>
+			<div style="--i: 2" class:stagger-in={intro} class="kpi">
+				<span class="label">Net</span>
+				<span class="v num" class:credit={ms.net >= 0} class:debit={ms.net < 0} use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
+			</div>
+			<div style="--i: 3" class:stagger-in={intro} class="kpi">
+				<span class="label">Refunded</span>
+				<span class="v num" use:countUp={{ value: ms.refunded, format: r }}></span>
+				<span class="sub" title="A refund is neither money in nor spending. It and the refunded part of its purchase are left out">Not counted</span>
+			</div>
+			<a style="--i: 4" class:stagger-in={intro} class="kpi link" href="/bills">
+				<span class="label">To pay</span>
+				<span class="v num" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
+				<span class="sub"><span class="num">{r(store.billsNext)}</span> this cycle</span>
+			</a>
+			<a style="--i: 5" class:stagger-in={intro} class="kpi link" href="/bills">
+				<span class="label">Credit used</span>
+				<span class="v num" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
+				<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
+			</a>
+			<a style="--i: 6" class:stagger-in={intro} class="kpi link" href="/accounts">
+				<span class="label">Cash in banks</span>
+				<span class="v num" use:countUp={{ value: cash, format: r }}></span>
+			</a>
+			<a style="--i: 7" class:stagger-in={intro} class="kpi link" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
+				<span class="label">To review</span>
+				<span class="v num not-money">{store.toReview}</span>
+				<span class="sub">{store.dupes.length ? `${store.dupes.length} possible cop${store.dupes.length > 1 ? 'ies' : 'y'}` : store.toReview ? 'Rows to check' : 'All done'}</span>
+			</a>
+		</div>
 	</div>
-	<div style="--i: 1" class:stagger-in={intro} class="kpi">
-		<span class="label">Money in</span>
-		<span class="v credit" use:countUp={{ value: ms.income, format: r }}></span>
-	</div>
-	<div style="--i: 2" class:stagger-in={intro} class="kpi">
-		<span class="label">Net</span>
-		<span class="v" class:credit={ms.net >= 0} class:debit={ms.net < 0} use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
-	</div>
-	<div style="--i: 3" class:stagger-in={intro} class="kpi">
-		<span class="label">Refunded</span>
-		<span class="v" use:countUp={{ value: ms.refunded, format: r }}></span>
-		<span class="sub" title="A refund is neither money in nor spending. It and the refunded part of its purchase are left out">not counted</span>
-	</div>
-	<a style="--i: 4" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
-		<span class="label">To pay</span>
-		<span class="v" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
-		<span class="sub"><span class="num">{r(store.billsNext)}</span> this cycle</span>
-	</a>
-	<a style="--i: 5" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
-		<span class="label">Credit used</span>
-		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
-		<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
-	</a>
-	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
-		<span class="label">Cash in banks</span>
-		<span class="v" use:countUp={{ value: cash, format: r }}></span>
-	</a>
-	<a style="--i: 7" class:stagger-in={intro} class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
-		<span class="label">To review</span>
-		<span class="v not-money" class:accent={store.toReview > 0}>{store.toReview}</span>
-		<span class="sub">{store.dupes.length ? `${store.dupes.length} possible cop${store.dupes.length > 1 ? 'ies' : 'y'}` : store.toReview ? 'rows to check' : 'all done'}</span>
-	</a>
-</header>
+</section>
 
 <style>
 	:global(.calscrim) { position: fixed; inset: 0; z-index: 60; border: 0; background: transparent; }
-	:global(.calpop) { position: fixed; z-index: 61; padding: 14px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); width: 320px; }
+	:global(.calpop) { position: fixed; z-index: 61; padding: var(--s-4); border-radius: var(--radius-card); background: var(--raised); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); width: 320px; }
 	.strip {
-		position: relative;
 		display: grid;
-		grid-template-columns: auto repeat(8, minmax(0, 1fr));
-		gap: 1px;
-		border-radius: 14px;
-		overflow: hidden;
-		background: var(--sep);
+		gap: var(--s-4);
 	}
-	.strip > * {
-		background: var(--surface);
-		padding: 10px 14px;
-		min-width: 0;
-	}
-	.month {
+	/* Page head: the period is the page title; the switcher sits above it
+	   as the eyebrow row, the arrows at the right. */
+	.head {
 		display: flex;
-		align-items: center;
-		gap: 4px;
-		padding: 6px 8px;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-6);
 	}
-	.mname {
+	.when {
 		display: grid;
-		min-width: 120px;
-		text-align: center;
+		gap: var(--s-2);
+		min-width: 0;
 	}
 	.title-wrap {
 		display: grid;
@@ -175,50 +175,95 @@
 	.title-wrap > .title {
 		grid-area: 1 / 1;
 	}
-	.title {
-		font-size: 15px;
-		font-weight: 700;
-	}
 	.seg {
 		display: inline-flex;
-		justify-content: center;
+		justify-self: start;
 		gap: 2px;
+		padding: 2px;
+		border-radius: var(--radius-pill);
+		background: var(--fill-normal);
 	}
 	.seg button {
-		padding: 1px 8px;
-		border-radius: 8px;
-		font-size: 11px;
-		font-weight: 600;
-		color: var(--dim-3);
+		min-height: 28px;
+		padding: 0 var(--s-3);
+		border-radius: var(--radius-pill);
+		font-size: var(--t-label);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--dim-2);
+	}
+	.seg button:hover:not(.on) {
+		color: var(--fg);
 	}
 	.seg button.on {
-		color: var(--accent-text);
+		background: var(--accent);
+		color: var(--on-accent);
 		transition: color var(--t-mid) var(--ease-out);
 	}
-	@media (max-width: 899px) {
-		.seg button {
-			padding: 6px 12px;
-			font-size: 13px;
-		}
+	.navs {
+		display: flex;
+		gap: var(--s-1);
 	}
 	.nav {
-		width: 28px;
-		height: 28px;
-		border-radius: 8px;
+		width: var(--ctl-h);
+		padding: 0;
+	}
+	/* Body: the one hero figure, then seven quiet figures in a grid. */
+	.body {
 		display: grid;
-		place-items: center;
-		color: var(--dim-1);
+		grid-template-columns: minmax(280px, 4fr) 8fr;
+		gap: var(--s-3);
 	}
-	.nav:hover:not(:disabled) {
-		background: var(--fill-hover);
+	.main {
+		display: grid;
+		align-content: center;
+		gap: var(--s-2);
+		min-width: 0;
 	}
-	.nav:disabled {
-		opacity: 0.3;
+	.main .v {
+		color: var(--fg);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.notes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		margin-top: var(--s-1);
+	}
+	.excl {
+		padding: 0;
+		background: none;
+		border: 0;
+		text-align: left;
+		font-size: var(--t-xs);
+		color: var(--dim-2);
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.excl:hover {
+		color: var(--fg);
+		text-decoration: underline;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1px;
+		border-radius: var(--radius-card);
+		overflow: hidden;
+		background: var(--line);
+		box-shadow: inset 0 0 0 1px var(--line);
 	}
 	.kpi {
 		display: grid;
 		align-content: start;
-		gap: 1px;
+		gap: 2px;
+		min-width: 0;
+		padding: var(--s-3) var(--s-4);
+		background: var(--surface);
 		text-decoration: none;
 		color: inherit;
 		transition: background-color var(--t-fast) var(--ease-out);
@@ -226,88 +271,62 @@
 	.kpi.link:hover {
 		background: var(--raised);
 	}
+	.kpi.link:focus-visible {
+		outline-offset: -2px;
+	}
 	.label {
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--t-label);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 		color: var(--dim-3);
 		white-space: nowrap;
 	}
-	.v {
-		font-size: 18px;
+	.kpi .v {
+		font-size: var(--t-lg);
 		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	.main .v {
-		font-size: 22px;
-	}
 	.sub {
-		font-size: 11px;
+		font-size: var(--t-xs);
 		color: var(--dim-2);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	/* Wraps instead of cutting the word (QA R1-14). */
-	.excl {
-		white-space: normal;
-		overflow: visible; /* the 44 px .hit area must not be clipped (QA R2-5) */
-		padding: 0;
-		background: none;
-		border: 0;
-		text-align: left;
-		cursor: pointer;
-	}
-	.excl:hover {
-		color: var(--fg);
-		text-decoration: underline;
-	}
-	.sub.up {
-		color: var(--debit);
-	}
-	.sub.down {
-		color: var(--credit);
-	}
 	.meter {
 		display: block;
-		height: 4px;
-		margin-top: 4px;
-		border-radius: 2px;
+		height: 8px;
+		margin-top: var(--s-1);
+		border-radius: var(--radius-pill);
 		background: var(--track);
 		overflow: hidden;
 	}
 	.meter span {
 		display: block;
 		height: 100%;
-		background: currentColor;
-		color: var(--accent);
+		border-radius: inherit;
+		background: var(--accent);
 	}
-	@media (max-width: 1360px) {
-		.strip {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-		.month {
-			grid-column: span 1;
+	@media (max-width: 1180px) {
+		.body {
+			grid-template-columns: 1fr;
 		}
 	}
-	/* Phones (Insights page): two figures a row, the month switcher on top. */
+	/* Phones (Insights page): two figures a row, 44px targets. */
 	@media (max-width: 899px) {
-		.strip {
+		.tiles {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.month {
-			grid-column: span 2;
-			justify-content: space-between;
+		.seg button {
+			min-height: 40px;
+			padding: 0 var(--s-4);
 		}
-		.nav {
-			width: 44px;
-			height: 44px;
-		}
-		.strip > * {
-			padding: 12px 14px;
+		.kpi {
+			padding: var(--s-3) var(--s-4);
+			min-height: 72px;
 		}
 	}
 </style>

@@ -117,11 +117,17 @@
 		{#if paneOpen}<button class="pane-scrim" aria-label="Close filters" onclick={closePane}></button>{/if}
 		<div class="filters" class:open={paneOpen} bind:this={paneEl}><FiltersPane /></div>
 		<section class="center" aria-label="Transactions">
-			<div class="top">
-				<h1>Transactions</h1>
-				<span class="count">{store.filtered.length} of {store.transactions.length} · net <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span>
-					<button class="btn small ghost" title="Download the rows shown as CSV" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported ✓' : 'Export CSV'}</span>{/key}</button></span>
-			</div>
+			<header class="pw-head top">
+				<div class="titles">
+					<span class="eyebrow">{store.filtered.length} of {store.transactions.length} rows</span>
+					<h1 class="pw-title">Transactions</h1>
+				</div>
+				<div class="net">
+					<span class="eyebrow">Net shown</span>
+					<span class="net-fig" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span>
+				</div>
+				<button class="btn ghost" title="Download the rows shown as CSV" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported' : 'Export CSV'}</span>{/key}</button>
+			</header>
 			<ReviewBar />
 			<label class="search">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
@@ -138,7 +144,7 @@
 				/>
 			</label>
 			<div class="midbar">
-				<button class="btn small" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={togglePane}>
+				<button class="btn" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={togglePane}>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
 					Filters{#if store.filterCount > 0}<span class="badge">{store.filterCount}</span>{/if}
 				</button>
@@ -175,10 +181,13 @@
 {:else}
 	<main class="feed">
 		<Header back />
-		<h1 class="ptitle">Transactions</h1>
+		<div class="ptitle">
+			<span class="eyebrow">{store.filtered.length} of {store.transactions.length} rows</span>
+			<h1 class="pw-title">Transactions</h1>
+		</div>
 		<ReviewBar />
 		<FilterBar bind:searchEl showCount={false} />
-		<p class="phone-count">{store.filtered.length} of {store.transactions.length} rows <button class="link" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported ✓' : 'Export CSV'}</span>{/key}</button></p>
+		<p class="phone-count"><span>Net shown <span class="num" class:debit={total < 0} class:credit={total > 0}>{total < 0 ? '-' : '+'}₹{M.formatGrouped(Math.abs(total))}</span></span><button class="btn ghost" onclick={exportNow}>{#key exported}<span in:popIn={{ duration: 260 }}>{exported ? 'Exported' : 'Export CSV'}</span>{/key}</button></p>
 		<TxnList rows={store.rows} />
 	</main>
 {/if}
@@ -191,7 +200,7 @@
 		height: 100dvh;
 		max-width: var(--page-max);
 		margin: 0 auto;
-		padding: 16px 28px 0;
+		padding: var(--s-4) var(--page-pad) 0;
 	}
 	.midbar,
 	.pane-scrim {
@@ -241,17 +250,17 @@
 			stroke-linecap: round;
 		}
 		.midbar .btn.on {
+			background: var(--accent-container);
 			color: var(--accent-text);
-			font-weight: 700;
 		}
 		.midbar .badge {
 			min-width: 16px;
 			height: 16px;
 			margin-left: 4px;
 			padding: 0 4px;
-			border-radius: 99px;
+			border-radius: var(--radius-pill);
 			background: var(--accent);
-			color: var(--bg);
+			color: var(--on-accent);
 			display: inline-grid;
 			place-items: center;
 			font-size: 10px;
@@ -259,7 +268,8 @@
 		}
 		.midbar .link {
 			margin-left: auto;
-			min-height: 32px;
+			min-height: var(--ctl-h);
+			padding: 0 var(--s-2);
 			color: var(--accent-text);
 			font-weight: 600;
 			font-size: 13px;
@@ -278,19 +288,25 @@
 		min-height: 0;
 	}
 	.top {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
-		padding-top: 6px;
+		align-items: flex-end;
+		padding-top: var(--s-2);
 	}
-	h1 {
-		margin: 0;
+	.titles {
+		display: grid;
+		gap: var(--s-1);
+		margin-right: auto;
+	}
+	.net {
+		display: grid;
+		justify-items: end;
+		gap: var(--s-1);
+	}
+	.net-fig {
 		font-size: var(--t-xl);
-	}
-	.count {
-		font-size: 13px;
-		color: var(--dim-2);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+		line-height: 1;
 	}
 	.search {
 		position: relative;
@@ -311,9 +327,10 @@
 		width: 100%;
 		height: 46px;
 		padding: 0 16px 0 42px;
-		border-radius: 23px;
+		border-radius: var(--radius-pill);
 		background: var(--surface);
 		border: 1px solid transparent;
+		box-shadow: inset 0 0 0 1px var(--line);
 		font-size: 15px;
 	}
 	.search input:focus {
@@ -329,6 +346,7 @@
 		padding: 0 4px 24px;
 		border-radius: var(--radius-card) var(--radius-card) 0 0;
 		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--line);
 	}
 	.detail {
 		padding: 12px 4px 24px;
@@ -348,11 +366,13 @@
 	.detail :global(.panel.side) {
 		background: var(--surface);
 		border-radius: var(--radius-card);
-		padding: 20px !important;
+		padding: var(--s-5) !important;
+		box-shadow: inset 0 0 0 1px var(--line);
 		align-content: start;
 	}
 	.hint {
-		padding: 20px;
+		padding: var(--s-5);
+		box-shadow: inset 0 0 0 1px var(--line);
 		border-radius: var(--radius-card);
 		background: var(--surface);
 		color: var(--dim-2);
@@ -368,19 +388,23 @@
 		gap: 6px 14px;
 	}
 	.hint dt {
+		justify-self: start;
+		padding: 0 var(--s-2);
+		border-radius: var(--radius-sm);
+		background: var(--fill-selected);
 		font-family: var(--mono);
+		font-size: var(--t-xs);
 		font-weight: 700;
+		line-height: 22px;
 		color: var(--fg);
 	}
 	.hint dd {
 		margin: 0;
 	}
-	.count .btn {
-		margin-left: 8px;
-	}
 	.ptitle {
-		margin: 0 4px;
-		font-size: var(--t-xl);
+		display: grid;
+		gap: var(--s-1);
+		margin: var(--s-2) var(--s-1) 0;
 	}
 	.phone-count {
 		display: flex;
@@ -390,10 +414,8 @@
 		font-size: 13px;
 		color: var(--dim-2);
 	}
-	.phone-count .link {
-		min-height: 40px;
-		color: var(--accent-text);
-		font-weight: 600;
+	.phone-count .btn {
+		margin-right: calc(-1 * var(--s-3));
 	}
 	.feed {
 		width: min(100%, 560px);

@@ -180,7 +180,7 @@
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2" /></svg>
 						</span>{/if}
 				</span>
-				<span class="amt" class:debit={!isLeg && t.amount < 0} class:credit={!isLeg && t.amount > 0} class:xfer={isLeg}>{M.formatAmount(t)}</span>
+				<span class="amt num" class:debit={!isLeg && t.amount < 0} class:credit={!isLeg && t.amount > 0} class:xfer={isLeg}>{M.formatAmount(t)}</span>
 			</span>
 			<span class="r meta">
 				<span class="where">
@@ -217,7 +217,7 @@
 
 <style>
 	.avw { position: relative; display: inline-flex; flex: none; -webkit-touch-callout: none; user-select: none; }
-	.cattip { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); padding: 6px 10px; border-radius: 10px; background: var(--raised); color: var(--fg); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+	.cattip { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); padding: 6px 10px; border-radius: var(--radius-sm); background: var(--raised); color: var(--fg); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 	.spl { display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim-1); font-size: 11px; font-weight: 600; }
 	.spl.open { color: var(--pending); }
 	.spl svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -227,10 +227,10 @@
 		gap: 12px;
 		min-height: 60px;
 		padding: 8px 12px;
-		border-radius: 16px;
+		border-radius: var(--radius);
 		cursor: pointer;
 		outline-offset: -2px;
-		transition: background-color 120ms var(--ease);
+		transition: background-color var(--t-fast) var(--ease-out);
 	}
 	@media (hover: hover) {
 		.row:hover {
@@ -313,7 +313,7 @@
 	.cmark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; }
 	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.cmark.ok { color: var(--credit); }
-	button.cmark { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+	button.cmark { padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radius-sm); }
 	button.cmark::after { content: ''; position: absolute; inset: -10px; }
 	button.cmark { position: relative; }
 	button.cmark:hover { background: var(--fill-hover); }
@@ -339,7 +339,7 @@
 	.pencil {
 		margin-left: 6px;
 		cursor: pointer;
-		border-radius: 6px;
+		border-radius: var(--radius-sm);
 	}
 	.pencil:hover,
 	.pencil:focus-visible {
@@ -390,7 +390,7 @@
 		font-size: 11px;
 		font-weight: 700;
 		padding: 1px 7px;
-		border-radius: 8px;
+		border-radius: var(--radius-sm);
 		background: color-mix(in srgb, var(--pending) 18%, transparent);
 		color: var(--pending);
 	}
@@ -404,7 +404,7 @@
 		min-height: 44px;
 		padding: 4px 10px;
 		gap: 10px;
-		border-radius: 10px;
+		border-radius: var(--radius-sm);
 	}
 	.row.compact .body {
 		gap: 0;
@@ -424,9 +424,9 @@
 		min-width: 96px;
 		text-align: right;
 	}
-	.rec { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--credit) 14%, transparent); color: var(--credit); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	.rec { flex: none; padding: 0 7px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--credit) 14%, transparent); color: var(--credit); font-size: 11px; font-weight: 600; line-height: 1.6; }
 	@media (max-width: 899px) { .cat-wide { display: none; } }
-	.rfd { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	.rfd { flex: none; padding: 0 7px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
 	.rfd.wait { background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); }
-	.trip { flex: none; padding: 0 6px; border-radius: 6px; background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.trip { flex: none; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

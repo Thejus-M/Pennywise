@@ -247,7 +247,7 @@
 						<tr class:best={x.shop === g.cheapest && g.shops.length > 1}>
 							<td>
 								{sn(x.shop)}
-								{#if x.shop === g.cheapest && g.shops.length > 1}<span class="tag good">cheapest</span>{/if}
+								{#if x.shop === g.cheapest && g.shops.length > 1}<span class="pw-tag credit">cheapest</span>{/if}
 								<span class="sub"> · {ago(x.lastDate)}</span>
 							</td>
 							<td class="r num">{x.count}</td>
@@ -315,7 +315,7 @@
 							<datalist id="goods-keys">
 								{#each all.filter((x) => x.key !== g.key) as x (x.key)}<option value={x.key}></option>{/each}
 							</datalist>
-							<button class="btn small" onclick={() => merge(g)} disabled={!mergeInto.trim()}>Merge</button>
+							<button class="btn primary" onclick={() => merge(g)} disabled={!mergeInto.trim()}>Merge</button>
 						</div>
 					{/if}
 				</div>
@@ -324,23 +324,28 @@
 	</div>
 {/snippet}
 
-<main class="page" class:wide={store.wide}>
+<main class="pw-page items-page" class:wide={store.wide}>
 	{#if !store.wide && !selected}<Header back />{/if}
 
 	{#if !store.snap}
-		<p class="muted">Loading items…</p>
+		<header class="pw-head"><div><span class="eyebrow">Bought on bills</span><h1 class="pw-title">Items</h1></div></header>
+		<p class="muted" role="status">Loading items…</p>
 	{:else if !all.length}
-		<header class="top"><h1>Items</h1></header>
+		<header class="pw-head"><div><span class="eyebrow">Bought on bills</span><h1 class="pw-title">Items</h1></div></header>
 		<section class="card empty">
-			<p>No items yet.</p>
+			<p class="etitle">No items yet</p>
 			<p class="sub">Items come from Food Out and Groceries bills. File a bill in one of them to see its items.</p>
 		</section>
 	{:else if store.wide}
-		<header class="top">
-			<h1>Items</h1>
-			<span class="sub" aria-live="polite">
-				{rows.length} of {all.length}{#if shown.known && shown.spend}{' · '}<span class="num">{rupees(shown.spend)}</span> spent{/if}
-			</span>
+		<header class="pw-head">
+			<div class="titles">
+				<span class="eyebrow">Bought on bills</span>
+				<h1 class="pw-title">Items</h1>
+			</div>
+			<div class="figure" aria-live="polite">
+				{#if shown.known}<span class="eyebrow">Spent on {rows.length} of {all.length} items</span><span class="display">{rupees(shown.spend)}</span>
+				{:else}<span class="eyebrow">Showing</span><span class="display">{rows.length} <span class="of">of {all.length}</span></span>{/if}
+			</div>
 			<label class="search">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
 				<input bind:this={searchEl} type="search" placeholder="Search items" aria-label="Search items" value={params.query}
@@ -354,7 +359,7 @@
 			</aside>
 			<section class="card list" aria-label="Items">
 				{#if !rows.length}
-					<p class="muted">No item matches these filters.</p>
+					<div class="nomatch"><p class="muted">No item matches these filters.</p>{#if activeCount}<button class="btn" onclick={clearAll}>Clear filters</button>{/if}</div>
 				{:else}
 					<table class="tbl items">
 						<thead>
@@ -391,7 +396,7 @@
 										<span class="cell">
 											{#if g.shops.length > 1}
 												<span class="shop" title={sn(g.cheapest)}>{sn(g.cheapest)}</span><span class="num sub">{rupees(s.cheapestPrice)}</span>
-												{#if s.saving}<span class="tag good" title="Per {unitOf(g)}, against where it was last bought">−{rupees(s.saving)}</span>{/if}
+												{#if s.saving}<span class="pw-tag credit" title="Per {unitOf(g)}, against where it was last bought">−{rupees(s.saving)}</span>{/if}
 											{:else}
 												<span class="none" title="Bought at one shop only">one shop</span>
 											{/if}
@@ -417,16 +422,17 @@
 		</div>
 	{:else if selected}
 		{@const s = st(selected)}
-		<div class="phonedetail card">
+		<div class="phonedetail card hero">
 			<div class="dhead">
 				<div>
+					<span class="eyebrow">Item</span>
 					<h2>{selected.name}</h2>
 					<span class="sub">{goodCategory(selected)} · {s.count} purchase{s.count === 1 ? '' : 's'}</span>
 				</div>
-				<button class="btn ghost small" onclick={closeDetail} aria-label="Back to items">Back</button>
+				<button class="btn ghost" onclick={closeDetail} aria-label="Back to items">Back</button>
 			</div>
 			<div class="headline">
-				<span class="big num">{perUnit(selected, selected.lastPrice)}</span>
+				<span class="display">{perUnit(selected, selected.lastPrice)}</span>
 				{@render delta(s.change)}
 				<span class="sub">at {sn(s.lastShop)}, {ago(selected.lastDate)}</span>
 			</div>
@@ -438,10 +444,12 @@
 			{@render breakdown(selected)}
 		</div>
 	{:else}
-		<header class="top">
-			<h1>Items</h1>
-			<span class="sub" aria-live="polite">{rows.length} of {all.length}</span>
-			<button class="btn ghost small" onclick={() => (sheetOpen = true)} aria-haspopup="dialog">
+		<header class="pw-head">
+			<div class="titles">
+				<span class="eyebrow">Bought on bills</span>
+				<h1 class="pw-title">Items</h1>
+			</div>
+			<button class="btn ghost" onclick={() => (sheetOpen = true)} aria-haspopup="dialog">
 				Filter{#if activeCount} <span class="n">{activeCount}</span>{/if}
 			</button>
 		</header>
@@ -457,8 +465,12 @@
 				{#if params.sort !== 'name'}<Chip active onclick={() => setParams({ sort: '' })}>{SORTS.find((s) => s.id === params.sort)?.label} ×</Chip>{/if}
 			</div>
 		{/if}
+		<div class="figure phone" aria-live="polite">
+			{#if shown.known}<span class="eyebrow">Spent on {rows.length} of {all.length} items</span><span class="display">{rupees(shown.spend)}</span>
+			{:else}<span class="eyebrow">Showing</span><span class="display">{rows.length} <span class="of">of {all.length}</span></span>{/if}
+		</div>
 		{#if !rows.length}
-			<p class="muted">No item matches these filters.</p>
+			<div class="nomatch"><p class="muted">No item matches these filters.</p><button class="btn" onclick={clearAll}>Clear filters</button></div>
 		{:else}
 			<ul class="cards">
 				{#each rows as g (g.key)}
@@ -475,7 +487,7 @@
 							</span>
 							<span class="isub">Last at {sn(s.lastShop)} · {ago(g.lastDate)}</span>
 							{#if g.shops.length > 1}
-								<span class="isub">Cheapest at {sn(g.cheapest)} <span class="num">{rupees(s.cheapestPrice)}</span>{#if s.saving} <span class="tag good">−{rupees(s.saving)}</span>{/if}</span>
+								<span class="isub">Cheapest at {sn(g.cheapest)} <span class="num">{rupees(s.cheapestPrice)}</span>{#if s.saving} <span class="pw-tag credit">−{rupees(s.saving)}</span>{/if}</span>
 							{/if}
 							<span class="isub">{s.count} buy{s.count === 1 ? '' : 's'}{#if s.totalSpend != null}{' · '}<span class="num">{rupees(s.totalSpend)}</span> spent{/if}</span>
 						</button>
@@ -492,38 +504,43 @@
 					{#if activeCount}<button class="linkish" onclick={clearAll}>Clear</button>{/if}
 				</div>
 				{@render filters()}
-				<button class="btn full" onclick={() => (sheetOpen = false)}>Show {rows.length} item{rows.length === 1 ? '' : 's'}</button>
+				<button class="btn primary full" onclick={() => (sheetOpen = false)}>Show {rows.length} item{rows.length === 1 ? '' : 's'}</button>
 			</div>
 		{/if}
 	{/if}
 </main>
 
 <style>
-	.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 8px 0 12px; }
-	.top h1 { margin: 0; font-size: var(--fs-title); }
+	.items-page { max-width: none; }
+	.titles { display: grid; gap: var(--s-1); }
+	.figure { display: grid; gap: var(--s-1); justify-items: end; text-align: right; }
+	.figure.phone { justify-items: start; text-align: left; }
+	.of { font-size: var(--t-lg); font-weight: 700; color: var(--dim-2); letter-spacing: 0; }
+	.etitle { font-size: var(--t-md); font-weight: 750; color: var(--fg); }
+	.nomatch { display: grid; justify-items: start; gap: var(--s-3); padding: var(--s-4) var(--s-2); }
 	.muted, .sub { color: var(--dim-2); }
 	.n { opacity: 0.6; margin-left: 2px; }
-	.cap { display: block; font-size: 11px; font-weight: 600; color: var(--dim-3); margin-bottom: 6px; }
+	.cap { display: block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim-3); margin-bottom: var(--s-2); }
 	.fgroup { margin-bottom: 14px; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.chips.active { margin-bottom: 10px; }
-	.linkish { background: none; border: 0; padding: 0; color: var(--accent-text, var(--accent)); cursor: pointer; font: inherit; font-weight: 600; }
+	.linkish { background: none; border: 0; padding: 0; min-height: 32px; color: var(--accent-text, var(--accent)); cursor: pointer; font: inherit; font-weight: 600; }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.empty p { margin: 4px 0; }
 
 	/* Search: a full-pill field with the stroke magnifier inset (DESIGN.md Inputs). */
-	.search { position: relative; display: block; margin-left: auto; flex: 0 1 300px; min-width: 180px; }
-	.search.full { margin: 0 0 10px; }
+	.search { position: relative; display: block; flex: 0 1 300px; min-width: 180px; }
+	.search.full { margin: 0; flex: none; }
 	.search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--dim-3); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 	.search input {
-		display: block; width: 100%; box-sizing: border-box; height: 42px; padding: 0 16px 0 42px;
-		border-radius: 21px; background: var(--surface); border: 1px solid transparent; outline: none;
+		display: block; width: 100%; box-sizing: border-box; height: var(--ctl-h); padding: 0 16px 0 42px;
+		border-radius: var(--radius-pill); background: var(--surface); border: 1px solid transparent; outline: none;
 	}
-	.search input:focus { border-color: var(--accent); }
+	.search input:focus-visible { border-color: var(--accent); }
 	.search input::placeholder { color: var(--dim-4); }
 
 	/* Wide: filters | the table, full width. A row opens in place. */
-	.desk { display: grid; gap: 12px; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+	.desk { display: grid; gap: var(--s-3); grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
 	.side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 	.list { padding-top: 4px; container-type: inline-size; min-width: 0; }
 
@@ -564,9 +581,7 @@
 	.spark circle { fill: var(--accent); }
 	.none { color: var(--dim-4); }
 
-	.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 7px; line-height: 1.5; }
-	.tag.good { color: var(--credit); background: color-mix(in srgb, var(--credit) 16%, transparent); }
-
+	
 	/* The table sheds its least needed columns as it narrows. */
 	@container (max-width: 1240px) { .c-qty, .c-trend { display: none; } }
 	@container (max-width: 1080px) { .c-cat, .c-range { display: none; } }
@@ -577,7 +592,7 @@
 	.bd {
 		display: grid; gap: 12px 20px; padding: 12px 12px 16px;
 		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(240px, 0.9fr);
-		margin: 0 0 4px; border-radius: 12px; background: var(--bg);
+		margin: 0 0 4px; border-radius: var(--radius); background: var(--bg);
 	}
 	@container (max-width: 1080px) {
 		.bd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -585,7 +600,7 @@
 		.bd-trend h3 { grid-column: 1 / -1; }
 		.bd-trend .settings { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; }
 	}
-	.bd h3 { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 6px; font-size: 13px; font-weight: 700; color: var(--dim-1); }
+	.bd h3 { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 8px; font-size: var(--t-md); font-weight: 750; color: var(--fg); }
 	.bd h3 .sub { font-weight: 400; font-size: 12px; }
 	.mini td, .mini th { white-space: nowrap; }
 	.mini td { height: 30px; font-size: 12px; }
@@ -603,34 +618,34 @@
 	.settings { display: grid; gap: 10px; margin-top: 12px; }
 	.field { display: flex; flex-direction: column; }
 	.field select {
-		height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid transparent;
-		background: var(--raised); color: var(--fg); cursor: pointer;
+		height: 36px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid transparent;
+		background: var(--raised); color: var(--fg); cursor: pointer; min-height: var(--ctl-h);
 	}
 	.field select:hover { background: var(--fill-hover); }
 	.field select:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px; }
-	.merge input { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: var(--raised); color: var(--fg); }
-	.merge input:focus { border-color: var(--accent); outline: none; }
+	.merge input { height: var(--ctl-h); padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--raised); color: var(--fg); }
+	.merge input:focus-visible { border-color: var(--accent); outline: none; }
 	.merge .row { display: flex; gap: 8px; margin-top: 6px; }
 	.merge input { flex: 1; min-width: 0; }
 	.merge .sub { margin: 6px 0 0; font-size: 12px; }
 
 	/* Phone and tablet: cards, a sheet for filters, the item as its own page. */
-	.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+	.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 	.item { display: grid; gap: 4px; width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; border: 0; }
 	.irow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-	.iname { font-weight: 600; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.iprice { font-weight: 600; white-space: nowrap; }
+	.iname { font-size: var(--t-md); font-weight: 750; color: var(--fg); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.iprice { font-weight: 700; color: var(--fg); white-space: nowrap; }
 	.ispark { display: inline-flex; align-items: center; gap: 6px; }
 	.isub { color: var(--dim-2); font-size: 12px; }
 	.scrim { position: fixed; inset: 0; background: var(--scrim); border: 0; z-index: 20; }
 	.sheet {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 85vh; overflow: auto;
-		background: var(--raised); border-radius: 18px 18px 0 0; padding: 16px; box-sizing: border-box;
+		background: var(--raised); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--s-5); box-sizing: border-box;
 		padding-bottom: calc(16px + env(safe-area-inset-bottom));
 	}
 	.shead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 	.full { display: block; width: 100%; }
-	.phonedetail { padding: 14px; }
+	.phonedetail { padding: var(--s-5) var(--s-6) var(--s-6); }
 	.phonedetail .bd { grid-template-columns: minmax(0, 1fr); padding: 0; background: none; margin-top: 12px; }
 	.phonedetail .bd > section { min-width: 0; }
 	.phonedetail .mini td:nth-child(-n + 2) { white-space: normal; }
@@ -638,23 +653,23 @@
 	.phonedetail .trend { max-width: 100%; }
 	.phonedetail .bd-trend { grid-column: auto; }
 	.dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-	.dhead h2 { margin: 0; font-size: var(--fs-subtitle); text-transform: capitalize; }
-	.headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 12px 0; }
-	.big { font-size: 22px; font-weight: 700; }
+	.dhead h2 { margin: var(--s-1) 0 2px; font-size: var(--t-xl); font-weight: 800; letter-spacing: -0.02em; text-transform: capitalize; }
+	.headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: var(--s-5) 0; }
 	.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
-	.facts div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--chip); }
-	.facts dt { font-size: 11px; font-weight: 600; color: var(--dim-3); }
+	.facts div { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface); }
+	.facts dt { font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim-3); }
 	.facts dd { margin: 0; }
 	.facts .range { flex-direction: column; align-items: flex-start; gap: 4px; }
 
 	@media (pointer: coarse) {
-		.chips :global(button), .item { min-height: 44px; }
+		.chips :global(button), .item, .linkish { min-height: 44px; }
 		.bill { display: inline-block; padding: 12px 0; }
 	}
 	@media (max-width: 899px) {
 		.desk { grid-template-columns: 1fr; }
 		.side { display: none; }
 	}
+	@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 	@media (max-width: 380px) {
 		.facts { grid-template-columns: 1fr 1fr; }
 		.phonedetail .bd-shops .mini th:nth-child(4), .phonedetail .bd-shops .mini td:nth-child(4) { display: none; }

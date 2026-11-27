@@ -27,8 +27,8 @@
 
 <div class="picker">
 	<div class="head">
-		<b>Which payment was this receipt for?</b>
-		<button class="x" onclick={oncancel}>Cancel</button>
+		<h3>Which payment was this for?</h3>
+		<button class="btn ghost" onclick={oncancel}>Cancel</button>
 	</div>
 	<input bind:value={q} placeholder="Search payee or amount" aria-label="Search payments" />
 	{#if list.length === 0}
@@ -61,20 +61,15 @@
 		justify-content: space-between;
 		font-size: 14px;
 	}
-	.x {
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--dim-1);
-		padding: 4px 8px;
-		border-radius: 8px;
-	}
-	.x:hover {
-		background: var(--fill-hover);
+	h3 {
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: 750;
 	}
 	input {
-		height: 36px;
-		padding: 0 12px;
-		border-radius: 10px;
+		min-height: var(--ctl-h);
+		padding: 0 var(--s-4);
+		border-radius: var(--radius-pill);
 		background: var(--raised);
 		border: 1px solid transparent;
 		font-size: 14px;
@@ -101,8 +96,9 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		min-height: 44px;
 		padding: 6px 8px;
-		border-radius: 10px;
+		border-radius: var(--radius-sm);
 		text-align: left;
 	}
 	li button:hover {

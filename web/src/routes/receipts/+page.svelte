@@ -76,11 +76,12 @@
 
 <svelte:head><title>Receipts · pennywise</title></svelte:head>
 
-<main class="page" class:wide={store.wide}>
+<main class="pw-page rc" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
-	<header class="top">
-		<div>
-			<h1>Receipts</h1>
+	<header class="pw-head">
+		<div class="ttl">
+			<span class="eyebrow">{store.toLink > 0 ? `${store.toLink} to link` : `${store.receipts.length} ${store.receipts.length === 1 ? 'bill' : 'bills'}`}</span>
+			<h1 class="pw-title">Receipts</h1>
 			<p class="lead">Photos of shop bills. Link each one to the payment it was for.</p>
 		</div>
 		<div class="add">
@@ -98,14 +99,17 @@
 
 	<nav class="tabs" aria-label="Receipt groups">
 		{#each tabs as [t, label] (t)}
-			<button class:on={tab === t} use:press onclick={() => { tabSettled = true; tab = t; }}>{label} <span class="n">{count(t)}</span></button>
+			<button class:on={tab === t} aria-pressed={tab === t} use:press onclick={() => { tabSettled = true; tab = t; }}>{label} <span class="n">{count(t)}</span></button>
 		{/each}
 	</nav>
 
 	<div class="split" class:open={!!sel}>
 		<section class="card list" aria-label="Receipts">
 			{#if list.length === 0}
-				<p class="empty">{tab === 'unmatched' ? 'Every receipt is linked.' : 'No receipts here.'}</p>
+				<div class="empty">
+					<p class="e1">{tab === 'unmatched' ? 'Every receipt is linked' : store.receipts.length === 0 ? 'No receipts yet' : 'No receipts in this group'}</p>
+					<p class="e2">{store.receipts.length === 0 ? 'Add a photo of a shop bill to start.' : 'Pick another group above.'}</p>
+				</div>
 			{:else}
 				<ul>
 					{#each list as r (r.id)}
@@ -122,7 +126,7 @@
 								</span>
 								<span class="right">
 									<span class="num">{r2(r.total)}</span>
-									<span class="st s-{r.state}">{({ unmatched: 'to link', linked: 'linked', cash: 'cash', ignored: 'not a bill' } as Record<string, string>)[r.state] ?? r.state}</span>
+									<span class="pw-tag" class:accent={r.state === 'unmatched'} class:credit={r.state === 'linked'}>{({ unmatched: 'to link', linked: 'linked', cash: 'cash', ignored: 'not a bill' } as Record<string, string>)[r.state] ?? r.state}</span>
 								</span>
 							</button>
 						</li>
@@ -141,125 +145,97 @@
 </main>
 
 <style>
-	.page {
-		width: min(100%, 560px);
-		margin: 0 auto;
-		padding: 12px 12px 48px;
-		display: grid;
-		gap: 12px;
-	}
-	.page.wide {
+	.rc {
 		width: 100%;
+		max-width: 560px;
+	}
+	.rc.wide {
 		max-width: var(--page-max);
-		padding: var(--s-4) 28px var(--s-8);
 	}
-	.top {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	h1 {
-		margin: 0;
-		font-size: var(--t-xl);
+	.ttl {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
 	}
 	.lead {
-		margin: 2px 0 0;
-		font-size: 13px;
+		margin: var(--s-1) 0 0;
+		font-size: var(--t-sm);
 		color: var(--dim-2);
-	}
-	.btn {
-		min-height: 40px;
-		padding: 0 16px;
-		border-radius: 12px;
-		font-size: 14px;
-		font-weight: 700;
-		background: var(--chip);
-	}
-	.btn.primary {
-		background: var(--accent-container);
-		color: var(--accent-text);
-	}
-	.scan {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 8px 12px;
-		border-radius: 12px;
-		background: var(--accent-container);
-		color: var(--accent-text);
-		font-size: 13px;
-	}
-	.msg {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.spinner {
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		border: 2px solid currentColor;
-		border-right-color: transparent;
-		animation: spin 800ms linear infinite;
-		flex: none;
-	}
-	@keyframes spin {
-		to {
-			transform: rotate(1turn);
-		}
 	}
 	.note {
 		margin: 0;
-		font-size: 13px;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--radius);
+		background: var(--surface);
+		font-size: var(--t-sm);
 		color: var(--dim-2);
 	}
 	.tabs {
 		display: flex;
-		gap: 4px;
+		gap: var(--s-1);
 		flex-wrap: wrap;
 	}
 	.tabs button {
-		height: 32px;
-		padding: 0 12px;
-		border-radius: 10px;
-		font-size: 13px;
-		font-weight: 600;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--ctl-h);
+		padding: 0 var(--s-4);
+		border-radius: var(--radius-pill);
+		font-size: var(--t-sm);
+		font-weight: 700;
 		color: var(--dim-1);
-		background: var(--chip);
+		background: transparent;
+		transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+	}
+	@media (hover: hover) {
+		.tabs button:not(.on):hover {
+			background: var(--fill-hover);
+			color: var(--fg);
+		}
+	}
+	.tabs button.on {
+		background: var(--accent);
+		color: var(--on-accent);
 	}
 	/* Phone: one row that scrolls sideways, 44 px targets (QA R1-18, R1-9). */
-	.page:not(.wide) .tabs {
+	.rc:not(.wide) .tabs {
 		flex-wrap: nowrap;
 		overflow-x: auto;
 		scrollbar-width: none;
+		margin: 0 calc(-1 * var(--page-pad));
+		padding: 0 var(--page-pad);
 	}
-	.page:not(.wide) .tabs button {
+	.rc:not(.wide) .tabs button {
 		flex: none;
-		height: 44px;
-	}
-	.tabs button.on {
-		background: var(--accent-container);
-		color: var(--accent-text);
+		min-height: 44px;
 	}
 	.n {
-		margin-left: 4px;
-		opacity: 0.75;
+		font-family: var(--mono);
+		font-size: var(--t-xs);
+		opacity: 0.8;
 	}
 	.split {
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--s-4);
 		align-items: start;
 	}
-	.page.wide .split {
-		grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+	.rc.wide .split {
+		grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
 	}
-	.page:not(.wide) .split.open .list {
+	.rc:not(.wide) .split.open .list {
 		display: none;
+	}
+	.list {
+		padding: var(--s-2);
 	}
 	.viewer {
 		position: sticky;
-		top: 12px;
+		top: var(--s-4);
+		padding: var(--s-5) var(--s-6) var(--s-6);
+	}
+	.rc:not(.wide) .viewer {
+		padding: var(--s-4);
 	}
 	ul {
 		list-style: none;
@@ -270,11 +246,12 @@
 	}
 	li button {
 		width: 100%;
+		min-height: 56px;
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 6px 8px;
-		border-radius: 10px;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--radius);
 		text-align: left;
 		transition: background-color var(--t-fast) var(--ease-out);
 	}
@@ -289,7 +266,7 @@
 	.thumb {
 		width: 40px;
 		height: 40px;
-		border-radius: 8px;
+		border-radius: var(--radius-sm);
 		object-fit: cover;
 		flex: none;
 		background: var(--sunken);
@@ -298,16 +275,17 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
+		gap: 2px;
 	}
 	.name {
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--t-md);
+		font-weight: 650;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.sub {
-		font-size: 12px;
+		font-size: var(--t-xs);
 		color: var(--dim-2);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -316,30 +294,23 @@
 	.right {
 		display: grid;
 		justify-items: end;
-		gap: 2px;
-		font-size: 13px;
+		gap: var(--s-1);
+		font-size: var(--t-sm);
 		font-weight: 700;
-	}
-	.st {
-		font-size: 11px;
-		font-weight: 700;
-		padding: 1px 7px;
-		border-radius: 7px;
-		background: var(--chip);
-		color: var(--dim-1);
-	}
-	.s-unmatched {
-		background: var(--accent-container);
-		color: var(--accent-text);
-	}
-	.s-linked {
-		background: var(--credit-container);
-		color: var(--credit);
 	}
 	.empty {
-		margin: 8px;
+		padding: var(--s-8) var(--s-4);
+		text-align: center;
+	}
+	.e1 {
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: 750;
+	}
+	.e2 {
+		margin: var(--s-1) 0 0;
+		font-size: var(--t-sm);
 		color: var(--dim-2);
-		font-size: 14px;
 	}
 	/* Thumbnails fade and sharpen in as they arrive. */
 	.thumb {
@@ -355,5 +326,12 @@
 		opacity: 1;
 		filter: none;
 		transform: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.thumb {
+			filter: none;
+			transform: none;
+			transition: opacity var(--t-fast) linear;
+		}
 	}
 </style>

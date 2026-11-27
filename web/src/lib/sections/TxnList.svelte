@@ -122,19 +122,28 @@
 	{/each}
 </div>
 
-{#if !store.snap}
+{#if !store.snap && store.refreshError}
+	<div class="empty" role="alert">
+		<p class="e-title">Transactions did not load</p>
+		<p>{store.refreshError}</p>
+		<button class="btn" onclick={() => store.refresh()}>Try again</button>
+	</div>
+{:else if !store.snap}
 	<Skeleton kind="rows" rows={10} />
 {:else if store.partial}
-	<p class="empty">Loading older rows…</p>
+	<p class="empty more" role="status">Loading older rows</p>
 {/if}
 {#if store.snap && !store.loading && rows.length === 0 && !store.partial}
 	{#if store.transactions.length === 0}
-		<p class="empty">No transactions yet. Fetch a bank to start.</p>
+		<div class="empty">
+			<p class="e-title">No transactions yet</p>
+			<p>Fetch a bank to bring in its rows.</p>
+		</div>
 	{:else}
-		<p class="empty">
-			Nothing matches these filters.
-			<button class="link" onclick={() => store.clearFilters()}>Clear all</button>
-		</p>
+		<div class="empty">
+			<p class="e-title">No rows match these filters</p>
+			<button class="btn" onclick={() => store.clearFilters()}>Clear all filters</button>
+		</div>
 	{/if}
 {/if}
 
@@ -153,20 +162,43 @@
 	.day {
 		display: flex;
 		justify-content: space-between;
-		gap: 12px;
-		padding: 14px 10px 4px;
-		font-size: 12px;
-		font-weight: 650;
+		align-items: baseline;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-3) var(--s-1);
+		font-size: var(--t-label);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--dim-3);
+	}
+	.day .num {
+		font-size: var(--t-xs);
+		letter-spacing: 0;
+		text-transform: none;
 		color: var(--dim-2);
 	}
 	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
 		margin: 0;
-		padding: 32px 12px;
+		padding: var(--s-10) var(--s-4);
 		text-align: center;
+		font-size: var(--t-sm);
 		color: var(--dim-2);
 	}
-	.link {
-		color: var(--accent-text);
-		font-weight: 700;
+	.empty p {
+		margin: 0;
+	}
+	.empty .e-title {
+		font-size: var(--t-md);
+		font-weight: 750;
+		color: var(--fg);
+	}
+	.empty .btn {
+		margin-top: var(--s-2);
+	}
+	.empty.more {
+		padding: var(--s-4);
 	}
 </style>

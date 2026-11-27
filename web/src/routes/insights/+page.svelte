@@ -20,7 +20,9 @@
 
 <main class="feed">
 	<Header />
-	<h1>Insights</h1>
+	<header class="head">
+		<h1 class="eyebrow">Insights</h1>
+	</header>
 	{#if store.snap}
 		<div class="stagger-in" style="--i: 0"><KpiStrip /></div>
 		<div class="stagger-in" style="--i: 1"><SpendingCard /></div>
@@ -39,13 +41,13 @@
 	.feed {
 		width: min(100%, 560px);
 		margin: 0 auto;
-		padding: max(12px, env(safe-area-inset-top)) 12px 24px;
+		padding: max(12px, env(safe-area-inset-top)) 12px var(--s-12);
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 	}
-	h1 {
-		margin: 4px 4px 0;
-		font-size: 24px;
-		font-weight: 700;
+	.head {
+		padding: var(--s-2) var(--s-1) var(--s-1);
+		display: grid;
+		gap: var(--s-1);
 	}
 </style>

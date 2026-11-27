@@ -47,7 +47,7 @@
 			<span class="r meta">
 				<span class="route">
 					<span class="leg" class:ghost={x.out?.ghost}><BankMark bank={x.out?.bank} size={10} />{pill(x.out)}</span>
-					<span class="arrow">→</span>
+					<span class="arrow" aria-hidden="true">to</span>
 					<span class="leg" class:ghost={x.in?.ghost}><BankMark bank={x.in?.bank} size={10} />{pill(x.in)}</span>
 				</span>
 				{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
@@ -81,7 +81,7 @@
 		gap: 12px;
 		min-height: 60px;
 		padding: 8px 12px;
-		border-radius: 16px;
+		border-radius: var(--radius);
 		cursor: pointer;
 		outline-offset: -2px;
 		transition: background-color 120ms var(--ease);
@@ -174,7 +174,7 @@
 		font-size: 11px;
 		font-weight: 700;
 		padding: 1px 8px;
-		border-radius: 8px;
+		border-radius: var(--radius-pill);
 		background: var(--chip);
 		color: var(--dim-1);
 	}

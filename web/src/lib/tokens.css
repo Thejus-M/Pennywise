@@ -638,6 +638,27 @@ a {
 	background: var(--fill-hover);
 	color: var(--fg);
 }
+.btn.danger {
+	background: var(--debit-container);
+	color: var(--debit);
+}
+.btn.ghost.danger {
+	background: transparent;
+}
+.btn.danger:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--debit) 22%, transparent);
+}
+/* Small: tighter on a mouse, still 44px on touch. */
+.btn.small {
+	min-height: 32px;
+	padding: 0 var(--s-3);
+	font-size: var(--t-xs);
+}
+@media (pointer: coarse) {
+	.btn.small {
+		min-height: 44px;
+	}
+}
 .btn:disabled {
 	opacity: 0.5;
 }
@@ -667,6 +688,10 @@ a {
 .pw-tag.credit {
 	background: var(--credit-container);
 	color: var(--credit);
+}
+.pw-tag.pending {
+	background: color-mix(in srgb, var(--pending) 14%, transparent);
+	color: var(--pending);
 }
 .pw-tag.accent {
 	background: var(--accent-container);

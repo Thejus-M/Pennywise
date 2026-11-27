@@ -196,11 +196,11 @@
 	{:else}
 	<div class="rev" class:done={t.tracked}>
 		{#if t.tracked}
-			<span class="rev-ok">✓ Reviewed</span>
+			<span class="rev-ok">Reviewed</span>
 			<button class="link quiet-rev" onclick={() => store.setReviewed([t.id], false)}>Undo</button>
 		{:else}
 			<span class="rev-q">Name and category look right?</span>
-			<button class="rev-btn" onclick={() => (store.reviewRun && store.openId === t.id ? store.reviewNext(t.id) : store.setReviewed([t.id], true))}>Mark reviewed</button>
+			<button class="btn primary rev-btn" onclick={() => (store.reviewRun && store.openId === t.id ? store.reviewNext(t.id) : store.setReviewed([t.id], true))}>Mark reviewed</button>
 		{/if}
 	</div>
 	{/if}
@@ -227,7 +227,7 @@
 			{#if sameName}
 				<div class="offer cap">
 					<span>"{nameText.trim()}" is already the name of another payee{otherCategory ? ` (${otherCategory.category})` : ''}. Treat them as one payee?</span>
-					<button class="btn small" onclick={merge}>Merge payees</button>
+					<button class="btn" onclick={merge}>Merge payees</button>
 				</div>
 			{/if}
 			{#if !isLeg}
@@ -277,8 +277,8 @@
 				<div class="offer warn">
 					<span>This looks like a copy of the row from {M.formatDate(twin.date)} with the same amount and bank text. A re-fetch may have saved one payment twice.</span>
 					<span class="acts">
-						<button class="btn small" onclick={removeCopy}>Remove this copy</button>
-						<button class="btn small ghost" onclick={() => store.notDuplicate(t.id, twin.id)}>Not a duplicate</button>
+						<button class="btn" onclick={removeCopy}>Remove this copy</button>
+						<button class="btn ghost" onclick={() => store.notDuplicate(t.id, twin.id)}>Not a duplicate</button>
 					</span>
 				</div>
 			{/if}
@@ -774,23 +774,6 @@
 		display: flex;
 		gap: calc(6 * var(--dp));
 	}
-	.btn {
-		height: calc(26 * var(--dp));
-		padding: 0 calc(10 * var(--dp));
-		border-radius: var(--radius);
-		font-size: var(--fs-caption);
-		font-weight: 700;
-		background: var(--fill-normal);
-		border: 1px solid var(--border-normal);
-	}
-	.btn:hover {
-		background: var(--fill-hover);
-	}
-	.btn.primary {
-		color: var(--accent);
-		background: rgb(var(--accent-rgb) / 0.06);
-		border-color: rgb(var(--accent-rgb) / 0.4);
-	}
 	@media (max-width: 639px) {
 		.panel:not(.side) {
 			padding-left: var(--row-px);
@@ -878,7 +861,7 @@
 	.rev.done { background: none; padding: 0; margin: 6px 0 0; }
 	.rev-q { font-size: 13px; color: var(--accent-text); }
 	.rev-ok { font-size: 12px; font-weight: 600; color: var(--credit); }
-	.rev-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent, #1d1305); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.rev-btn { flex: none; }
 	.quiet-rev { color: var(--dim-2) !important; font-weight: 600; }
 	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
 	.who-line b { color: var(--fg); font-weight: 600; }

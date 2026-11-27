@@ -60,50 +60,49 @@
 
 <Sheet title="Share split" sub={who ? `${who}'s part · ${money(personPart(m, who).total)}` : `Everyone · ${money(m.paid)}`} {onclose}>
 	<div class="who" role="group" aria-label="Whose part">
-		<button class="w" class:on={!who} onclick={() => (who = '')}><span class="av all">All</span><span>Everyone</span></button>
+		<button class="w" class:on={!who} aria-pressed={!who} onclick={() => (who = '')}><span class="av all">All</span><span>Everyone</span></button>
 		{#each m.people.filter((p) => !p.you) as p (p.name)}
-			<button class="w" class:on={who === p.name} onclick={() => (who = p.name)} title={p.name}>
+			<button class="w" class:on={who === p.name} aria-pressed={who === p.name} onclick={() => (who = p.name)} title={p.name}>
 				<span class="av" style="--c:{splitColor(p.name, m.order)}">{ini(p.name)}</span><span>{p.name.split(' ')[0]}</span>
 			</button>
 		{/each}
 	</div>
 	<div class="seg" role="group" aria-label="Share as">
-		<button class:on={as === 'image'} onclick={() => (as = 'image')}>Image</button>
-		<button class:on={as === 'text'} onclick={() => (as = 'text')}>Text</button>
+		<button class:on={as === 'image'} aria-pressed={as === 'image'} onclick={() => (as = 'image')}>Image</button>
+		<button class:on={as === 'text'} aria-pressed={as === 'text'} onclick={() => (as = 'text')}>Text</button>
 	</div>
 	{#if as === 'image'}
-		<div class="prev">{#if url}<img src={url} alt="The split, ready to share" />{:else}<span class="hint">Drawing…</span>{/if}</div>
+		<div class="prev">{#if url}<img src={url} alt="The split, ready to share" />{:else}<span class="hint">Drawing the image</span>{/if}</div>
 	{:else}
 		<pre class="txt">{text}</pre>
 	{/if}
 	{#if note}<p class="note" role="status">{note}</p>{/if}
 	{#snippet foot()}
 		<button class="btn" onclick={copy}>Copy</button>
-		<button class="btn" onclick={download}>Save</button>
+		<button class="btn ghost" onclick={download}>Download</button>
 		<span class="grow"></span>
-		{#if canShare}<button class="btn primary" onclick={send}>Share…</button>{/if}
+		{#if canShare}<button class="btn primary" onclick={send}>Share</button>{/if}
 	{/snippet}
 </Sheet>
 
 <style>
-	.who { display: flex; gap: 4px; overflow-x: auto; margin: 0 -4px 10px; padding: 2px 4px 4px; scrollbar-width: none; }
-	.w { flex: none; display: grid; justify-items: center; gap: 4px; width: 60px; padding: 6px 0; border: 0; border-radius: 12px; background: none; color: var(--dim-1); font: inherit; font-size: 11px; cursor: pointer; touch-action: manipulation; }
-	.w span:last-child { max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.w.on { background: var(--row-selected); color: var(--fg); font-weight: 600; }
-	.av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--c); color: #111; font-size: 11px; font-weight: 800; }
-	.av.all { background: var(--chip-hover); color: var(--fg); }
+	.who { display: flex; gap: var(--s-1); overflow-x: auto; margin: 0 calc(-1 * var(--s-1)) var(--s-3); padding: 2px var(--s-1) 4px; scrollbar-width: none; }
+	.w { flex: none; display: grid; justify-items: center; gap: 4px; width: 64px; padding: var(--s-2) 0; border: 0; border-radius: var(--radius); background: none; color: var(--dim-1); font-size: 11px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+	.w:hover { background: var(--fill-hover); }
+	.w span:last-child { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.w.on { background: var(--fill-selected); color: var(--fg); font-weight: 700; }
+	.av { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: #111; font-size: 12px; font-weight: 800; }
+	.av.all { background: var(--fill-pressed); color: var(--fg); }
 	.w.on .av { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--c, var(--accent)); }
-	.seg { display: flex; padding: 2px; margin-bottom: 10px; border-radius: 10px; background: var(--chip); }
-	.seg button { flex: 1; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--dim-1); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-	.seg button.on { background: var(--surface); color: var(--fg); }
-	.prev { display: grid; place-items: center; min-height: 160px; border-radius: 14px; background: var(--sunken); overflow: hidden; }
+	.seg { display: flex; padding: 3px; margin-bottom: var(--s-3); border-radius: var(--radius-pill); background: var(--fill-normal); }
+	.seg button { flex: 1; min-height: 34px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--dim-1); font-size: var(--t-sm); font-weight: 700; cursor: pointer; }
+	.seg button.on { background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+	.prev { display: grid; place-items: center; min-height: 160px; border-radius: var(--radius); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 	.prev img { display: block; width: 100%; height: auto; }
-	.txt { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--sunken); font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
-	.hint { color: var(--dim-2); font-size: 12px; }
-	.note { margin: 8px 0 0; color: var(--accent-text); font-size: 12px; }
-	.btn { height: 40px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
-	.btn:hover { background: var(--chip-hover); }
-	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
+	.txt { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); font-size: var(--t-xs); line-height: 1.55; white-space: pre-wrap; }
+	.hint { color: var(--dim-2); font-size: var(--t-xs); }
+	.note { margin: var(--s-2) 0 0; color: var(--fg); font-size: var(--t-xs); font-weight: 600; }
 	.grow { flex: 1; }
-	@media (max-width: 899px) { .btn { height: 44px; } }
+	button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+	@media (pointer: coarse) { .seg button { min-height: 40px; } }
 </style>
