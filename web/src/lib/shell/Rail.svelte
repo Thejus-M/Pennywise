@@ -85,20 +85,22 @@
 		position: sticky;
 		top: 0;
 		height: 100dvh;
-		width: 88px;
+		width: 92px;
 		flex: none;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 18px;
-		padding: 18px 0;
-		background: var(--sunken);
+		padding: 20px 0;
+		background: var(--surface);
+		box-shadow: inset -1px 0 0 var(--line);
 	}
 	.logo img {
 		display: block;
 		border-radius: 10px;
 	}
 	ul {
+		--glide-bg: var(--accent);
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -129,11 +131,12 @@
 	}
 	ul a.on {
 		color: var(--fg);
+		font-weight: 750;
 	}
 	/* The active pill's colour is the glide pill (use:glide) that moves
 	   between items; the item itself only takes the text colour. */
 	ul a.on .pill {
-		color: var(--accent-text);
+		color: var(--on-accent);
 		transition: color var(--t-mid) var(--ease-out);
 	}
 	svg {
@@ -159,6 +162,7 @@
 		font-weight: 700;
 		display: grid;
 		place-items: center;
+		box-shadow: 0 0 0 2px var(--surface);
 	}
 	.dot {
 		position: absolute;
@@ -168,21 +172,21 @@
 		height: 9px;
 		border-radius: 50%;
 		background: var(--debit);
-		box-shadow: 0 0 0 2px var(--sunken);
+		box-shadow: 0 0 0 2px var(--surface);
 	}
 	.fetch {
 		margin-top: auto;
 		width: 52px;
 		height: 52px;
-		border-radius: 16px;
-		background: var(--accent-container);
-		color: var(--accent-text);
+		border-radius: 18px;
+		background: var(--accent);
+		color: var(--on-accent);
 		display: grid;
 		place-items: center;
 		transition: transform 150ms var(--ease), background-color 150ms;
 	}
 	.fetch:hover:not(:disabled) {
-		background: var(--chip-active-hover);
+		background: color-mix(in srgb, var(--accent) 88%, var(--fg));
 	}
 	.fetch:active:not(:disabled) {
 		transform: scale(0.94);

@@ -26,10 +26,11 @@
 	--dp: calc(var(--scale) * 1px);
 
 	/* Ground and surfaces (tonal, no shadows on cards). */
-	--bg: #0f1012;
-	--surface: #17181b;
-	--raised: #1f2125;
-	--sunken: #0b0c0d;
+	--bg: #0c0d0f;
+	--surface: #16171a;
+	--raised: #212328;
+	--sunken: #08090a;
+	--line: rgb(255 255 255 / 0.07); /* card hairline: lifts surfaces off the ground */
 	--fg: #ececee;
 	--fg-rgb: 236 236 238;
 	--muted: #a3a5ad;
@@ -88,12 +89,20 @@
 	--t-md: 15px;
 	--t-lg: 18px;
 	--t-xl: 24px;
-	--t-hero: clamp(30px, 2.6vw, 40px);
+	--t-2xl: 32px;
+	/* v3 bolder: one display size for the page's headline figure or title. */
+	--t-display: clamp(34px, 3.4vw, 52px);
+	--t-label: 11px; /* small caps-free eyebrow labels, letter-spaced */
 
 	--page-max: 1480px;
-	--radius: 12px;
-	--radius-card: 14px;
-	--radius-sm: 8px;
+	--page-pad: clamp(16px, 2.4vw, 32px);
+	--section-gap: clamp(16px, 1.6vw, 24px);
+	--radius: 14px;
+	--radius-card: 20px;
+	--radius-lg: 28px;
+	--radius-sm: 10px;
+	--radius-pill: 999px;
+	--ctl-h: 40px; /* buttons and inputs; 44px on touch */
 	--col: calc(360 * var(--dp));
 	--pad: calc(14 * var(--dp));
 	--row-h: calc(52 * var(--dp));
@@ -108,6 +117,8 @@
 	--s-5: 20px;
 	--s-6: 24px;
 	--s-8: 32px;
+	--s-10: 40px;
+	--s-12: 48px;
 
 	/* Motion: slow in / slow out, snappy durations, one spring. */
 	--ease: cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -127,12 +138,13 @@
 	--ease-exit: cubic-bezier(0.4, 0, 1, 1);
 	--stagger: 28ms;
 	--elev: 0 12px 40px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+	--hero-wash: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.16), rgb(var(--accent-rgb) / 0.03) 55%, transparent);
 	color-scheme: dark;
 }
 
 /* Light theme: same roles. */
 :root[data-theme='light'] {
-	--bg: #f4f4f1;
+	--bg: #f1f0ec;
 	--surface: #ffffff;
 	--raised: #f0efeb;
 	--sunken: #e9e8e4;
@@ -160,11 +172,13 @@
 	--scrim: rgb(0 0 0 / 0.3);
 	--chip-active-hover: #f7d9ae;
 	--elev: 0 12px 40px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.08);
+	--line: rgb(0 0 0 / 0.07);
+	--hero-wash: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.12), rgb(var(--accent-rgb) / 0.02) 55%, transparent);
 	color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
 	:root:not([data-theme='dark']):not([data-theme='light']) {
-		--bg: #f4f4f1;
+		--bg: #f1f0ec;
 		--surface: #ffffff;
 		--raised: #f0efeb;
 		--sunken: #e9e8e4;
@@ -192,6 +206,8 @@
 		--scrim: rgb(0 0 0 / 0.3);
 		--chip-active-hover: #f7d9ae;
 		--elev: 0 12px 40px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.08);
+		--line: rgb(0 0 0 / 0.07);
+		--hero-wash: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.12), rgb(var(--accent-rgb) / 0.02) 55%, transparent);
 		color-scheme: light;
 	}
 }
@@ -292,9 +308,16 @@ a {
    the dashboard shows a lot of data in a small area. */
 .card {
 	background: var(--surface);
-	border-radius: 14px;
-	padding: var(--s-3) var(--s-4) var(--s-4);
+	border-radius: var(--radius-card);
+	box-shadow: inset 0 0 0 1px var(--line);
+	padding: var(--s-4) var(--s-5) var(--s-5);
 	min-width: 0;
+}
+/* The one hero card on a page (the month total, a trip, a bill due): a
+   warm accent wash and a display figure. Use at most once per page. */
+.card.hero {
+	background: var(--hero-wash), var(--surface);
+	padding: var(--s-5) var(--s-6) var(--s-6);
 }
 /* Solid drawing: only things you can click rise one tonal step on hover
    (cards stay flat). */
@@ -314,11 +337,12 @@ a {
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--s-3);
-	min-height: 28px;
-	margin: 0 0 var(--s-2);
-	font-size: 13px;
-	font-weight: 700;
-	color: var(--dim-1);
+	min-height: 32px;
+	margin: 0 0 var(--s-3);
+	font-size: var(--t-md);
+	font-weight: 750;
+	letter-spacing: -0.01em;
+	color: var(--fg);
 }
 .card-title .count {
 	margin-left: 6px;
@@ -336,8 +360,8 @@ a {
 }
 
 .card-title .tabs button {
-	padding: 4px 10px;
-	border-radius: 8px;
+	padding: 5px 12px;
+	border-radius: var(--radius-pill);
 	font-size: 13px;
 	font-weight: 700;
 	color: var(--dim-2);
@@ -366,17 +390,19 @@ a {
 	font-variant-numeric: tabular-nums;
 }
 .tbl th {
-	height: 26px;
+	height: 28px;
 	padding: 0 var(--s-2);
-	font-size: 11px;
-	font-weight: 600;
+	font-size: var(--t-label);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 	color: var(--dim-3);
 	text-align: left;
 	white-space: nowrap;
 	border-bottom: 1px solid var(--sep);
 }
 .tbl td {
-	height: 34px;
+	height: 38px;
 	padding: 0 var(--s-2);
 	border-bottom: 1px solid var(--sep);
 	white-space: nowrap;
@@ -416,16 +442,16 @@ a {
 }
 .bar-cell {
 	display: block;
-	height: 6px;
+	height: 8px;
 	min-width: 40px;
-	border-radius: 3px;
+	border-radius: 4px;
 	background: var(--track);
 	overflow: hidden;
 }
 .bar-cell > span {
 	display: block;
 	height: 100%;
-	border-radius: 3px;
+	border-radius: 4px;
 }
 
 /* Bigger hit areas: small icon buttons reach a 40px target. */
@@ -534,6 +560,117 @@ a {
 	font-weight: 600;
 	color: var(--accent-text);
 	text-decoration: none;
+}
+
+/* ---- v3 shared page primitives ---------------------------------------- */
+/* Page header: eyebrow (period or context), big title, actions on the right. */
+.pw-page {
+	max-width: var(--page-max);
+	margin: 0 auto;
+	padding: var(--s-6) var(--page-pad) var(--s-10);
+	display: grid;
+	gap: var(--section-gap);
+}
+.pw-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--s-3) var(--s-6);
+	padding-bottom: var(--s-2);
+}
+.pw-title {
+	margin: 0;
+	font-size: var(--t-2xl);
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+	text-wrap: balance;
+}
+.eyebrow {
+	display: block;
+	font-size: var(--t-label);
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--dim-3);
+}
+/* Display figure: the page's one headline amount (text face, tabular). */
+.display {
+	font-family: var(--sans);
+	font-size: var(--t-display);
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.035em;
+	line-height: 1;
+}
+/* Buttons: a page-scoped .btn still wins; these are the defaults. */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--s-2);
+	min-height: var(--ctl-h);
+	padding: 0 var(--s-4);
+	border-radius: var(--radius-pill);
+	background: var(--fill-selected);
+	color: var(--fg);
+	font-size: var(--t-sm);
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+	background: var(--fill-pressed);
+}
+.btn.primary {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.btn.primary:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--accent) 88%, var(--fg));
+}
+.btn.ghost {
+	background: transparent;
+	color: var(--dim-1);
+}
+.btn.ghost:hover:not(:disabled) {
+	background: var(--fill-hover);
+	color: var(--fg);
+}
+.btn:disabled {
+	opacity: 0.5;
+}
+@media (pointer: coarse) {
+	:root {
+		--ctl-h: 44px;
+	}
+}
+/* Status pill: money state only (due, paid, late, worked out). */
+.pw-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 22px;
+	padding: 0 9px;
+	border-radius: var(--radius-pill);
+	background: var(--pill);
+	color: var(--dim-1);
+	font-size: var(--t-xs);
+	font-weight: 700;
+	white-space: nowrap;
+}
+.pw-tag.debit {
+	background: var(--debit-container);
+	color: var(--debit);
+}
+.pw-tag.credit {
+	background: var(--credit-container);
+	color: var(--credit);
+}
+.pw-tag.accent {
+	background: var(--accent-container);
+	color: var(--accent-text);
 }
 
 .cap {

@@ -106,6 +106,7 @@
 
 <style>
 	.tabbar {
+		--glide-bg: var(--accent);
 		position: fixed;
 		left: 0;
 		right: 0;
@@ -114,8 +115,10 @@
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
 		padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-		background: var(--sunken);
-		border-top: 1px solid var(--sep);
+		background: color-mix(in srgb, var(--surface) 88%, transparent);
+		-webkit-backdrop-filter: blur(16px) saturate(1.4);
+		backdrop-filter: blur(16px) saturate(1.4);
+		border-top: 1px solid var(--line);
 	}
 	.tabbar a,
 	.tabbar button {
@@ -145,8 +148,11 @@
 		place-items: center;
 		transition: background-color 150ms var(--ease);
 	}
+	.tabbar .on {
+		font-weight: 750;
+	}
 	.tabbar .on .pill {
-		color: var(--accent-text);
+		color: var(--on-accent);
 		transition: color var(--t-mid) var(--ease-out);
 	}
 	/* The icon of the tab you land on lifts and settles. */
@@ -181,6 +187,7 @@
 		font-weight: 700;
 		display: grid;
 		place-items: center;
+		box-shadow: 0 0 0 2px var(--surface);
 	}
 	.dot {
 		position: absolute;
@@ -210,7 +217,7 @@
 		display: grid;
 		gap: 2px;
 		padding: 8px;
-		border-radius: 18px;
+		border-radius: var(--radius-lg);
 		background: var(--raised);
 		box-shadow: var(--elev);
 	}
