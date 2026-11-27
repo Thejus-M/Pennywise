@@ -19,6 +19,7 @@
 		store.clearFilters();
 		const ym = store.homeMonth;
 		if (ym.startsWith('FY-')) store.showFy(ym);
+		else if (ym.startsWith('R:')) store.setPeriod(ym.slice(2, 12), ym.slice(13, 23));
 		else if (ym) store.setFilterPart('month', ym);
 		store.setFilterPart('dir', tab);
 		store.setFilterPart('q', name);
@@ -31,9 +32,9 @@
 		<span class="tabs" role="tablist" use:glide={{ active: 'button.on', bg: 'var(--fill-selected)', radius: '8px' }}>
 			<button role="tab" aria-selected={tab === 'out'} class:on={tab === 'out'} use:press onclick={() => (tab = 'out')}>Top payees</button>
 			<button role="tab" aria-selected={tab === 'in'} class:on={tab === 'in'} use:press onclick={() => (tab = 'in')}>Money in</button>
-		</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : 'this month'}</span></h2>
+		</span><span class="sub">{store.homeMonth.startsWith('FY-') ? 'this year' : store.homeMonth.startsWith('R:') ? 'in this period' : 'this month'}</span></h2>
 	{#if list.length === 0}
-		<p class="empty">{tab === 'out' ? 'No payments' : 'No money in'} this {store.homeMonth.startsWith('FY-') ? 'year' : 'month'} yet.</p>
+		<p class="empty">{tab === 'out' ? 'No payments' : 'No money in'} {store.homeMonth.startsWith('FY-') ? 'this year' : store.homeMonth.startsWith('R:') ? 'in this period' : 'this month'} yet.</p>
 	{:else}
 		<table class="tbl">
 			<thead><tr><th>Payee</th><th class="r">Times</th><th class="r">Total</th></tr></thead>

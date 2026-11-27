@@ -6,14 +6,15 @@
 	import { untrack } from 'svelte';
 	import { drawPath, firstTime, lerpArrays, quintOut, reduced } from '#lib/motion.ts';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, isFy, periodSummary, monthName, periodMonths, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
+	import { cumulative, dailySpend, daysInMonth, heatDays, idealPace, isMonth, clipToMonth, periodSummary, monthName, periodMonths, shiftYm, usualMonthSpend, weekSpend } from '#lib/insights.ts';
 
 	const W = 600;
 	const H = 120;
 	// FY mode: one bar per month of the financial year; a click opens that month.
-	const fy = $derived(isFy(store.homeMonth));
+	// a custom period shows the same bars, each month's part of the period
+	const fy = $derived(!isMonth(store.homeMonth));
 	const fyMonths = $derived(
-		fy ? periodMonths(store.homeMonth).map((m) => ({ m, v: periodSummary(store.transactions, m).spent, future: m > store.today.slice(0, 7) })) : []
+		fy ? periodMonths(store.homeMonth).map((m) => ({ m, v: periodSummary(store.transactions, clipToMonth(store.homeMonth, m)).spent, future: m > store.today.slice(0, 7) })) : []
 	);
 	const fyMax = $derived(Math.max(1, ...fyMonths.map((x) => x.v)));
 	const ym = $derived(fy ? store.today.slice(0, 7) : store.homeMonth);

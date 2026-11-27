@@ -164,7 +164,7 @@
 						<dt>↑ ↓</dt><dd>move between rows</dd>
 						<dt>F2</dt><dd>edit</dd>
 						<dt>I</dt><dd>explain</dd>
-						<dt>R</dt><dd>mark reviewed</dd>
+						{#if !store.cashewTracks}<dt>R</dt><dd>mark reviewed</dd>{/if}
 						<dt>Esc</dt><dd>close</dd>
 						<dt>?</dt><dd>every key</dd>
 					</dl>

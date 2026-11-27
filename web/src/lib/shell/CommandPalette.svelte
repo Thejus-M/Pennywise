@@ -23,8 +23,8 @@
 		{ id: 'rcpt', label: 'Go to Receipts', hint: 'page', run: () => goto('/receipts') },
 		{ id: 'acc', label: 'Go to Accounts', hint: 'page', run: () => goto('/accounts') },
 		{ id: 'set', label: 'Go to Settings', hint: 'page', run: () => goto('/settings') },
-		{ id: 'review', label: `Start a review run (${store.toReview} rows)`, hint: 'R on Home', run: () => { store.startReview(); goto('/transactions'); } },
-		{ id: 'review-list', label: `Show the ${store.toReview} rows to review`, hint: 'transactions', run: () => { store.showReview(); goto('/transactions'); } },
+		...(store.cashewTracks ? [] : [{ id: 'review', label: `Start a review run (${store.toReview} rows)`, hint: 'R on Home', run: () => { store.startReview(); goto('/transactions'); } }]),
+		{ id: 'review-list', label: `Show the ${store.toReview} rows ${store.cashewTracks ? 'not in Cashew yet' : 'to review'}`, hint: 'transactions', run: () => { store.showReview(); goto('/transactions'); } },
 		{ id: 'all', label: 'Fetch all banks', hint: 'fetch', run: () => store.fetchAll() },
 		...store.banks
 			.filter((b: any) => b.configured && b.installed)

@@ -250,3 +250,20 @@ describe('trips', () => {
 		expect(tripsInPeriod(rows, trips, '2027-01')[0].amount).toBe(500);
 	});
 });
+
+import { clipToMonth, inPeriod as inP, periodMonths as pMonths, periodName as pName, shiftPeriod as shiftP, periodRange as pRange } from './insights';
+describe('custom range periods', () => {
+	const p = 'R:2026-11-10:2026-12-05';
+	it('range, months, membership', () => {
+		expect(pRange(p)).toEqual(['2026-11-10', '2026-12-05']);
+		expect(pMonths(p)).toEqual(['2026-11', '2026-12']);
+		expect(inP('2026-11-10', p)).toBe(true);
+		expect(inP('2026-12-06', p)).toBe(false);
+	});
+	it('shifts by its own length and clips to a month', () => {
+		expect(shiftP('R:2026-11-10:2026-11-16', -1)).toBe('R:2026-11-03:2026-11-09');
+		expect(clipToMonth(p, '2026-12')).toBe('R:2026-12-01:2026-12-05');
+		expect(clipToMonth('R:2026-11-01:2026-12-31', '2026-11')).toBe('2026-11');
+		expect(pName('R:2026-11-10:2026-11-16')).toMatch(/10 Nov.*16 Nov 2026/);
+	});
+});

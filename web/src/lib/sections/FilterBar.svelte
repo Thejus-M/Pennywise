@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { portal } from '#lib/portal.ts';
+	import { fyOf, periodRange } from '#lib/insights.ts';
 	import { popIn, quintOut } from '#lib/motion.ts';
 	import { flip } from 'svelte/animate';
 	import CategoryFilter from './CategoryFilter.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import RangeCalendar from '#lib/ui/RangeCalendar.svelte';
 	import { untrack } from 'svelte';
 	// Search + Filter toggle, the active-chip row, and the filter panel.
 	// FEATURES §9 (Tracked reads Reviewed for normal users, ROADMAP 2.2).
@@ -63,6 +66,12 @@
 			} else if (panelOpen) panelOpen = false;
 		}
 	}
+	// Periods like the widget: this/last FY, or any From–To.
+	let periodOpen = $state(false);
+	const lastFy = $derived(`FY-${Number(fyOf(store.today).slice(3)) - 1}`);
+	const isFyRange = (f: any, fy: string) => f.from === periodRange(fy)[0] && f.to === periodRange(fy)[1];
+	const isCustom = $derived(!store.filter.month && !!(store.filter.from || store.filter.to) && !isFyRange(store.filter, fyOf(store.today)) && !isFyRange(store.filter, lastFy));
+	const periodText = $derived((store.filter.from ? M.formatDate(store.filter.from) : '…') + ' – ' + (store.filter.to ? M.formatDate(store.filter.to) : '…'));
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && panelOpen && !e.defaultPrevented) panelOpen = false; }} />
@@ -107,8 +116,15 @@
 {/if}
 
 {#if panelOpen}
+	<div class="fwrap" class:phone={!store.wide} use:portal={!store.wide}>
 	<button class="scrim" aria-label="Close filters" onclick={() => (panelOpen = false)}></button>
 	<div class="panel" role="group" aria-label="Filters">
+		<div class="sheet-head">
+			<b>Filters</b>{#if active}<span class="cnt">{active}</span>{/if}
+			<span class="sp"></span>
+			{#if active}<button class="reset" onclick={() => store.clearFilters()}>Reset</button>{/if}
+			<button class="done top" onclick={() => (panelOpen = false)}>Done</button>
+		</div>
 		<div class="group">
 			<span class="label">Show</span>
 			<ShowFilters />
@@ -133,18 +149,29 @@
 					<span class="cap month">{monthLabel}</span>
 					<button aria-label="Next month" onclick={() => stepMonth(1)}><Icon name="right" size={16} /></button>
 				</span>
-				<Chip active={store.filter.month === '30d'} onclick={() => store.setFilterPart('month', store.filter.month === '30d' ? '' : '30d')}>30d</Chip>
+				<Chip active={!store.filter.month && !store.filter.from && !store.filter.to} onclick={() => store.setFilterPart('month', '')}>All time</Chip>
 				<Chip active={store.filter.month === thisMonth} onclick={() => store.setFilterPart('month', store.filter.month === thisMonth ? '' : thisMonth)}>This month</Chip>
+				<Chip active={store.filter.month === '30d'} onclick={() => store.setFilterPart('month', store.filter.month === '30d' ? '' : '30d')}>30 days</Chip>
+				<Chip active={!store.filter.month && store.filter.from === periodRange(fyOf(store.today))[0] && store.filter.to === periodRange(fyOf(store.today))[1]} onclick={() => store.showFy(fyOf(store.today))}>This FY</Chip>
+				<Chip active={!store.filter.month && store.filter.from === periodRange(lastFy)[0] && store.filter.to === periodRange(lastFy)[1]} onclick={() => store.showFy(lastFy)}>Last FY</Chip>
+				<Chip active={periodOpen || isCustom} onclick={() => (periodOpen = !periodOpen)}>{isCustom ? periodText : 'Period…'}</Chip>
 			</div>
+			{#if periodOpen || isCustom}
+				<div class="period">
+					<RangeCalendar from={store.filter.from || ''} to={store.filter.to || ''} today={store.today} onchange={(f, t) => { store.setFilterPart('month', ''); store.setPeriod(f, t); }} ondone={() => (periodOpen = false)} />
+				</div>
+			{/if}
 		</div>
 		<div class="foot cap dim1">
 			<span>{store.filtered.length} of {store.transactions.length} rows shown</span>
 			<button class="done" onclick={() => (panelOpen = false)}>Done</button>
 		</div>
 	</div>
+	</div>
 {/if}
 
 <style>
+	.period { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; width: 100%; }
 	.bar {
 		display: flex;
 		gap: calc(6 * var(--dp));
@@ -321,18 +348,18 @@
 	.scrim {
 		display: none;
 	}
-	@media (max-width: 639px) {
-		.scrim {
-			display: block;
-			position: fixed;
-			inset: 0;
-			z-index: 44;
-			background: var(--scrim);
-			animation: fade 180ms var(--ease);
-		}
-		.done {
-			min-height: 44px;
-		}
+	.sheet-head { display: none; }
+	/* Phone (the app's phone layout, under 900 px): a bottom sheet in <body>, above the tab bar. */
+	.phone .scrim {
+		display: block;
+		position: fixed;
+		inset: 0;
+		z-index: 90;
+		background: var(--scrim);
+		animation: fade 180ms var(--ease);
+	}
+	.phone .done {
+		min-height: 44px;
 	}
 	@keyframes fade {
 		from {
@@ -350,30 +377,43 @@
 			transform: scale(1.01);
 		}
 	}
-	@media (max-width: 639px) {
-		.panel {
-			position: fixed;
-			left: 0;
-			right: 0;
-			/* Ends above the tab bar (QA R1-7). The page content is its own
-			   stacking context (view-transition-name), so a z-index cannot
-			   lift the sheet over the tab bar. */
-			bottom: calc(65px + env(safe-area-inset-bottom)); /* the tab bar's height */
-			z-index: 45;
-			max-height: calc(80vh - 65px);
-			overflow: auto;
-			border-radius: 12px 12px 0 0;
-			background: var(--bg);
-			border-top: 1px solid var(--border-normal);
-			padding: 16px;
-			box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
-			animation: sheet 220ms var(--ease);
-		}
-		@keyframes sheet {
-			from {
-				transform: translateY(40px);
-				opacity: 0;
-			}
+	.phone .panel {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: var(--tabbar-h, 72px);
+		z-index: 91;
+		max-height: calc(100dvh - var(--tabbar-h, 72px) - 56px);
+		overflow: auto;
+		overscroll-behavior: contain;
+		border-radius: 18px 18px 0 0;
+		background: var(--bg);
+		border-top: 1px solid var(--border-normal);
+		padding: 0 16px 16px;
+		box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
+		animation: sheet 220ms var(--ease);
+	}
+	.phone .sheet-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin: 0 -16px;
+		padding: 12px 16px 10px;
+		background: var(--bg);
+		border-bottom: 1px solid var(--sep);
+	}
+	.sheet-head b { font-size: 16px; }
+	.sheet-head .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-container); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+	.sheet-head .sp { flex: 1; }
+	.sheet-head .reset { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; }
+	.phone .done.top { min-height: 40px; padding: 0 16px; background: var(--accent-container); color: var(--accent-text); border-radius: 12px; }
+	@keyframes sheet {
+		from {
+			transform: translateY(40px);
+			opacity: 0;
 		}
 	}
 </style>

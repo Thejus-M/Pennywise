@@ -9,9 +9,15 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import TxnRow from './TxnRow.svelte';
 	import TransferRow from './TransferRow.svelte';
+	import PendingRow from './PendingRow.svelte';
+	import { withPending } from '#lib/pending.ts';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 
-	let { rows, scroller }: { rows: any[]; scroller?: HTMLElement } = $props();
+	let { rows: real, scroller }: { rows: any[]; scroller?: HTMLElement } = $props();
+	// Payments Cashew has but the bank data does not yet, on their day (only in the unfiltered list).
+	const rows = $derived(
+		withPending(real, store.filterCount === 0 && !store.category && !store.filter?.q ? (store.snap?.bankPending ?? []) : [], (d: string) => M.dateGroupLabel(d, store.today))
+	);
 
 	let listEl = $state<HTMLDivElement>();
 	// Motion: when the filter changes, the list settles into its new rows.
@@ -110,7 +116,7 @@
 						{#if Math.round(r.sectionTotal * 100) !== 0}<span class="num">{money(r.sectionTotal, r.sectionCurrency)}</span>{/if}
 					</div>
 				{/if}
-				{#if r.isTransfer}<TransferRow x={r} />{:else}<TxnRow t={r} />{/if}
+				{#if r.isPending}<PendingRow p={r} />{:else if r.isTransfer}<TransferRow x={r} />{:else}<TxnRow t={r} />{/if}
 			</div>
 		{/if}
 	{/each}

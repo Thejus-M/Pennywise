@@ -16,6 +16,7 @@
 		{ href: '/accounts', label: 'Accounts', icon: 'M3 10 12 4l9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18' },
 		{ href: '/items', label: 'Items', icon: 'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10' },
 		{ href: '/receipts', label: 'Receipts', icon: 'M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21z M9.5 8h5 M9.5 11.5h5 M9.5 15h3' },
+		{ href: '/trips', label: 'Trips', icon: 'M2.5 19h19M3.5 15l4.5-1.5L17 5.5a2 2 0 0 1 2.8 2.8L11 17l-5 1.5zM8 13.5 5 11l2-1 3 2' },
 		{ href: '/settings', label: 'Settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4' }
 	];
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
@@ -45,6 +46,14 @@
 		page.url.pathname;
 		open = false;
 	});
+	// The bar's real height for sheets that sit above it (the filter sheet): --tabbar-h on <html>.
+	function publishHeight(node: HTMLElement) {
+		const set = () => document.documentElement.style.setProperty('--tabbar-h', node.offsetHeight + 'px');
+		const ro = new ResizeObserver(set);
+		ro.observe(node);
+		set();
+		return { destroy: () => { ro.disconnect(); document.documentElement.style.removeProperty('--tabbar-h'); } };
+	}
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) close(); }} />
@@ -74,12 +83,13 @@
 	</div>
 {/if}
 
-<nav class="tabbar" aria-label="Main" use:glide={{ active: '.on .pill', radius: '15px' }}>
+<nav class="tabbar" aria-label="Main" use:glide={{ active: '.on .pill', radius: '15px' }} use:publishHeight>
 	{#each tabs as t (t.href)}
 		<a href={t.href} class:on={current(t.href)} aria-current={current(t.href) ? 'page' : undefined} use:press>
 			<span class="pill">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.icon} /></svg>
-				{#if t.href === '/transactions' && store.toReview > 0}<span class="badge">{store.toReview > 99 ? '99+' : store.toReview}</span>{/if}
+				{#if t.href === '/transactions' && store.toReview > 0 && !store.cashewTracks}<span class="badge">{store.toReview > 99 ? '99+' : store.toReview}</span>{/if}
+				{#if t.href === '/bills' && store.recurringLate > 0}<span class="badge late" title="{store.recurringLate} recurring {store.recurringLate === 1 ? 'payment is' : 'payments are'} overdue">{store.recurringLate}</span>{/if}
 				{#if t.href === '/bills' && store.anyBillDue}<span class="dot" aria-label="A card bill is unpaid"></span>{/if}
 			</span>
 			<span class="label">{t.label}</span>
@@ -232,4 +242,5 @@
 		position: static;
 		margin-left: auto;
 	}
+	.badge.late { background: var(--debit); color: #fff; }
 </style>

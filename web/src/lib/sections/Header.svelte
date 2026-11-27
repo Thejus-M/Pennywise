@@ -27,7 +27,7 @@
 		<a class="icon" class:on={page.url.pathname.startsWith(l.href)} href={l.href} aria-label={l.label} title={l.label}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={l.icon} /></svg>
 			{#if l.href === '/bills' && store.anyBillDue}<span class="dot" aria-label="A card bill is unpaid"></span>{/if}
-			{#if l.href === '/transactions' && store.toReview > 0}<span class="badge">{store.toReview > 99 ? '99+' : store.toReview}</span>{/if}
+			{#if l.href === '/transactions' && store.toReview > 0 && !store.cashewTracks}<span class="badge">{store.toReview > 99 ? '99+' : store.toReview}</span>{/if}
 		</a>
 	{/each}
 </header>

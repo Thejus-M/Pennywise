@@ -59,6 +59,16 @@ export function shiftYm(ym: string, delta: number): string {
 // (April YYYY to March YYYY+1) -------------------------------------------
 
 export const isFy = (p: string) => p.startsWith('FY-');
+// a custom period "R:<from>:<to>" (ISO days, inclusive)
+export const isRange = (p: string) => p.startsWith('R:');
+export const isMonth = (p: string) => /^\d{4}-\d{2}$/.test(p);
+export const rangeOf = (from: string, to: string) => `R:${from}:${to}`;
+const addDays = (iso: string, n: number) => {
+	const [y, m, d] = iso.split('-').map(Number);
+	const t = new Date(Date.UTC(y, m - 1, d + n));
+	return t.toISOString().slice(0, 10);
+};
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 /** The financial year a date falls in: 2026-03-31 is FY-2025, 2026-04-01 is FY-2026. */
 export function fyOf(dateIso: string): string {
@@ -78,29 +88,48 @@ export function periodRange(p: string): [string, string] {
 		const y = Number(p.slice(3));
 		return [`${y}-04-01`, `${y + 1}-03-31`];
 	}
+	if (isRange(p)) return [p.slice(2, 12), p.slice(13, 23)];
 	return [`${p}-01`, `${p}-${String(daysInMonth(p)).padStart(2, '0')}`];
 }
 
 export function inPeriod(dateIso: string | undefined, p: string): boolean {
 	if (!dateIso) return false;
-	if (!isFy(p)) return dateIso.slice(0, 7) === p;
+	if (isMonth(p)) return dateIso.slice(0, 7) === p;
 	const [a, b] = periodRange(p);
 	const d = dateIso.slice(0, 10);
 	return d >= a && d <= b;
 }
 
 export function shiftPeriod(p: string, delta: number): string {
+	if (isRange(p)) {
+		// the same number of days, just before (or after)
+		const [a, b] = periodRange(p);
+		const n = (daysBetween(a, b) + 1) * delta;
+		return rangeOf(addDays(a, n), addDays(b, n));
+	}
 	return isFy(p) ? `FY-${Number(p.slice(3)) + delta}` : shiftYm(p, delta);
 }
 
 /** The months of a period, oldest first. */
 export function periodMonths(p: string): string[] {
-	if (!isFy(p)) return [p];
+	if (isMonth(p)) return [p];
+	if (isRange(p)) {
+		const [a, b] = periodRange(p);
+		const out: string[] = [];
+		for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = shiftYm(m, 1)) out.push(m);
+		return out;
+	}
 	const y = Number(p.slice(3));
 	return Array.from({ length: 12 }, (_, i) => shiftYm(`${y}-04`, i));
 }
 
 export function periodName(p: string): string {
+	if (isRange(p)) {
+		const [a, b] = periodRange(p);
+		const f = (d: string, y: boolean) => new Date(d + 'T00:00:00').toLocaleString('en-IN', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
+		const year = a.slice(0, 4) !== b.slice(0, 4);
+		return a === b ? f(a, true) : `${f(a, year)} – ${f(b, true)}`;
+	}
 	return isFy(p) ? fyLabel(p) : monthName(p);
 }
 
@@ -441,4 +470,13 @@ export function tripsInPeriod(rows: Txn[], trips: any[], p: string): TripSlice[]
 		.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, total: t.total,
 			amount: Math.round(by.get(t.id)!.amount * 100) / 100, count: by.get(t.id)!.count }))
 		.sort((a, b) => b.amount - a.amount);
+}
+
+/** The part of period `p` that falls in month `ym`, as a period (the month itself when it is whole). */
+export function clipToMonth(p: string, ym: string): string {
+	if (!isRange(p)) return ym;
+	const [a, b] = periodRange(p);
+	const [ma, mb] = periodRange(ym);
+	const lo = a > ma ? a : ma, hi = b < mb ? b : mb;
+	return lo === ma && hi === mb ? ym : rangeOf(lo, hi);
 }

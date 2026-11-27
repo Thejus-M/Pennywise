@@ -30,7 +30,7 @@
 			<button role="tab" aria-selected={tab === 'share'} class:on={tab === 'share'} use:press onclick={() => (tab = 'share')}>Categories</button>
 			<button role="tab" aria-selected={tab === 'changed'} class:on={tab === 'changed'} use:press onclick={() => (tab = 'changed')}>Changed</button>
 		</span>
-		<span class="sub">vs usual {store.homeMonth.startsWith('FY-') ? 'year' : 'month'}</span>
+		<span class="sub">vs {store.homeMonth.startsWith('FY-') ? 'usual year' : store.homeMonth.startsWith('R:') ? 'the days before' : 'usual month'}</span>
 	</h2>
 	{#if tab === 'changed'}
 		{#if changes.length === 0}
@@ -79,7 +79,7 @@
 	{#if trips.length && tab === 'share'}
 		<div class="trips">
 			{#each trips as t (t.id)}
-				<a class="trip" href="/trips?id={t.id}" use:press>
+				<a class="trip" href="/trips/{t.id}" use:press>
 					<span class="nm">✈ Trip to {t.name}</span>
 					<span class="sub">{t.count} {t.count === 1 ? 'payment' : 'payments'}{t.amount !== t.total ? ' · ' + r(t.total) + ' in all' : ''}</span>
 					<span class="num">{r(t.amount)}</span>

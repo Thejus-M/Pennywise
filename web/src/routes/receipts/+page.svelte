@@ -10,6 +10,7 @@
 	import Header from '#lib/sections/Header.svelte';
 	import ReceiptView from '#lib/receipts/ReceiptView.svelte';
 	import BillMachine from '#lib/receipts/BillMachine.svelte';
+	import WaitingPhotos from '#lib/receipts/WaitingPhotos.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
 	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'all';
@@ -88,6 +89,7 @@
 		</div>
 	</header>
 
+	<WaitingPhotos />
 	{#if store.scanning || (scanLines.length && !machineHidden)}
 		<BillMachine lines={scanLines} scanning={store.scanning} onclose={() => (machineHidden = true)} />
 	{:else if reader && !reader.reader}

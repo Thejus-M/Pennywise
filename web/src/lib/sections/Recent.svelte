@@ -32,9 +32,9 @@
 			<span class="warn" title={store.refreshError}>not refreshed</span>
 		{:else if store.toReview > 0}
 			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
-				{store.toReview} to review
+				{store.toReview} {store.cashewTracks ? 'not in Cashew yet' : 'to review'}
 			</button>
-			<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>
+			{#if !store.cashewTracks}<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
 		{/if}
 		<span class="spacer"></span>
 		<button class="icon" class:on={store.selectionMode} title={store.selectionMode ? 'Done selecting' : 'Select'} aria-pressed={store.selectionMode} onclick={toggleSelection}>
@@ -49,8 +49,10 @@
 			<button onclick={selectAll}>Select all</button>
 			<button onclick={() => (store.selected = {})}>Clear</button>
 			<span class="spacer"></span>
-			<button disabled={!selectedIds.length} onclick={() => review(true)}>Reviewed</button>
-			<button disabled={!selectedIds.length} onclick={() => review(false)}>Not reviewed</button>
+			{#if !store.cashewTracks}
+				<button disabled={!selectedIds.length} onclick={() => review(true)}>Reviewed</button>
+				<button disabled={!selectedIds.length} onclick={() => review(false)}>Not reviewed</button>
+			{/if}
 		</div>
 	{/if}
 
