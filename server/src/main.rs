@@ -138,7 +138,7 @@ async fn serve(cfg_path: PathBuf) {
     let listen = cfg.listen.clone();
     let tls = cfg.tls_cert.clone().zip(cfg.tls_key.clone());
     let tls_listen = cfg.tls_listen.clone().filter(|_| tls.is_some());
-    let (events, _) = broadcast::channel(256);
+    let (events, _) = broadcast::channel(2048);
     let app = Arc::new(App {
         cfg_path,
         secure: tls.is_some() && tls_listen.is_none(),
@@ -203,6 +203,8 @@ fn routes(app: Shared) -> Router {
         .route("/receipts/{id}/image", get(receipt_image))
         .route("/receipts/upload", post(receipt_upload).layer(axum::extract::DefaultBodyLimit::max(25 * 1024 * 1024)))
         .route("/receipts/scan", post(receipt_scan))
+        .route("/receipts/pending", get(receipt_pending))
+        .route("/receipts/pending/remove", post(receipt_pending_remove))
         .route("/receipts/reader", get(receipt_reader))
         .nest("/dev", dev_routes(app.clone()))
         .route("/logout", post(logout))
@@ -431,9 +433,20 @@ async fn snapshot(
 }
 
 async fn events(State(app): State<Shared>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let stream = BroadcastStream::new(app.events.subscribe()).filter_map(|ev| {
-        ev.ok().map(|ev| Ok(Event::default().event(ev.name).data(ev.data.to_string())))
+    // A client that fell behind (a receipt scan streams many lines) is told to reload the whole snapshot
+    // ("resync") instead of silently losing events, the snapshot one among them.
+    let events = BroadcastStream::new(app.events.subscribe()).map(|ev| {
+        Ok(match ev {
+            Ok(ev) => Event::default().event(ev.name).data(ev.data.to_string()),
+            Err(_lagged) => Event::default().event("resync").data("{}"),
+        })
     });
+    // A named ping the page can see (a comment fires no event), so it can tell a dead stream from a quiet one.
+    let pings = futures::stream::unfold((), |_| async {
+        tokio::time::sleep(Duration::from_secs(15)).await;
+        Some((Ok(Event::default().event("ping").data("{}")), ()))
+    });
+    let stream = events.merge(pings);
     Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(20)))
 }
 
@@ -777,6 +790,43 @@ async fn receipt_upload(State(app): State<Shared>, headers: HeaderMap, body: axu
     tokio::fs::write(&path, &body).await.map_err(|e| bad(e.to_string()))?;
     let started = start_scan(app.clone()).await;
     Ok(Json(json!({ "ok": true, "file": name, "scanning": started })))
+}
+
+/// The photos in the inbox the next scan would read (receipt-ledger-stitcher `pending`), each with
+/// `problem` set when the file is cut off. `scanning` says whether a scan runs now.
+async fn receipt_pending(State(app): State<Shared>) -> ApiResult<Json<Value>> {
+    let (reader, inbox) = {
+        let cfg = app.cfg.read().await;
+        (cfg.reader(), cfg.inbox())
+    };
+    let scanning = app.jobs.lock().await.contains("scan");
+    let Some(reader) = reader else { return Ok(Json(json!({ "photos": [], "scanning": false }))) };
+    let out = tokio::process::Command::new(reader.join(".venv/bin/python"))
+        .args(["-m", "src.main", "pending", "--folder"])
+        .arg(&inbox)
+        .current_dir(&reader)
+        .output()
+        .await
+        .map_err(|e| bad(e.to_string()))?;
+    let photos: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| json!([]));
+    Ok(Json(json!({ "photos": photos, "scanning": scanning })))
+}
+
+#[derive(Deserialize)]
+struct PendingRemove {
+    name: String,
+}
+
+/// A waiting photo that cannot be read (a cut-off upload): removed from the inbox. Only a plain file
+/// name inside the inbox is accepted.
+async fn receipt_pending_remove(State(app): State<Shared>, Json(body): Json<PendingRemove>) -> ApiResult<Json<Value>> {
+    let name = body.name;
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.starts_with('.') {
+        return Err(bad("Not a photo name."));
+    }
+    let path = app.cfg.read().await.inbox().join(&name);
+    tokio::fs::remove_file(&path).await.map_err(|e| bad(e.to_string()))?;
+    Ok(Json(json!({ "ok": true })))
 }
 
 async fn receipt_scan(State(app): State<Shared>) -> ApiResult<Json<Value>> {
