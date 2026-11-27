@@ -2,10 +2,10 @@
 name: pennywise
 description: "A calm, Cashew-inspired money app, dense on big screens: a KPI strip, flat tonal cards and compact tables; a single feed on the phone."
 colors:
-  graphite-ground: "#0c0d0f"
-  graphite-surface: "#16171a"
-  graphite-raised: "#212328"
-  graphite-sunken: "#08090a"
+  graphite-ground: "#0f1012"
+  graphite-surface: "#17181b"
+  graphite-raised: "#1f2125"
+  graphite-sunken: "#0b0c0d"
   chalk-text: "#ececee"
   amber-seed: "#f0a33a"
   on-amber: "#1d1305"
@@ -216,22 +216,6 @@ components:
 ---
 
 # Design System: pennywise
-
-## v3 direction: bolder (2026-11-27)
-
-This section overrides older values below where they differ.
-
-- **Idea:** a confident ledger. One loud thing per page (the headline figure), everything else calm and quiet. Hierarchy comes from size and weight, not colour.
-- **Type scale (px):** label 11 (uppercase, 0.06 to 0.08em tracking, `--t-label`), xs 12, sm 13, md 15 (card titles, 750 weight, `--fg`), lg 18, xl 24, 2xl 32 (page titles, 800, -0.03em), display `clamp(34px, 3.4vw, 52px)` (`--t-display`, one per page, 800, -0.035em, text face with tabular digits). Amounts in rows and tables stay monospace (`.num`).
-- **Colour roles:** neutrals carry the page. Amber `--accent` marks the active place (rail and tab pill are solid amber with `--on-accent` icons), the primary action (`.btn.primary`, the rail Fetch button) and the hero wash. Red and green only for money direction and state. No other hues except category circles and marks.
-- **Surfaces:** ground `--bg` darker than before; cards `--surface` with a 1px inset hairline `--line`; `--raised` for hover, sheets and popovers; the rail and tab bar sit on `--surface`. `.card.hero` adds `--hero-wash` (soft amber gradient). One hero card per page at most.
-- **Radii:** `--radius-sm` 10, `--radius` 14, `--radius-card` 20, `--radius-lg` 28 (sheets), `--radius-pill` for buttons, tabs, tags and chips.
-- **Spacing:** 4px scale `--s-1` to `--s-12`. Page gutter `--page-pad`, gap between sections `--section-gap`. Cards pad 16/20/20; hero cards 20/24/24.
-- **Controls:** `--ctl-h` 40px (44px on touch). Buttons are pills: `.btn`, `.btn.primary`, `.btn.ghost`. Status pills: `.pw-tag` with `.debit`, `.credit`, `.accent`.
-- **Tables:** 38px rows, uppercase 11px column labels, 8px meter bars.
-- **Motion:** unchanged tokens (`--t-fast` 120ms to `--t-xslow` 360ms, `--ease-out`, `--ease-spring`). Motion confirms; it never decorates. Reduced motion removes movement.
-- **Density:** desktop stays dense in tables and lists; the gain in size goes to page heads, card titles and the headline figure only.
-- **Page primitives:** `.pw-page` (centred, max `--page-max`), `.pw-head` (title row with actions), `.eyebrow` (context above a title or figure), `.pw-title`, `.display`.
 
 ## Overview
 
