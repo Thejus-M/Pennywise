@@ -94,7 +94,7 @@
 			<div class="sect-head"><span class="lbl">Waiting for a refund</span></div>
 			<p class="pend">The money is not back yet. It is linked here when it comes.</p>
 			<p class="acts-line">
-				<button class="link" onclick={() => (picking = true)}>It came back: pick the credit</button>
+				<button class="link" onclick={() => (picking = true)}>It came back. Pick the credit</button>
 				<button class="link quiet" onclick={() => store.unexpectRefund(t.id)}>Stop waiting</button>
 			</p>
 			{@render picker()}

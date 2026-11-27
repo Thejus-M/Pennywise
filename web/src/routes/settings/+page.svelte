@@ -245,7 +245,7 @@
 					<a class="btn ghost" href={calUrl.replace(/^https?:/, 'webcal:')}>Open in calendar</a>
 					<button class="btn quiet" onclick={() => confirm('Make a new link? Calendars that use the old link stop getting updates.') && setCal({ rotate: true })}>New link</button>
 				</div>
-				<p class="cap dim3">The calendar app must reach this PC (same Wi-Fi, or Tailscale) to refresh.</p>
+				<p class="cap dim3">The calendar app must reach this PC to refresh, over the same Wi-Fi or Tailscale.</p>
 			{/if}
 		{/if}
 	</section>

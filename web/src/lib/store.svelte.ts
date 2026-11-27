@@ -485,7 +485,7 @@ class Store {
 	fetchAll() {
 		const ids = this.banks.filter((b) => b.configured && b.installed).map((b) => b.id);
 		if (ids.length === 0) {
-			this.toast('No bank is set up yet. Open Settings → Banks.');
+			this.toast('No bank is set up yet. Open Banks in Settings.');
 			return;
 		}
 		this.fetchQueue = ids.slice(1);

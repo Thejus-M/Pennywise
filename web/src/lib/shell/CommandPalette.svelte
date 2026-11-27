@@ -38,7 +38,7 @@
 	const list = $derived.by(() => {
 		const s = q.trim().toLowerCase();
 		const hits = s ? base.filter((c) => c.label.toLowerCase().includes(s)) : base.slice(0, 9);
-		if (s) hits.push({ id: 'search', label: `Search transactions for “${q.trim()}”`, hint: 'search', run: () => { store.clearFilters(); store.setFilterPart('q', q.trim()); goto('/transactions'); } });
+		if (s) hits.push({ id: 'search', label: `Search transactions for "${q.trim()}"`, hint: 'search', run: () => { store.clearFilters(); store.setFilterPart('q', q.trim()); goto('/transactions'); } });
 		return hits.slice(0, 9);
 	});
 

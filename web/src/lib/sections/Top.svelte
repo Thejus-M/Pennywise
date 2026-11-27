@@ -22,7 +22,7 @@
 		return 'no balance yet';
 	}
 	function tip(b: any): string {
-		if (!b.installed) return `${b.label} is not installed yet. Open Settings → Banks.`;
+		if (!b.installed) return `${b.label} is not installed yet. Open Banks in Settings.`;
 		return b.login === 'qr' ? `Fetch ${b.label} (scan the QR)` : `Fetch ${b.label} (asks for the OTP)`;
 	}
 	const shown = $derived(store.banks.filter((b: any) => b.configured));
@@ -64,7 +64,7 @@
 			{/each}
 		</div>
 	{:else if !store.loading}
-		<p class="none">No bank is set up. <a href="/settings">Open Settings → Banks</a>.</p>
+		<p class="none">No bank is set up. <a href="/settings">Open Banks in Settings</a>.</p>
 	{/if}
 </section>
 

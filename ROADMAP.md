@@ -1,4 +1,4 @@
-# pennywise — roadmap
+# pennywise roadmap
 
 This file says **what pennywise builds, for whom, and in which order**.
 `FEATURES.md` is the reference list of every widget feature and stays unchanged. This file refers to it by section number (for example "F10.7" = FEATURES.md section 10.7).
@@ -69,7 +69,7 @@ In the widget, "tracked" means "Cashew already has this row". Normal users have 
 - A click on the row's mark, or `R` on a focused row, toggles it.
 - Selection mode gets `Review (N)` and `Unreview (N)`.
 - The header badge and `RECENT · N TO REVIEW` count rows not reviewed.
-- The filter chip reads `Reviewed` → `Not reviewed` → any.
+- The filter chip reads `Reviewed`, then `Not reviewed`, then any.
 - In developer mode with `dev.cashew` on, the Cashew sync owns the mark again, and the manual toggle is hidden (F8.5).
 
 ### 2.3 What is personal today (developer only)
@@ -89,7 +89,7 @@ In the widget, "tracked" means "Cashew already has this row". Normal users have 
 ## 3. Developer mode
 
 ### 3.1 Unlock
-1. Open **Settings → About**.
+1. Open **About** in **Settings**.
 2. Tap or click the version line (`penniwise 0.1.0 · schema v26`) **7 times** within 5 seconds.
    - Taps 1–3: nothing shows.
    - Taps 4–6: a toast shows `3 more taps…`, `2 more taps…`, `1 more tap…`.
@@ -120,7 +120,7 @@ Each developer module is one folder on each side:
 
 The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they are. pennywise starts them, watches them and talks to them, exactly as the widget does (F4).
 
-### 4.1 Settings → Banks
+### 4.1 Settings, Banks
 - **Add bank:** pick HDFC, Axis, SBI or ICICI, then pick the fetcher folder.
 - **Login fields:** the form fields come from that fetcher's `.env.example`:
   - HDFC: optional `HDFC_CUSTOMER_ID`. Login is a QR scan. The URLs and the account id fill themselves in.
@@ -154,7 +154,7 @@ The fetchers in `/run/media/pc/MY Drive/Projects/finance-fetchers/` stay as they
 
 - **Phase 1:** `txdb_home` in the config points to a folder that holds `txdb/`, `bin/txdb` and `data/`. On the owner's PC that is the widget repo. A new user's database is created by the `txdb` migrations on first run.
 - **Phase 2:** copy `txdb` into `penniwise/py/txdb`, so pennywise no longer needs the widget repo:
-  - Split `cashew_rules.json` into `rules.default.json` (generic rules, shipped) and a user rules file (edited in Settings → Categories).
+  - Split `cashew_rules.json` into `rules.default.json` (generic rules, shipped) and a user rules file (edited in Settings, Categories).
   - Rename `cashew_categories.json` to `categories.json`. The category list is generic.
   - Move the personal code (`cashew_*.py`, `zen_tabs.py`, the HDFC default) behind the developer modules.
   - Python `txdb` stays the only owner of the schema (F1.5).
@@ -251,7 +251,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - Easing: `cubic-bezier(.23, 1, .32, 1)`.
 - Colour 100 ms, opacity 80 ms, height 120–200 ms, scale 120 ms, checkmark 160 ms.
 - Row hover (narrow screens, below 1100 px): the content makes 62 dp of room on the right in 140 ms to show `i` and `✎`; the name and avatar do not move, so no letters are cut. Wide screens show no hover buttons: the side panel has DETAILS / EXPLAIN / EDIT. (Owner's choice, 2026-11-20; the widget's slide clipped the first letters.)
-- Panels open with opacity 0 → 1 and scale 0.97 → 1 (180 ms in, 120 ms out).
+- Panels open with opacity 0 to 1 and scale 0.97 to 1 (180 ms in, 120 ms out).
 - Spinners: 900 ms per turn, linear.
 - `prefers-reduced-motion`: no slide, scale or fade.
 
@@ -281,7 +281,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 
 ## 7. Build phases
 
-### Phase 1 — MVP (common P0)
+### Phase 1: MVP (common P0)
 - Project scaffold: Rust server, Svelte web app, `justfile`, `.mise.toml`, git.
 - `penniwise setup`, login, config file.
 - Snapshot read with cache and ETag. SSE live updates. Write queue over `bin/txdb`.
@@ -298,7 +298,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - Settings: Banks (4.1), Appearance (theme, scale), About with the developer gesture (3.1).
 - PWA: manifest, service worker, offline read.
 
-### Phase 2 — common P1
+### Phase 2: common P1
 - Refund controls (F10.8).
 - Receipts drawer, photo upload, share target, manual bill, bill viewer (F7.3, F14, F16.3).
 - Peek cards (F10.6), bill lines from a note.
@@ -306,7 +306,7 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - Optional AI features with Ollama (F13.8, F14 reparse).
 - Copy `txdb` into pennywise, the rules editor (section 5).
 
-### Phase 3 — developer modules
+### Phase 3: developer modules
 - `dev.cashew`: sync control, Cashew marks, Cashew page, recurring drawer (F7.2, F8, F13).
 - Hyprland keybind helper (F16.8).
 

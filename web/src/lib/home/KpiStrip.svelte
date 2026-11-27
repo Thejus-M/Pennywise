@@ -117,7 +117,7 @@
 	<div style="--i: 3" class:stagger-in={intro} class="kpi">
 		<span class="label">Refunded</span>
 		<span class="v" use:countUp={{ value: ms.refunded, format: r }}></span>
-		<span class="sub" title="A refund is neither money in nor spending: it and the refunded part of its purchase are left out">not counted</span>
+		<span class="sub" title="A refund is neither money in nor spending. It and the refunded part of its purchase are left out">not counted</span>
 	</div>
 	<a style="--i: 4" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">To pay</span>

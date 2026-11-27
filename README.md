@@ -1,6 +1,6 @@
 # pennywise
 
-Every bank and card transaction in one private place. Self-hosted: it runs on your own PC, reads your banks through local fetchers, and you open it in the browser on the PC or on your phone (home Wi-Fi).
+Every bank and card transaction in one private place. Self-hosted: it runs on your own PC, reads your banks through local fetchers, and you open it in the browser on the PC or on your phone over home Wi-Fi.
 
 - What it does, feature by feature: [FEATURES.md](FEATURES.md)
 - Scope, developer mode, design system and phases: [ROADMAP.md](ROADMAP.md)
@@ -58,11 +58,11 @@ systemctl --user enable --now penniwise
 
 ## Banks
 
-Settings → Banks: point each bank at its fetcher folder, type the login fields (saved in that fetcher's `.env`, mode 600, never sent back to the page), and press Install (`uv venv`, requirements, Playwright Chromium). HDFC and ICICI log in with a QR scan; Axis and SBI ask for an OTP in the page.
+Open Banks in Settings. Point each bank at its fetcher folder, type the login fields (saved in that fetcher's `.env`, mode 600, never sent back to the page), and press Install (`uv venv`, requirements, Playwright Chromium). HDFC and ICICI log in with a QR scan; Axis and SBI ask for an OTP in the page.
 
 ## Developer mode
 
-Settings → About: tap the version line 7 times. It shows the owner's personal modules (Cashew sync first). While it is off, every `/api/dev/*` path answers 404.
+Open About in Settings and tap the version line 7 times. It shows the owner's personal modules (Cashew sync first). While it is off, every `/api/dev/*` path answers 404.
 
 ## Develop
 

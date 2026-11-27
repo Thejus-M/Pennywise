@@ -352,7 +352,7 @@
 					</div>
 				{/if}
 				<ul class="pick">
-					{#if isNew}<li><button class="prow new" class:hi={hi === 0} onclick={addNew}><span class="av plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>Add “{query.trim()}”</button></li>{/if}
+					{#if isNew}<li><button class="prow new" class:hi={hi === 0} onclick={addNew}><span class="av plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>Add "{query.trim()}"</button></li>{/if}
 					{#if !query.trim()}
 						{#each draft.people.filter((n) => !known.some((k: any) => k.name === n)) as n (n)}
 							<li><label class="prow on"><input type="checkbox" checked onchange={() => togglePerson(n)} /><span class="av" style="--c:{color(n)}">{ini(n)}</span><span class="pname">{n}</span></label></li>
@@ -382,7 +382,7 @@
 						{#if draft.overrides[personSel] !== undefined}<button class="btn" onclick={() => (draft = S.setOverride(draft, personSel, null))}>Use the lines</button>{/if}
 					</span>
 				</label>
-				<p class="hint">Typing a total fixes it; the rest is spread over the others.</p>
+				<p class="hint">Type a total to fix it. The rest is spread over the others.</p>
 				<h3>Lines</h3>
 				<ul class="mini">
 					{#each lines as l, i (l.line)}{@const v = draft.items[i] ? lineShare(draft.items[i], l, personSel) : 0}{#if v > 0}<li><span>{l.description}</span><span class="la">{r(v)}</span></li>{/if}{/each}
@@ -412,7 +412,7 @@
 					<ul class="map">
 						{#each parsed.people.filter((p: any) => p.name !== me) as p (p.name)}
 							<li><span class="mn">{p.name}<span class="hint">{r(p.total)}</span></span>
-								<select bind:value={names[p.name]} aria-label="Who {p.name} is"><option value="">Keep “{p.name}”</option>{#each store.people as k (k.name)}<option value={k.name}>{k.name}</option>{/each}</select>
+								<select bind:value={names[p.name]} aria-label="Who {p.name} is"><option value="">Keep "{p.name}"</option>{#each store.people as k (k.name)}<option value={k.name}>{k.name}</option>{/each}</select>
 							</li>
 						{/each}
 					</ul>

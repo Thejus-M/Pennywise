@@ -190,8 +190,8 @@
 		<div class="rev" class:done={t.inCashew === true}>
 			{#if t.inCashew === true}<span class="rev-ok">✓ In Cashew</span>
 			{:else if t.cashewEdited}<span class="rev-q">Changed after it went to Cashew{t.cashewEdited === 'changed' ? ': Cashew still has the old rows' : ': the next sync sends the change'}</span>
-			{:else if t.cashewMissing}<span class="rev-q">Cashew does not have it: the widget's check sends it again</span>
-			{:else}<span class="rev-q">Not in Cashew yet: the next sync sends it</span>{/if}
+			{:else if t.cashewMissing}<span class="rev-q">Cashew does not have it. The widget's check sends it again</span>
+			{:else}<span class="rev-q">Not in Cashew yet. The next sync sends it</span>{/if}
 		</div>
 	{:else}
 	<div class="rev" class:done={t.tracked}>
@@ -226,7 +226,7 @@
 			</label>
 			{#if sameName}
 				<div class="offer cap">
-					<span>“{nameText.trim()}” is already the name of another payee{otherCategory ? ` (${otherCategory.category})` : ''}. Treat them as one payee?</span>
+					<span>"{nameText.trim()}" is already the name of another payee{otherCategory ? ` (${otherCategory.category})` : ''}. Treat them as one payee?</span>
 					<button class="btn small" onclick={merge}>Merge payees</button>
 				</div>
 			{/if}
@@ -381,7 +381,7 @@
 						<span class="lbl">Bill</span>
 						<span class="acts">
 							<!-- QA R2-5: away from Open, and a second tap to confirm. -->
-							{#if !split}<a class="split-ic" href="/split/{t.id}" title="Split with friends (import from Cashew inside)" aria-label="Split with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg></a>{/if}
+							{#if !split}<a class="split-ic" href="/split/{t.id}" title="Split with friends. You can import from Cashew there." aria-label="Split with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg></a>{/if}
 							<button class="link unlink" class:armed={unlinkArmed} onclick={() => unlink(receipt.id)}>{unlinkArmed ? 'Tap again to unlink' : 'Unlink'}</button>
 						</span>
 					</div>
@@ -411,7 +411,7 @@
 					{:else}
 						<p class="acts-line">
 							<span class="dim3">No bill linked.</span>
-							{#if !split}<a class="split-ic inline" href="/split/{t.id}" title="Split with friends (import from Cashew inside)" aria-label="Split with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg></a>{/if}
+							{#if !split}<a class="split-ic inline" href="/split/{t.id}" title="Split with friends. You can import from Cashew there." aria-label="Split with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg></a>{/if}
 							<button class="link" onclick={() => (billMode = 'link')}>Link a receipt</button>
 							<label class="link">Add photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={onPick} /></label>
 						</p>
