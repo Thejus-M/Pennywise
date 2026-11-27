@@ -96,8 +96,18 @@ impl Txdb {
         Txdb { home, python, write_lock: Mutex::new(()) }
     }
 
+    /// The database: `TXDB_DB` when set (the same variable txdb itself reads), else `<home>/data/transactions.db`.
+    pub fn db_path(&self) -> PathBuf {
+        std::env::var_os("TXDB_DB").map(PathBuf::from).unwrap_or_else(|| self.home.join("data").join("transactions.db"))
+    }
+
+    /// The folder of the database: bill photos and the change marker live there.
+    pub fn data_dir(&self) -> PathBuf {
+        self.db_path().parent().map(|p| p.to_path_buf()).unwrap_or_else(|| self.home.join("data"))
+    }
+
     pub fn changed_file(&self) -> PathBuf {
-        self.home.join("data").join(".changed")
+        self.data_dir().join(".changed")
     }
 
     fn command(&self, args: &[String]) -> Command {
@@ -147,7 +157,7 @@ impl Txdb {
 
     /// The stored photo (or thumbnail) path of a receipt, relative to data/.
     pub fn receipt_paths(&self, id: &str) -> Option<(String, String)> {
-        let path = self.home.join("data").join("transactions.db");
+        let path = self.db_path();
         let conn = rusqlite::Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
         conn.query_row("SELECT COALESCE(stored_path,''), COALESCE(thumb_path,'') FROM receipts WHERE id = ?", [id], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -157,8 +167,7 @@ impl Txdb {
 
     /// `PRAGMA user_version` of the database, read-only.
     pub fn schema_version(&self) -> Option<i64> {
-        let path = self.home.join("data").join("transactions.db");
-        schema_version(&path)
+        schema_version(&self.db_path())
     }
 }
 
