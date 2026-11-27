@@ -58,28 +58,6 @@
 		}
 	}
 
-	// Copy anything: rows open on click, so the mouse-up after a drag that selected text
-	// would toggle the row and lose the selection. A press that moved and left a selection
-	// is a copy, not a click.
-	onMount(() => {
-		let x = 0, y = 0;
-		const down = (e: PointerEvent) => { x = e.clientX; y = e.clientY; };
-		const click = (e: MouseEvent) => {
-			const sel = window.getSelection();
-			const moved = Math.abs(e.clientX - x) + Math.abs(e.clientY - y) > 4;
-			if (moved && sel && !sel.isCollapsed && sel.toString().trim()) {
-				e.stopPropagation();
-				e.preventDefault();
-			}
-		};
-		document.addEventListener('pointerdown', down, true);
-		document.addEventListener('click', click, true);
-		return () => {
-			document.removeEventListener('pointerdown', down, true);
-			document.removeEventListener('click', click, true);
-		};
-	});
-
 	onMount(async () => {
 		applyPrefs();
 		setUnauthorizedHandler(() => (auth = 'out'));
