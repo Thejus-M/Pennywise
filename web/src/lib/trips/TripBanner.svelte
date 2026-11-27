@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { press } from '#lib/motion.ts';
 	// While a trip is on: one slim line on Home, "✈ Goa · day 3 of 7 · ₹2,900 a day left".
 	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { store, M } from '#lib/store.svelte.ts';
@@ -10,7 +11,7 @@
 </script>
 
 {#if t}
-	<a class="trip-banner" class:over={t.overBudget} href="/trips/{t.id}">
+	<a class="trip-banner lift-on-hover" class:over={t.overBudget} href="/trips/{t.id}" use:press>
 		<span class="p" aria-hidden="true">✈</span>
 		<span class="t"><b>{t.name}</b> · day {t.dayOf} of {t.days}</span>
 		<span class="v">

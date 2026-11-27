@@ -6,6 +6,7 @@
 	import { untrack } from 'svelte';
 	import { M } from '#lib/store.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { rise } from '#lib/motion.ts';
 
 	let {
 		from = '',
@@ -18,6 +19,16 @@
 	let cursor = $state(untrack(() => from || to || today));
 	let month = $state(untrack(() => (from || to || today).slice(0, 7)));
 	let hover = $state('');
+	// the new month slides in from the side it came from
+	let monthDir = $state(0);
+	let lastMonth = untrack(() => (from || to || today).slice(0, 7));
+	$effect(() => {
+		const m = month;
+		untrack(() => {
+			monthDir = m > lastMonth ? 1 : m < lastMonth ? -1 : 0;
+			lastMonth = m;
+		});
+	});
 	let gridFocused = $state(false);
 	const cells = $derived<{ iso: string; day: number; inMonth: boolean }[]>(M.calendarCells(month));
 	// after the first pick, the hovered (or keyboard) day stands in for the last one
@@ -113,8 +124,10 @@
 		<button type="button" class="nav" aria-label="Later month" title="Later month (PageDown, wheel)" onclick={() => (month = M.shiftMonth(month, 1))}><Icon name="right" size={16} /></button>
 	</div>
 	<!-- svelte-ignore a11y_interactive_supports_focus -->
+	{#key month}
 	<div
 		class="grid"
+		in:rise={{ x: monthDir * 14, y: 0, duration: 220 }}
 		role="grid"
 		aria-label="Pick the first and the last day"
 		bind:this={gridEl}
@@ -146,6 +159,7 @@
 			>{c.day}</button>
 		{/each}
 	</div>
+	{/key}
 	<div class="foot">
 		<span>{status}</span>
 		<span class="sp"></span>
@@ -167,7 +181,7 @@
 	.nav:hover { background: var(--fill-hover); color: var(--fg); }
 	.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 	.dow { text-align: center; font-size: 11px; color: var(--dim-3); padding: 2px 0; }
-	.day { height: 34px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+	.day { transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-radius 120ms; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
 	.day:hover { background: var(--fill-hover); }
 	.day.out { color: var(--dim-3); }
 	.day.today { font-weight: 700; text-decoration: underline; }

@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
-	import { press } from '#lib/motion.ts';
+	import { press, rise, glide } from '#lib/motion.ts';
 	import Header from '#lib/sections/Header.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
 	import PlanSheet from '#lib/trips/PlanSheet.svelte';
@@ -164,7 +164,7 @@
 				</div>
 			</header>
 			{#if !store.wide}
-				<div class="tabs" role="tablist" aria-label="Trip">
+				<div class="tabs" role="tablist" aria-label="Trip" use:glide={{ active: 'button.on', radius: '10px' }}>
 					<button role="tab" aria-selected={tab === 'overview'} class:on={tab === 'overview'} onclick={() => go('overview')}>Overview</button>
 					<button role="tab" aria-selected={tab === 'payments'} class:on={tab === 'payments'} onclick={() => go('payments')}>Payments <span class="n">{rows.length}</span></button>
 					<button role="tab" aria-selected={tab === 'rules'} class:on={tab === 'rules'} onclick={() => go('rules')}>Rules</button>
@@ -176,7 +176,7 @@
 			<div class="col">
 				{#if show('overview')}
 					<!-- money -->
-					<section class="card spentcard">
+					<section in:rise={{ y: 6, duration: 200 }} class="card spentcard">
 						<span class="lbl">Spent</span>
 						<div class="big"><b>{r(t.total)}</b>{#if t.budget}<span class="of">of {r(t.budget)}</span>{/if}</div>
 						{#if t.budget}
@@ -211,7 +211,7 @@
 				{/if}
 
 				{#if show('rules')}
-					<section class="card">
+					<section in:rise={{ y: 6, duration: 200 }} class="card">
 						<div class="head"><h2>Never counted in trips</h2><button class="link" onclick={() => (addingNever = !addingNever)}>{addingNever ? 'Done' : 'Change'}</button></div>
 						<p class="hint">Payments in the trip dates join it by themselves, except these. You can still add any payment by hand.</p>
 						<div class="nchips">
@@ -238,7 +238,7 @@
 
 			{#if show('payments')}
 				<div class="col pay-col" class:with-side={!!current}>
-					<section class="card">
+					<section in:rise={{ y: 6, duration: 200 }} class="card">
 						<div class="head">
 							<h2>Payments <span class="n">{shown.length}{catFilter ? ' · ' + catFilter : ''}</span></h2>
 							<span class="acts">
@@ -331,7 +331,9 @@
 	.danger { color: var(--debit) !important; }
 	.tabs { display: flex; gap: 2px; padding: 3px; margin-bottom: 8px; border-radius: 12px; background: var(--chip); }
 	.tabs button { flex: 1; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--dim-1); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-	.tabs button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+	.tabs button { position: relative; z-index: 1; }
+	.tabs button.on { color: var(--fg); }
+	.tabs { --glide-bg: var(--surface); }
 	.tabs .n { color: var(--dim-3); font-weight: 400; }
 
 	.cols { display: grid; gap: 12px; }

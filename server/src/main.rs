@@ -203,6 +203,7 @@ fn routes(app: Shared) -> Router {
         .route("/receipts/{id}/image", get(receipt_image))
         .route("/receipts/upload", post(receipt_upload).layer(axum::extract::DefaultBodyLimit::max(25 * 1024 * 1024)))
         .route("/receipts/scan", post(receipt_scan))
+        .route("/cashew/sync", post(cashew_sync))
         .route("/receipts/pending", get(receipt_pending))
         .route("/receipts/pending/remove", post(receipt_pending_remove))
         .route("/receipts/reader", get(receipt_reader))
@@ -827,6 +828,52 @@ async fn receipt_pending_remove(State(app): State<Shared>, Json(body): Json<Pend
     let path = app.cfg.read().await.inbox().join(&name);
     tokio::fs::remove_file(&path).await.map_err(|e| bad(e.to_string()))?;
     Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize, Default)]
+struct CashewSyncBody {
+    /// One transaction id: send only that payment (also when tracked: a changed split replaces its old rows).
+    #[serde(default)]
+    only: Option<String>,
+}
+
+/// Sends to Cashew from this PC (txdb cashew-chromium sync, the same as the widget's sync button). Runs as the
+/// "cashew" job: its lines stream as `job` events and `job-done` ends it. Developer mode with Cashew only.
+async fn cashew_sync(State(app): State<Shared>, Json(body): Json<CashewSyncBody>) -> ApiResult<Json<Value>> {
+    let (home, python, on) = {
+        let cfg = app.cfg.read().await;
+        (cfg.txdb_home.clone(), cfg.python.clone(), cfg.module_on("cashew"))
+    };
+    if !on {
+        return Err(bad("Cashew is not turned on in Settings (developer mode)."));
+    }
+    let only = body.only.filter(|s| !s.is_empty());
+    if let Some(id) = &only {
+        if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '~') {
+            return Err(bad("Not a transaction id."));
+        }
+    }
+    if !app.jobs.lock().await.insert("cashew".into()) {
+        return Ok(Json(json!({ "ok": true, "running": true })));
+    }
+    let app2 = app.clone();
+    tokio::spawn(async move {
+        let mut step = vec![python, home.join("bin").join("txdb").to_string_lossy().into(), "cashew-chromium".into(),
+                            "sync".into(), "--send".into(), "--json".into()];
+        if let Some(id) = only {
+            step.push(format!("--only={id}"));
+        }
+        let a = app2.clone();
+        let result = fetch::run_step(&home, &step, |line| a.emit("job", json!({ "job": "cashew", "line": line }))).await;
+        app2.jobs.lock().await.remove("cashew");
+        app2.snap_wanted.notify_one();
+        let (ok, error) = match result {
+            Ok(()) => (true, None),
+            Err(e) => (false, Some(e)),
+        };
+        app2.emit("job-done", json!({ "job": "cashew", "ok": ok, "error": error }));
+    });
+    Ok(Json(json!({ "ok": true, "running": true })))
 }
 
 async fn receipt_scan(State(app): State<Shared>) -> ApiResult<Json<Value>> {

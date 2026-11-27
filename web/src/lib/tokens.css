@@ -758,3 +758,25 @@ a {
 :root[data-hide] .kpi .v.not-money {
 	filter: none;
 }
+
+/* Exaggerated feedback, kept small: every button gives under the finger (Fitts: you see the hit). */
+@media (prefers-reduced-motion: no-preference) {
+	button:not(:disabled),
+	[role='button'],
+	a.btn {
+		transition:
+			scale var(--t-fast) var(--ease-out),
+			background-color var(--t-fast) var(--ease-out),
+			color var(--t-fast) var(--ease-out),
+			opacity var(--t-fast) var(--ease-out);
+	}
+	button:not(:disabled):active,
+	[role='button']:active,
+	a.btn:active {
+		scale: 0.97; /* `scale`, not `transform`: buttons placed with a transform keep their place */
+	}
+	/* a row is wide: a press barely moves it */
+	[data-row]:active {
+		scale: 0.995;
+	}
+}
