@@ -896,6 +896,71 @@ function accountBank(accountId) {
 // (defaults to today). `spent`/`income` are non-negative; `net` is signed
 // (income - spent). Reads the full, unfiltered transaction list — this is
 // a "whole picture" stat, not scoped to whatever account chip is selected.
+function recurringStateText(s) {
+  if (!s) return { text: "", short: "", pill: "", tone: "" }
+  if (s.state === "paid") return { text: "paid " + formatDate(s.paidOn), short: "", pill: "PAID", tone: "credit" }
+  if (s.state === "late") return { text: "not seen in bank", short: "", pill: "NOT SEEN", tone: "debit" }
+  if (s.state === "due" && s.waiting) return { text: "waiting for bank data", short: "waiting", pill: "", tone: "muted" }
+  if (s.state === "due") {
+    var n = Number(s.inDays) || 0
+    var text = n <= 0 ? "due today" : (n === 1 ? "tomorrow" : "in " + n + " days")
+    if (n > 3) return { text: text, short: "in " + n + "d", pill: "", tone: "muted" }
+    return { text: text, short: "", pill: n <= 0 ? "TODAY" : (n === 1 ? "TOMORROW" : "IN " + n + "D"), tone: "pending" }
+  }
+  if (s.state === "ended") return { text: s.lastPaid ? "ended · last " + formatDate(s.lastPaid) : "ended", short: "", pill: "ENDED", tone: "muted" }
+  return { text: "", short: "", pill: "", tone: "" }
+}
+
+// The interval when it is not every 1 month: "" | "yearly" | "weekly" | "daily" | "every 3 months" ...
+function recurringInterval(s) {
+  var n = Number(s && s.every) || 1, unit = (s && s.unit) || "month"
+  if (n === 1 && unit === "month") return ""
+  if (n === 1 && unit === "year") return "yearly"
+  if (n === 1 && unit === "week") return "weekly"
+  if (n === 1 && unit === "day") return "daily"
+  return recurringEvery(s)
+}
+
+// Line 2 of a recurring row: "next 02-Dec · every 3 months · Axis" / "ended · last 18-Apr · Axis".
+function recurringLine(s) {
+  if (!s) return ""
+  var parts = []
+  if (!s.active || s.state === "ended") parts.push(s.lastPaid ? "ended · last " + formatDate(s.lastPaid) : "ended")
+  else {
+    if (s.next) parts.push("next " + formatDate(s.next))
+    var iv = recurringInterval(s)
+    if (iv) parts.push(iv)
+  }
+  if (s.account) parts.push(s.account)
+  return parts.join(" · ")
+}
+
+// The detail line of an open row: "Axis · every month · 15 payments · last 17-Oct · Investments › Mutual Funds".
+function recurringOrder(list, showEnded) {
+  var rank = function (s) {
+    if (!s.active || s.state === "ended") return 3
+    return s.state === "late" ? 0 : (s.state === "due" ? 1 : 2)
+  }
+  var cmp = function (x, y) { x = String(x || ""); y = String(y || ""); return x < y ? -1 : (x > y ? 1 : 0) }
+  return (list || []).filter(function (s) { return rank(s) < 3 || showEnded })
+    .sort(function (a, b) {
+      var ra = rank(a), rb = rank(b)
+      if (ra !== rb) return ra - rb
+      if (ra === 0) return (Number(b.lateDays) || 0) - (Number(a.lateDays) || 0)
+      if (ra === 1) return (Number(a.inDays) || 0) - (Number(b.inDays) || 0)
+      if (ra === 2) return cmp(a.next, b.next)
+      return cmp(b.lastPaid, a.lastPaid)
+    })
+}
+
+// "every month" / "every 3 months" / "every week" ...
+function recurringEvery(s) {
+  var n = Number(s && s.every) || 1, unit = (s && s.unit) || "month"
+  if (unit === "custom") return "custom"
+  return n === 1 ? "every " + unit : "every " + n + " " + unit + "s"
+}
+
+// { active, ended, perMonth (rupees, money out per month of the active series, positive), text }
 var _INFO_GLYPH = "󰋽"
 var _TRANSFER_META = {
   ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure" },
@@ -1020,6 +1085,71 @@ function monthLabel(ym) {
 
 // ---- the period picked in the calendar (filter.from / filter.to, ISO dates, "" = open; never saved)
 
+var _ISO_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+// The 42 cells (6 weeks, Monday first) of the calendar page of month "YYYY-MM":
+// [{iso, day, inMonth}]. [] for anything that is not a month.
+function calendarCells(ym) {
+  if (!_YM_RE.test(ym || "")) return []
+  var p = ym.split("-")
+  var first = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, 1))
+  var lead = (first.getUTCDay() + 6) % 7                 // Monday = 0
+  var out = []
+  for (var i = 0; i < 42; i++) {
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, 1 - lead + i))
+    out.push({ iso: d.getUTCFullYear() + "-" + _pad2(d.getUTCMonth() + 1) + "-" + _pad2(d.getUTCDate()),
+               day: d.getUTCDate(), inMonth: d.getUTCMonth() === Number(p[1]) - 1 })
+  }
+  return out
+}
+
+// A click on a day: the first click is the start, the second the end (in date order), a third starts again.
+function periodPick(from, to, iso) {
+  if (!_ISO_RE.test(iso || "")) return { from: from || "", to: to || "" }
+  if (!from || to) return { from: iso, to: "" }
+  return iso < from ? { from: iso, to: from } : { from: from, to: iso }
+}
+
+// A typed day as ISO: "2025-11-12", "12-11" or "12/11" (day-month, this year), "12-11-2025",
+// "12 Nov" / "12 Nov 2025", "today". "" when it is not a real day.
+var _MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+function parseDay(text, todayIso) {
+  var t = String(text || "").trim().toLowerCase()
+  var year = String(todayIso || "").slice(0, 4)
+  if (!t) return ""
+  if (t === "today" || t === "t") return _ISO_RE.test(todayIso || "") ? todayIso : ""
+  var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
+  var y, mo, d
+  if (m) { y = m[1]; mo = m[2]; d = m[3] }
+  else if ((m = t.match(/^(\d{1,2})[-\/. ](\d{1,2})(?:[-\/. ](\d{2,4}))?$/))) { d = m[1]; mo = m[2]; y = m[3] || year }
+  else if ((m = t.match(/^(\d{1,2})[- ]?([a-z]{3})[a-z]*(?:[- ,]+(\d{2,4}))?$/))) {
+    var i = _MON.indexOf(m[2]); if (i < 0) return ""
+    d = m[1]; mo = String(i + 1); y = m[3] || year
+  } else return ""
+  if (String(y).length === 2) y = "20" + y
+  var iso = y + "-" + _pad2(Number(mo)) + "-" + _pad2(Number(d))
+  return isoDay(iso)
+}
+
+// The day a calendar key moves to from `iso`: Left/Right a day, Up/Down a week, PageUp/PageDown a
+// month (the same day, kept inside the month), Home/End the week's Monday/Sunday.
+function calendarMove(iso, key) {
+  if (!_ISO_RE.test(iso || "")) return iso || ""
+  var p = iso.split("-").map(Number)
+  var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]))
+  var dow = (dt.getUTCDay() + 6) % 7
+  var add = { left: -1, right: 1, up: -7, down: 7, home: -dow, end: 6 - dow }[key]
+  if (add !== undefined) dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + add))
+  else if (key === "pageup" || key === "pagedown") {
+    var ym = shiftMonth(iso.slice(0, 7), key === "pageup" ? -1 : 1)
+    var q = ym.split("-").map(Number)
+    var last = new Date(Date.UTC(q[0], q[1], 0)).getUTCDate()
+    return ym + "-" + _pad2(Math.min(p[2], last))
+  } else return iso
+  return dt.getUTCFullYear() + "-" + _pad2(dt.getUTCMonth() + 1) + "-" + _pad2(dt.getUTCDate())
+}
+
+// The financial year (April to March) holding `iso`, moved by `delta` years: {from, to}.
 function periodLabel(from, to) {
   if (from && to) return from === to ? formatDate(from) : formatDate(from) + " – " + formatDate(to)
   if (from) return "From " + formatDate(from)
@@ -1343,7 +1473,17 @@ function subcategoryIcon(categoryName, sub, categories) {
 
 
 // Header text while the AI guess runs: "Batch 2 / 3 · thinking · 480 tokens · 1:12".
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, monthLabel, parseAmountInput, parseCurrencyString, prettyCardName, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+function isoDay(text) {
+  var t = String(text || "").trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return ""
+  // checked in UTC parts: a local-time date turned to UTC is the day before in India (UTC+5:30)
+  var p = t.split("-").map(Number)
+  var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]))
+  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2] ? t : ""
+}
+
+// The trip whose dates overlap start..end (skipping `skipId`), or null.
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1353,6 +1493,8 @@ export const billParts = M.billParts;
 export const billRowView = M.billRowView;
 export const billsDueTotal = M.billsDueTotal;
 export const billsNextTotal = M.billsNextTotal;
+export const calendarCells = M.calendarCells;
+export const calendarMove = M.calendarMove;
 export const cardNetwork = M.cardNetwork;
 export const categoryIcon = M.categoryIcon;
 export const collapseTransfers = M.collapseTransfers;
@@ -1381,7 +1523,13 @@ export const isBillPaid = M.isBillPaid;
 export const monthLabel = M.monthLabel;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
+export const parseDay = M.parseDay;
+export const periodLabel = M.periodLabel;
+export const periodPick = M.periodPick;
 export const prettyCardName = M.prettyCardName;
+export const recurringLine = M.recurringLine;
+export const recurringOrder = M.recurringOrder;
+export const recurringStateText = M.recurringStateText;
 export const removeFilterPart = M.removeFilterPart;
 export const restoreFilter = M.restoreFilter;
 export const serializeFilter = M.serializeFilter;

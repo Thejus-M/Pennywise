@@ -35,7 +35,7 @@
 	];
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 	const badge = (href: string) =>
-		href === '/transactions' && store.toReview > 0
+		href === '/transactions' && store.toReview > 0 && !store.cashewTracks
 			? store.toReview > 99
 				? '99+'
 				: String(store.toReview)
@@ -54,6 +54,7 @@
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg>
 						{#if badge(it.href) && it.href === '/transactions'}<span class="badge" bind:this={badgeEl}>{badge(it.href)}</span>
 						{:else if badge(it.href)}<span class="badge">{badge(it.href)}</span>{/if}
+						{#if it.href === '/bills' && store.recurringLate > 0}<span class="badge late" title="{store.recurringLate} recurring {store.recurringLate === 1 ? 'payment is' : 'payments are'} overdue">{store.recurringLate}</span>{/if}
 						{#if it.href === '/bills' && store.anyBillDue}<span class="dot" aria-label="A card bill is unpaid"></span>{/if}
 					</span>
 					<span class="label">{it.label}</span>
@@ -232,4 +233,5 @@
 		color: var(--credit);
 		transition: background-color var(--t-slow) var(--ease-out), color var(--t-slow) var(--ease-out);
 	}
+	.badge.late { background: var(--debit); color: #fff; }
 </style>

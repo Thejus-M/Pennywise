@@ -23,6 +23,57 @@
 	const pending = $derived(t.status && t.status !== 'settled');
 	const sub = $derived(t.category ? `${t.category}${t.subcategory ? ' · ' + t.subcategory : ''}` : '');
 
+	// "MEERA V" → "MEERA"; "A ARJUN" → "ARJUN" (a lone initial is not a name).
+	const shortName = (n: string) => n.split(/\s+/).find((w) => w.replace(/\./g, '').length > 1) || n;
+	// Who shared a split payment, by first name ("Meera, Riya"; "+2" after three).
+	const splitNames = $derived.by(() => {
+		const ps: string[] = (t.split?.people ?? []).map((p: any) => shortName(String(p.person || ''))).filter(Boolean);
+		if (!ps.length) return '';
+		return ps.length > 3 ? ps.slice(0, 3).join(', ') + ` +${ps.length - 3}` : ps.join(', ');
+	});
+	const splitTitle = $derived((t.split?.people ?? []).map((p: any) => `${p.person}: ₹${M.formatGrouped(p.share)}${p.settled ? ' (paid back)' : ''}`).join('\n'));
+	const splitOpen = $derived((t.split?.people ?? []).some((p: any) => !p.settled));
+
+	// A long press on the category circle says which category it is.
+	let catTip = $state(false);
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+	let tipTimer: ReturnType<typeof setTimeout> | undefined;
+	let longPressed = false;
+	const catLabel = $derived(isLeg ? 'Transfer between your accounts' : t.category ? `${t.category}${t.subcategory ? ' › ' + t.subcategory : ''}` : 'No category yet');
+	function pressStart() {
+		longPressed = false;
+		clearTimeout(pressTimer);
+		pressTimer = setTimeout(() => {
+			longPressed = true;
+			catTip = true;
+			navigator.vibrate?.(15);
+			clearTimeout(tipTimer);
+			tipTimer = setTimeout(() => (catTip = false), 1800);
+		}, 450);
+	}
+	function pressEnd() {
+		clearTimeout(pressTimer);
+	}
+	function avatarClick(e: Event) {
+		// the click that ends a long press does not also open the row
+		if (longPressed) {
+			e.stopPropagation();
+			longPressed = false;
+		}
+	}
+
+	// With Cashew on: the widget's Cashew mark (Model.cashewMark): in Cashew ✓, waiting or edited (sync arrows),
+	// tracked but missing (triangle).
+	const SYNC = 'M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7';
+	const cmark = $derived.by(() => {
+		if (!store.cashewTracks || isLeg) return null;
+		if (t.inCashew === true) return { tone: 'ok', d: 'M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18zM9 13.2l2 2 4-4', tip: 'In Cashew' };
+		if (t.cashewEdited) return { tone: 'wait', d: SYNC, tip: t.cashewEdited === 'changed' ? 'Changed after it went to Cashew: Cashew still has the old rows' : 'Edited: the next sync sends the change' };
+		if (t.cashewMissing) return { tone: 'bad', d: 'M12 4 2.5 20h19zM12 10v4.5M12 17.2v.3', tip: 'Cashew does not have it: the widget check sends it again' };
+		if (!t.tracked) return { tone: 'wait', d: SYNC, tip: 'Not in Cashew yet: the next sync sends it' };
+		return null;
+	});
+
 	// The pencil opens the edit panel. It must not also toggle the row.
 	function editRow(e: Event) {
 		e.stopPropagation();
@@ -83,12 +134,27 @@
 		{#if store.selectionMode}
 			<span class="check" class:on={selected} aria-hidden="true"></span>
 		{/if}
-		<CatAvatar category={isLeg ? '' : t.category} sub={t.subcategory} amount={t.amount} transfer={isLeg} size={store.wide ? 32 : 40} />
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<span
+			class="avw"
+			onpointerdown={pressStart}
+			onpointerup={pressEnd}
+			onpointerleave={pressEnd}
+			onpointercancel={pressEnd}
+			oncontextmenu={(e) => { if (!store.wide) e.preventDefault(); }}
+			onclick={avatarClick}
+		>
+			<CatAvatar category={isLeg ? '' : t.category} sub={t.subcategory} amount={t.amount} transfer={isLeg} size={store.wide ? 32 : 40} />
+			{#if catTip}<span class="cattip" role="status">{catLabel}</span>{/if}
+		</span>
 		<span class="body">
 			<span class="r">
 				<span class="name">
-					{#if !t.tracked}<span class="new" title="Not reviewed yet"></span>{/if}
+					{#if !t.tracked && !store.cashewTracks}<span class="new" title="Not reviewed yet"></span>{/if}
 					<span class="text">{name}</span>
+					{#if cmark}<span class="cmark {cmark.tone}" title={cmark.tip}>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg>
+						</span>{/if}
 					{#if note}<span class="mark" style="--m: var(--mark-note)" title="Note: {note}">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11l-5 5H5z M14 20v-5h5" /></svg>
 						</span>{/if}
@@ -111,8 +177,14 @@
 					{#if network}<NetworkMark {network} size={10} />{/if}
 					<BankMark bank={t.bank} size={10} />
 					<span class="acct">{account}</span>
-					{#if sub}<span class="sep">·</span><span class="cat">{sub}</span>{/if}
-					{#if pending}<span class="tag">pending</span>{/if}
+					{#if t.refundOf !== undefined}<span class="rfd" title="A refund">↩ refund</span>
+					{:else if t.refundState === 'full' || t.refundState === 'partial'}<span class="rfd" title="Refunded ₹{t.refundedAmount}">{t.refundState === 'full' ? 'refunded' : 'part refunded'}</span>
+					{:else if t.refundState === 'pending'}<span class="rfd wait" title="A refund is expected">refund due</span>{/if}
+					{#if t.tripId != null}{@const trip = store.trips.find((x: any) => x.id === t.tripId)}{#if trip}<a class="trip" href="/trips/{trip.id}" title="Trip {trip.name}" onclick={(e) => e.stopPropagation()}>✈ {trip.name}</a>{/if}{/if}
+					{#if splitNames}<span class="spl" class:open={splitOpen} title={splitTitle}>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5 M16 5.5a3 3 0 0 1 0 5.6 M18 14.3c1.7.6 2.7 2.2 3 4.7" /></svg>{splitNames}</span>{/if}
+					{#if t.recurring}<span class="rec" title="Recurring · {t.recurring.title} · paid">↻ paid</span>{/if}
+					{#if sub}<span class="sep cat-wide">·</span><span class="cat cat-wide">{sub}</span>{/if}
 					{#if t.accountClosed}<span class="tag">closed card</span>{/if}
 					{#if t.dupeOf}<span class="tag dup" title="Looks like a copy of another row. Open it to check.">dup?</span>{/if}
 					{#if t.locked}<span class="lockmark" title="Locked: the running balance was checked, and a fetch leaves this row alone" aria-label="Locked">
@@ -134,6 +206,11 @@
 </div>
 
 <style>
+	.avw { position: relative; display: inline-flex; flex: none; -webkit-touch-callout: none; user-select: none; }
+	.cattip { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); padding: 6px 10px; border-radius: 10px; background: var(--raised); color: var(--fg); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+	.spl { display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim-1); font-size: 11px; font-weight: 600; }
+	.spl.open { color: var(--pending); }
+	.spl svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 	.row {
 		display: flex;
 		align-items: center;
@@ -198,6 +275,7 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 3px;
 	}
 	.r {
@@ -222,6 +300,11 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.cmark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; }
+	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.cmark.ok { color: var(--credit); }
+	.cmark.wait { color: var(--pending); }
+	.cmark.bad { color: var(--debit); }
 	.new {
 		flex: none;
 		width: 7px;
@@ -271,6 +354,7 @@
 		gap: 5px;
 		white-space: nowrap;
 		overflow: hidden;
+		min-width: 0;
 	}
 	.acct {
 		flex: none;
@@ -321,4 +405,9 @@
 		min-width: 96px;
 		text-align: right;
 	}
+	.rec { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--credit) 14%, transparent); color: var(--credit); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	@media (max-width: 899px) { .cat-wide { display: none; } }
+	.rfd { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	.rfd.wait { background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); }
+	.trip { flex: none; padding: 0 6px; border-radius: 6px; background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

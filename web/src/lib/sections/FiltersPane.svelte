@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fyOf, periodRange } from '#lib/insights.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import RangeCalendar from '#lib/ui/RangeCalendar.svelte';
 	// Permanent filter panel for the Transactions page (big screens).
 	import { store, M } from '#lib/store.svelte.ts';
 	import CategoryFilter from './CategoryFilter.svelte';
@@ -21,6 +22,10 @@
 		store.setFilterPart('month', next);
 	}
 	let showAllCats = $state(false);
+	let calOpen = $state(false);
+	const lastFy = $derived(`FY-${Number(fyOf(store.today).slice(3)) - 1}`);
+	const isFy = (fy: string) => !f.month && f.from === periodRange(fy)[0] && f.to === periodRange(fy)[1];
+	const isCustom = $derived(!f.month && !!(f.from || f.to) && !isFy(fyOf(store.today)) && !isFy(lastFy));
 </script>
 
 <aside class="pane" aria-label="Filters">
@@ -40,8 +45,13 @@
 			<button class:on={!f.month && !f.from} onclick={() => store.setFilterPart('month', '')}>All</button>
 			<button class:on={f.month === store.today.slice(0, 7)} onclick={() => store.setFilterPart('month', store.today.slice(0, 7))}>This month</button>
 			<button class:on={f.month === '30d'} onclick={() => store.setFilterPart('month', '30d')}>30 days</button>
-			<button class:on={!f.month && f.from === periodRange(fyOf(store.today))[0] && f.to === periodRange(fyOf(store.today))[1]} title="April to March" onclick={() => store.showFy(fyOf(store.today))}>This FY</button>
+			<button class:on={isFy(fyOf(store.today))} title="April to March" onclick={() => store.showFy(fyOf(store.today))}>This FY</button>
+			<button class:on={isFy(lastFy)} onclick={() => store.showFy(lastFy)}>Last FY</button>
+			<button class:on={calOpen || isCustom} aria-expanded={calOpen} title="Pick a first and a last day" onclick={() => (calOpen = !calOpen)}>Period…</button>
 		</div>
+		{#if calOpen}
+			<RangeCalendar from={f.from || ''} to={f.to || ''} today={store.today} onchange={(a, b) => { store.setFilterPart('month', ''); store.setPeriod(a, b); }} ondone={() => (calOpen = false)} />
+		{/if}
 	</div>
 
 	<div class="group">

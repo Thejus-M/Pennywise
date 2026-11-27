@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TripBanner from '#lib/trips/TripBanner.svelte';
 	import { firstTime } from '#lib/motion.ts';
 	// Home. Big screens: a dense dashboard (KPI strip, then tables).
 	// Phones: the single-column feed (summary, bank chips, bills, recent).
@@ -55,6 +56,7 @@
 {:else if store.wide}
 	<main class="home">
 		<KpiStrip />
+		<div class="tb"><TripBanner /></div>
 		<div class="grid">
 			<div class="spend" class:stagger-in={intro} style="--i: 1"><SpendingCard /></div>
 			<div class="bills" class:stagger-in={intro} style="--i: 2"><BillsCard /></div>
@@ -70,6 +72,7 @@
 	<main class="feed">
 		<Header />
 		<div class:stagger-in={intro} style="--i: 0"><Top /></div>
+		<TripBanner always />
 		<div class:stagger-in={intro} style="--i: 1"><PhoneBills /></div>
 		<div class:stagger-in={intro} style="--i: 2"><Recent bind:searchEl /></div>
 	</main>
@@ -143,4 +146,5 @@
 		display: grid;
 		gap: 14px;
 	}
+	.tb:not(:empty) { margin-top: 12px; }
 </style>

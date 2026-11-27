@@ -2,10 +2,13 @@
 	// The month in eight figures (Miller: one glance, no more than 7 ± 2),
 	// with the month switcher at the left. Numbers count to new values.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { fyOf, inPeriod, isFy, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
+	import { fyOf, inPeriod, isFy, isMonth, isRange, rangeOf, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
 	import { goto } from '$app/navigation';
 	import { countUp, press, glide, firstTime, rise } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import RangeCalendar from '#lib/ui/RangeCalendar.svelte';
+	import Sheet from '#lib/split/Sheet.svelte';
+	import { portal } from '#lib/portal.ts';
 
 	const ym = $derived(store.homeMonth);
 	// Motion: tiles rise in one by one the first time; stepping months
@@ -20,10 +23,11 @@
 		lastYm = now;
 	});
 	const fy = $derived(isFy(ym));
-	const isNow = $derived(ym === (fy ? fyOf(store.today) : store.today.slice(0, 7)));
+	const range = $derived(isRange(ym));
+	const isNow = $derived(range ? periodRange(ym)[1] >= store.today : ym === (fy ? fyOf(store.today) : store.today.slice(0, 7)));
 	const ms = $derived(periodSummary(store.transactions, ym));
 	const day = $derived(isNow ? Number(store.today.slice(8, 10)) : 31);
-	const prev = $derived(fy ? 0 : spentToDay(store.transactions, shiftYm(ym, -1), day));
+	const prev = $derived(!isMonth(ym) ? 0 : spentToDay(store.transactions, shiftYm(ym, -1), day));
 	const pace = $derived(prev > 0 ? (ms.spent - prev) / prev : null);
 	const moved = $derived(transfersOut(store.transactions, ym));
 	function showTransfers() {
@@ -35,30 +39,65 @@
 	// Month ⇄ FY: the FY that holds the month; back to this month, or the
 	// FY's last month when it is a past year.
 	function toFy() {
-		if (!fy) store.homeMonth = fyOf(ym + '-01');
+		if (!fy) store.homeMonth = fyOf(periodRange(ym)[0]);
+		calOpen = false;
 	}
 	function toMonth() {
-		if (!fy) return;
+		calOpen = false;
+		if (isMonth(ym)) return;
 		store.homeMonth = inPeriod(store.today, ym) ? store.today.slice(0, 7) : periodRange(ym)[1].slice(0, 7);
 	}
+	// Range: any first and last day (the same calendar as the filters)
+	let calOpen = $state(false);
+	let dFrom = $state('');
+	let dTo = $state('');
+	let rangeBtn = $state<HTMLElement>();
+	let popAt = $state({ x: 0, y: 0 });
+	function openRange() {
+		[dFrom, dTo] = range ? periodRange(ym) : ['', ''];
+		const b = rangeBtn?.getBoundingClientRect();
+		if (b) popAt = { x: Math.max(8, Math.min(b.left - 120, innerWidth - 340)), y: b.bottom + 8 };
+		calOpen = !calOpen;
+	}
+	function setRange(f: string, t: string) {
+		dFrom = f;
+		dTo = t;
+		if (f && t) store.homeMonth = rangeOf(f, t);
+	}
+	const navWord = $derived(fy ? 'year' : range ? 'period' : 'month');
 	const cash = $derived(store.balances.filter((b: any) => b.accountType !== 'credit').reduce((s: number, b: any) => s + (b.balance || 0), 0));
 	const used = $derived(store.creditTotal?.percent ?? 0);
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(n)));
 	const pct = (n: number) => Math.round(n) + '%';
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && calOpen) calOpen = false; }} />
+
 <header class="strip">
 	<div class="month">
-		<button class="nav hit" aria-label={fy ? 'Previous year' : 'Previous month'} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
+		<button class="nav hit" aria-label={'Previous ' + navWord} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, -1))}><Icon name="left" /></button>
 		<div class="mname">
 			<span class="seg" role="group" aria-label="Period" use:glide={{ active: 'button.on', radius: '8px' }}>
-				<button class="hit" class:on={!fy} aria-pressed={!fy} onclick={toMonth}>Month</button>
+				<button class="hit" class:on={isMonth(ym)} aria-pressed={isMonth(ym)} onclick={toMonth}>Month</button>
 				<button class="hit" class:on={fy} aria-pressed={fy} title="Financial year, April to March" onclick={toFy}>FY</button>
+				<button class="hit" class:on={range} aria-pressed={range} aria-expanded={calOpen} title="Any first and last day" bind:this={rangeBtn} onclick={openRange}>Range</button>
 			</span>
 			<span class="title-wrap">{#key ym}<span class="title" in:rise={{ x: dir * 18, y: 0, duration: 300 }}>{periodName(ym)}</span>{/key}</span>
 		</div>
-		<button class="nav hit" aria-label={fy ? 'Next year' : 'Next month'} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
+		<button class="nav hit" aria-label={'Next ' + navWord} disabled={isNow} use:press onclick={() => (store.homeMonth = shiftPeriod(ym, 1))}><Icon name="right" /></button>
 	</div>
+	{#if calOpen}
+		{#if store.wide}
+			<button class="calscrim" aria-label="Close" use:portal={true} onclick={() => (calOpen = false)}></button>
+			<div class="calpop" role="dialog" aria-label="Pick a period" use:portal={true} style="left:{popAt.x}px; top:{popAt.y}px">
+				<RangeCalendar from={dFrom} to={dTo} today={store.today} onchange={setRange} ondone={() => (calOpen = false)} />
+			</div>
+		{:else}
+			<Sheet title="Pick a period" sub="The first day, then the last" onclose={() => (calOpen = false)}>
+				<RangeCalendar from={dFrom} to={dTo} today={store.today} onchange={setRange} ondone={() => (calOpen = false)} />
+			</Sheet>
+		{/if}
+	{/if}
 
 	<div style="--i: 0" class:stagger-in={intro} class="kpi main">
 		<span class="label">Spent</span>
@@ -102,7 +141,10 @@
 </header>
 
 <style>
+	:global(.calscrim) { position: fixed; inset: 0; z-index: 60; border: 0; background: transparent; }
+	:global(.calpop) { position: fixed; z-index: 61; padding: 14px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); width: 320px; }
 	.strip {
+		position: relative;
 		display: grid;
 		grid-template-columns: auto repeat(8, minmax(0, 1fr));
 		gap: 1px;

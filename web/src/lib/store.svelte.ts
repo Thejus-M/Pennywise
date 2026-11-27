@@ -110,6 +110,8 @@ class Store {
 	billsNext: number = $derived(M.billsNextTotal(this.cardList));
 	creditPools: Any[] = $derived(M.creditLimitPools(this.cardList));
 	creditTotal: Any = $derived(M.creditLimitTotal(this.creditPools));
+	/** Recurring payments past due with no bank row (Cashew's series, dev mode): the Bills badge. */
+	recurringLate: number = $derived((this.snap?.recurring ?? []).filter((s: Any) => s.active && s.state === 'late').length);
 	anyBillDue: boolean = $derived(this.cardList.some((c) => !M.isBillPaid(c, this.bills[c.last4])));
 
 	/** Bank rank from the order set on the Accounts page (AN7). */
@@ -237,6 +239,18 @@ class Store {
 			const t = M.todayIso();
 			if (t !== this.today) this.today = t;
 		}, 60_000);
+		// back online, or the page came back from the back/forward cache (a PWA resumed): the stream may be
+		// stale and changes may have been missed
+		window.addEventListener('online', () => {
+			this.connect();
+			this.refresh();
+		});
+		window.addEventListener('pageshow', (e) => {
+			if (e.persisted) {
+				this.connect();
+				this.refresh();
+			}
+		});
 		document.addEventListener('visibilitychange', () => {
 			if (document.visibilityState === 'visible') {
 				this.today = M.todayIso();
@@ -246,11 +260,35 @@ class Store {
 		});
 	}
 
+	// One refresh at a time: a second ask while one runs is kept and run after it, so an older answer can
+	// never land after a newer one and keep old data on screen.
+	private inFlight: Promise<void> | null = null;
+	private again = false;
+	private againForce = false;
 	async refresh(force = false) {
 		if (this.pendingWrites > 0) {
 			this.stale = true;
 			return;
 		}
+		if (this.inFlight) {
+			this.again = true;
+			this.againForce ||= force;
+			return this.inFlight;
+		}
+		this.inFlight = this.refreshOnce(force);
+		try {
+			await this.inFlight;
+		} finally {
+			this.inFlight = null;
+		}
+		if (this.again) {
+			const f = this.againForce;
+			this.again = false;
+			this.againForce = false;
+			await this.refresh(f);
+		}
+	}
+	private async refreshOnce(force: boolean) {
 		this.refreshing = true;
 		try {
 			// Nothing saved yet: draw from the small recent summary first.
@@ -324,6 +362,17 @@ class Store {
 
 	private source: EventSource | null = null;
 	private retry = 1000;
+	private opened = false;
+	private watchdog: ReturnType<typeof setTimeout> | undefined;
+	private snapSeen = 0;
+	/** Any event (the server pings every 15 s) proves the stream is alive. 40 s of silence: it is dead
+	 *  without saying so (phone network change, NAT timeout). Reconnect; the open refreshes. */
+	private alive() {
+		clearTimeout(this.watchdog);
+		this.watchdog = setTimeout(() => {
+			if (this.source?.readyState !== EventSource.CLOSED) this.connect();
+		}, 40_000);
+	}
 
 	connect() {
 		this.source?.close();
@@ -332,8 +381,13 @@ class Store {
 		es.onopen = () => {
 			this.retry = 1000;
 			this.offline = false;
+			this.alive();
+			// changes made while the stream was down sent no event: fetch them now
+			if (this.opened) this.refresh();
+			this.opened = true;
 		};
 		es.onerror = () => {
+			clearTimeout(this.watchdog);
 			es.close();
 			// A dropped event stream alone (screen off, a proxy timeout) is
 			// not "offline": ask the server once before saying so (QA R1-12).
@@ -349,13 +403,20 @@ class Store {
 		};
 		const on = (name: string, fn: (d: Any) => void) =>
 			es.addEventListener(name, (ev) => {
+				this.alive();
 				try {
 					fn(JSON.parse((ev as MessageEvent).data));
 				} catch {
 					/* malformed event */
 				}
 			});
-		on('snapshot', () => this.refresh());
+		on('snapshot', () => {
+			this.snapSeen++;
+			this.refresh();
+		});
+		// the server dropped events for this page (it fell behind): reload everything
+		on('resync', () => this.refresh(true));
+		on('ping', () => {});
 		on('snapshot-error', (d) => (this.refreshError = d.error || 'the data refresh failed'));
 		on('day-changed', () => (this.today = M.todayIso()));
 		on('fetch-start', (d) => (this.running = d.bank));
@@ -494,8 +555,13 @@ class Store {
 		this.pendingWrites++;
 		const writeNo = ++this.writeNo;
 		let failed = false;
+		const seen = this.snapSeen;
 		try {
 			await api.post('/txdb', { args, write_no: writeNo });
+			// the snapshot event normally follows; if it does not come (a lost event), fetch anyway
+			setTimeout(() => {
+				if (this.snapSeen === seen && this.pendingWrites === 0) this.refresh();
+			}, 4000);
 		} catch (e) {
 			failed = true;
 			this.toast(`Could not save: ${(e as Error).message}`, 'debit', () => this.write(args, patch));
@@ -508,8 +574,13 @@ class Store {
 		}
 	}
 
+	/** With Cashew on, `tracked` means "this row is in Cashew". The sync and the widget's check find that
+	 *  by themselves, so it is never set by hand here. */
+	get cashewTracks(): boolean {
+		return this.developer && !!this.modules?.cashew;
+	}
 	setReviewed(ids: string[], value: boolean) {
-		if (ids.length === 0) return;
+		if (ids.length === 0 || this.cashewTracks) return;
 		const set = new Set(ids);
 		const args = ids.length === 1 ? ['set-tracked', ids[0], value ? '1' : '0'] : ['set-tracked-many', value ? '1' : '0', ...ids];
 		this.write(args, (s) => ({
@@ -568,6 +639,7 @@ class Store {
 	reviewLeft: number = $derived(this.reviewRun ? this.toReview : 0);
 
 	startReview() {
+		if (this.cashewTracks) return; // nothing to mark by hand: in Cashew is found by the sync
 		this.showReview();
 		this.reviewSkipped.clear();
 		this.reviewRun = true;
@@ -575,7 +647,10 @@ class Store {
 	}
 	/** Marks `doneId` reviewed (when given) and opens the next row to review. */
 	reviewNext(doneId?: string) {
-		if (doneId) this.setReviewed([doneId], true);
+		if (doneId) {
+			if (this.cashewTracks) this.reviewSkipped.add(doneId);
+			else this.setReviewed([doneId], true);
+		}
 		const next = this.transactions.find(
 			(t: Any) => !t.tracked && !t.accountClosed && t.id !== doneId && !this.reviewSkipped.has(t.id)
 		);
@@ -616,6 +691,59 @@ class Store {
 	private patchReceipt(id: string, patch: Any) {
 		return (s: Any) => ({ ...s, receipts: (s.receipts ?? []).map((r: Any) => (r.id === id ? { ...r, ...patch } : r)) });
 	}
+	// ---- trips (txdb trips; the snapshot reloads after each write)
+	trips: Any[] = $derived(this.snap?.trips ?? []);
+	async createTrip(name: string, start: string, end: string, place = '', budget: number | null = null) {
+		await this.write(['trip-create', name, start, end, ...(place ? ['--place', place] : []), ...(budget != null ? ['--budget', String(budget)] : [])]);
+	}
+	async editTrip(id: number, name: string, start: string, end: string, place = '', budget: number | null = null) {
+		await this.write(['trip-edit', String(id), name, start, end, '--place', place, '--budget', budget != null ? String(budget) : '-']);
+	}
+	deleteTrip(id: number) {
+		return this.write(['trip-delete', String(id)]);
+	}
+	addToTrip(id: number, txnId: string) {
+		return this.write(['trip-add', String(id), txnId]);
+	}
+	removeFromTrip(id: number, txnId: string) {
+		return this.write(['trip-remove', String(id), txnId]);
+	}
+	/** Categories that never join a trip by themselves (txdb trip-never). */
+	tripNever: string[] = $derived(this.snap?.tripNever ?? []);
+	setTripNever(category: string, on: boolean) {
+		return this.write(['trip-never', category, on ? '1' : '0'], (s) => ({
+			...s,
+			tripNever: on ? [...(s.tripNever ?? []), category] : (s.tripNever ?? []).filter((c: string) => c !== category)
+		}));
+	}
+	setTripBudget(id: number, category: string, amount: number | null) {
+		return this.write(['trip-budget', String(id), category, amount != null ? String(amount) : '-']);
+	}
+
+	// ---- refunds (txdb refunds; same commands as the widget, Panel.qml linkRefund … unexpectRefund)
+	linkRefund(refundId: string, originalId: string, note = '') {
+		this.write(['refund-link', refundId, originalId || '-', note]);
+	}
+	unlinkRefund(refundId: string) {
+		this.write(['refund-unlink', refundId]);
+	}
+	markNotRefund(refundId: string) {
+		this.write(['refund-not', refundId]);
+	}
+	async allowRefund(refundId: string) {
+		await this.write(['refund-restore', refundId]);
+		this.write(['refund-verify']);
+	}
+	setRefundMode(refundId: string, mode: 'income' | 'skip' | 'lent') {
+		this.write(['refund-mode', refundId, mode]);
+	}
+	expectRefund(originalId: string) {
+		this.write(['refund-expect', originalId]);
+	}
+	unexpectRefund(originalId: string) {
+		this.write(['refund-unexpect', originalId]);
+	}
+
 	// ---- splits (same commands as the widget; the snapshot reloads after each)
 	splitTxn(id: string, people: { person: string; amount: number }[], detail: Any) {
 		this.write(['txn-split', id, ...people.map((p) => `${p.person}=${p.amount}`), ...(detail ? ['--detail', JSON.stringify(detail)] : [])]);
@@ -815,9 +943,16 @@ class Store {
 		if (ym.startsWith('FY-')) {
 			const y = Number(ym.slice(3));
 			this.filter = M.filterWithPeriod(M.defaultFilter(), `${y}-04-01`, `${y + 1}-03-31`);
+		} else if (ym.startsWith('R:')) {
+			this.filter = M.filterWithPeriod(M.defaultFilter(), ym.slice(2, 12), ym.slice(13, 23));
 		} else this.filter = M.filterWithPart(M.defaultFilter(), 'month', ym);
 		this.category = name;
 		this.subcategory = sub;
+	}
+	/** Transactions from one day to another (either may be empty: open on that side). */
+	setPeriod(from: string, to: string) {
+		this.filter = M.filterWithPeriod(this.filter, from, to);
+		this.saveFilter();
 	}
 	/** Transactions of one financial year (April to March). */
 	showFy(fy: string) {

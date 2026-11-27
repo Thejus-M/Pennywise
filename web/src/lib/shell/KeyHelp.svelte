@@ -1,6 +1,7 @@
 <script lang="ts">
 	// UX2: "?" opens the keys of the current page (and the global ones).
 	import { page } from '$app/state';
+	import { store } from '#lib/store.svelte.ts';
 
 	let dialog = $state<HTMLDialogElement>();
 	type Key = [string, string];
@@ -9,8 +10,8 @@
 		['H', 'hide or show every amount'],
 		['?', 'this help']
 	];
-	const byPage: Record<string, { title: string; keys: Key[] }> = {
-		'/': { title: 'Home', keys: [['R', 'start a review run']] },
+	const byPage: Record<string, { title: string; keys: Key[] }> = $derived({
+		'/': { title: 'Home', keys: store.cashewTracks ? [] : [['R', 'start a review run']] },
 		'/transactions': {
 			title: 'Transactions',
 			keys: [
@@ -20,11 +21,11 @@
 				['← or Esc', 'close the row (Esc also stops a review run)'],
 				['F2', 'edit name, category, note'],
 				['I', 'explain where the row came from'],
-				['R', 'mark reviewed or not'],
+				...(store.cashewTracks ? [] : ([['R', 'mark reviewed or not']] as Key[])),
 				['X or Space', 'select the row (selection mode)']
 			]
 		}
-	};
+	});
 	const here = $derived(byPage[page.url.pathname] ?? null);
 
 	function keys(e: KeyboardEvent) {

@@ -15,10 +15,11 @@
 		{ part: 'dir', title: 'In / out', options: [{ value: 'out', label: 'Money out' }, { value: 'in', label: 'Money in' }] },
 		{
 			part: 'tracked',
-			title: 'Review',
+			// with Cashew on, "tracked" is "in Cashew" (found by the sync)
+			title: cashew ? 'Cashew' : 'Review',
 			options: [
-				{ value: 'untracked', label: 'To review' },
-				{ value: 'tracked', label: 'Reviewed' },
+				{ value: 'untracked', label: cashew ? 'Not in Cashew yet' : 'To review' },
+				{ value: 'tracked', label: cashew ? 'In Cashew' : 'Reviewed' },
 				...(cashew ? [{ value: 'tosync', label: 'To sync' }] : [])
 			]
 		},

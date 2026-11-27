@@ -12,6 +12,7 @@
 	import { lineShares, personInitials, splitColor } from '#lib/split/maths.ts';
 	import { shareModel } from '#lib/split/share.ts';
 	import ShareSheet from '#lib/split/ShareSheet.svelte';
+	import RefundSect from './RefundSect.svelte';
 
 	let { t, side = false }: { t: any; side?: boolean } = $props();
 
@@ -54,6 +55,13 @@
 		focusLine = line;
 	}
 	const shareOf = (n: string) => (n === 'You' ? split?.myShare : (split?.people ?? []).find((p: any) => p.person === n)?.share) ?? 0;
+	// A credit of about that amount within 60 days after the payment (a friend paying back), else cash.
+	function creditFor(share: number) {
+		const end = new Date(t.date);
+		end.setDate(end.getDate() + 60);
+		const until = end.toISOString().slice(0, 10);
+		return store.transactions.find((x: any) => x.amount > 0 && x.date >= t.date && x.date <= until && Math.abs(x.amount - share) < 1) ?? null;
+	}
 	const settledOf = (n: string) => (split?.people ?? []).find((p: any) => p.person === n)?.settled ?? false;
 	const rs = (n: number) => '₹' + M.formatGrouped(Math.round((Number(n) || 0) * 100) / 100);
 
@@ -174,6 +182,29 @@
 		</div>
 	{/if}
 
+	<!-- Review: you checked this row's name and category (R on desktop). -->
+	{#if store.cashewTracks && !store.wide}
+		<!-- phone: the mark on the row says it -->
+	{:else if store.cashewTracks}
+		<!-- in Cashew or not is found by the sync, never set by hand -->
+		<div class="rev" class:done={t.inCashew === true}>
+			{#if t.inCashew === true}<span class="rev-ok">✓ In Cashew</span>
+			{:else if t.cashewEdited}<span class="rev-q">Changed after it went to Cashew{t.cashewEdited === 'changed' ? ': Cashew still has the old rows' : ': the next sync sends the change'}</span>
+			{:else if t.cashewMissing}<span class="rev-q">Cashew does not have it: the widget's check sends it again</span>
+			{:else}<span class="rev-q">Not in Cashew yet: the next sync sends it</span>{/if}
+		</div>
+	{:else}
+	<div class="rev" class:done={t.tracked}>
+		{#if t.tracked}
+			<span class="rev-ok">✓ Reviewed</span>
+			<button class="link quiet-rev" onclick={() => store.setReviewed([t.id], false)}>Undo</button>
+		{:else}
+			<span class="rev-q">Name and category look right?</span>
+			<button class="rev-btn" onclick={() => (store.reviewRun && store.openId === t.id ? store.reviewNext(t.id) : store.setReviewed([t.id], true))}>Mark reviewed</button>
+		{/if}
+	</div>
+	{/if}
+
 	{#if editing}
 		<div class="edit" role="group" aria-label="Edit {name}">
 			<label class="field">
@@ -275,6 +306,23 @@
 							<span class="acts"><button class="link" onclick={() => (sharing = true)}>Share</button><a class="link" href="/split/{t.id}">Edit split</a></span>
 						</div>
 						<p class="split-line">mine <b class="num">{rs(split.myShare)}</b> of {rs(split.paid)}{#if split.owed > 0.005} · <span class="owed">{rs(split.owed)} owed</span>{:else} · all paid back ✓{/if}</p>
+						{#if !receipt}
+							<ul class="shares" aria-label="Who shares">
+								{#each split.people as p (p.person)}
+									{@const c = p.settled ? null : creditFor(p.share)}
+									<li>
+										<span class="pc" style="background:{splitColor(p.person, splitOrder)}">{personInitials(p.person)}</span>
+										<span class="sh-nm">{p.person}</span>
+										<span class="num">{rs(p.share)}</span>
+										{#if p.settled}
+											<span class="sh-st ok">paid back ✓</span><button class="link sh-act" onclick={() => store.unsettleSplit(t.id, p.person)}>Undo</button>
+										{:else}
+											<span class="sh-st">owes</span><button class="link sh-act" title={c ? 'The credit on ' + M.formatShortDate(c.date) : 'Paid in cash'} onclick={() => store.settleSplit(t.id, p.person, c?.id ?? '')}>{c ? `Paid back ${M.formatShortDate(c.date)}?` : 'Mark paid'}</button>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
 						{#if receipt && split.detail}
 							<ul class="who-had" class:focusing={!!focusP}>
 								{#each (receipt.items ?? []).filter((i: any) => Number(i.amount) > 0) as it (it.line)}
@@ -371,11 +419,29 @@
 				</div>
 			{/if}
 
+			{#if t.amount < 0 && !isLeg && store.trips.length}
+				<div class="sect trip-sect">
+					<label class="trip-pick">
+						<span class="lbl">Trip</span>
+						<select value={t.tripId ?? ''} onchange={(e) => {
+							const v = e.currentTarget.value;
+							if (v) store.addToTrip(Number(v), t.id);
+							else if (t.tripId != null) store.removeFromTrip(t.tripId, t.id);
+						}} aria-label="Trip for this payment">
+							<option value="">None</option>
+							{#each store.trips as tr (tr.id)}<option value={tr.id}>✈ {tr.name}</option>{/each}
+						</select>
+						{#if t.tripId != null}<a class="link" href="/trips/{t.tripId}">Open trip</a>{/if}
+					</label>
+				</div>
+			{/if}
+			<RefundSect {t} />
+
 			<div class="sect">
 				<div class="sect-head"><span class="lbl">Details</span></div>
 				<p><span class="dim2">Raw:</span> {t.merchant}</p>
 				<p class="dim1">{M.formatFullDate(t.date)} · {account}</p>
-				{#if t.category}<p><span class="dim2">Category:</span> {t.category}{t.subcategory ? ' › ' + t.subcategory : ''}</p>{/if}
+				{#if t.recurring}<p><span class="dim2">Recurring:</span> {t.recurring.title} · paid <span class="rec-ok">✓</span></p>{/if}
 				{#if t.balance != null}
 					<p>
 						<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3">{' · '}worked out, not read from the statement</span>{/if}
@@ -383,14 +449,6 @@
 				{/if}
 			</div>
 
-			{#if side}
-				<dl class="more">
-					{#each explain.filter((r: any) => ['Counterparty', 'Reference'].includes(r.k) && r.v && r.v !== t.merchant) as r (r.k)}
-						<dt class="dim2">{r.k}</dt>
-						<dd>{r.v}</dd>
-					{/each}
-				</dl>
-			{/if}
 			{#if side}
 				<dl class="more">
 					{#each explain.filter((r: any) => ['Counterparty', 'Reference'].includes(r.k) && r.v && r.v !== t.merchant) as r (r.k)}
@@ -806,6 +864,22 @@
 	.split-ic:hover { background: var(--fill-hover); color: var(--accent-text); }
 	.split-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 	.split-ic.inline { order: 9; margin: 0 0 0 auto; }
+	.rec-ok { color: var(--credit); }
+	.shares { list-style: none; margin: 6px 0 0; padding: 0; }
+	.shares li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--sep); font-size: 13px; }
+	.shares .pc { margin: 0; cursor: default; }
+	.sh-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.sh-st { color: var(--dim-2); font-size: 11px; }
+	.sh-st.ok { color: var(--credit); }
+	.sh-act { font-size: 12px; }
+	.trip-pick { display: flex; align-items: center; gap: 10px; }
+	.trip-pick select { height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; }
+	.rev { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 2px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--accent-container); }
+	.rev.done { background: none; padding: 0; margin: 6px 0 0; }
+	.rev-q { font-size: 13px; color: var(--accent-text); }
+	.rev-ok { font-size: 12px; font-weight: 600; color: var(--credit); }
+	.rev-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent, #1d1305); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.quiet-rev { color: var(--dim-2) !important; font-weight: 600; }
 	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
 	.who-line b { color: var(--fg); font-weight: 600; }
 	.who-line i { width: 8px; height: 8px; border-radius: 50%; }

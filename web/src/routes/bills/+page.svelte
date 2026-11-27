@@ -9,6 +9,7 @@
 	import BankMark from '#lib/ui/BankMark.svelte';
 	import NetworkMark from '#lib/ui/NetworkMark.svelte';
 	import Header from '#lib/sections/Header.svelte';
+	import RecurringList from '#lib/home/RecurringList.svelte';
 	import { press } from '#lib/motion.ts';
 
 	const rupees = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -189,6 +190,7 @@
 		{/if}
 	</div>
 	{/if}
+	<div class="rec-wrap"><RecurringList /></div>
 </main>
 
 <style>
@@ -401,4 +403,5 @@
 		font-size: 12px;
 		min-height: 30px;
 	}
+	.rec-wrap { margin-top: 16px; }
 </style>

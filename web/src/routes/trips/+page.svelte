@@ -1,79 +1,23 @@
 <script lang="ts">
-	// Trips: what each journey cost. A trip takes every payment in its dates (any account), plus rows
-	// added by hand, minus rows removed by hand (txdb trips). Its spends are left out of everyday
-	// spending and shown as one figure. The open trip lives in the URL (?id=).
-	import { page } from '$app/state';
+	// Trips: plan a journey with a budget; every payment in its dates joins it by itself. The page lists the
+	// trip on now (with money left per day), the ones coming up, and the past ones. A trip opens on its own
+	// page (/trips/<id>). Trip spending is kept out of everyday spending and shown as one figure.
+	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
 	import Header from '#lib/sections/Header.svelte';
+	import PlanSheet from '#lib/trips/PlanSheet.svelte';
+	import { budgetBar, rangeLabel, whenLabel } from '#lib/trips/trips.ts';
 
-	/* eslint-disable @typescript-eslint/no-explicit-any */
-	const trips = $derived<any[]>(store.snap?.trips ?? []);
-	const selId = $derived(Number(page.url.searchParams.get('id')) || null);
-	const sel = $derived(selId ? trips.find((t) => t.id === selId) ?? null : null);
+	const year = new Date().getFullYear();
+	const all = $derived<any[]>(store.trips);
+	const now = $derived(all.filter((t) => t.status === 'now'));
+	const coming = $derived(all.filter((t) => t.status === 'planned').sort((a, b) => a.start.localeCompare(b.start)));
+	const past = $derived(all.filter((t) => t.status === 'done'));
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(Number(n) || 0)));
-	const colorOf = (name: string) => store.categories.find((c: any) => c.name === name)?.color || 'var(--dim-4)';
-	const nameOf = (t: any) => M.transactionDisplayName(t, store.merchantNames);
-	const dayLabel = (iso: string) => M.formatShortDate(iso, true);
-	const span = (t: any) => (t.start === t.end ? dayLabel(t.start) : dayLabel(t.start) + ' – ' + dayLabel(t.end));
-	/** What a row cost me: my share of a split, the unrefunded part. */
-	const cost = (t: any) => Math.max(0, (t.split ? t.split.myShare : -t.amount) - (t.refundedAmount || 0));
-
-	// ---- new trip
-	let name = $state('');
-	let start = $state('');
-	let end = $state('');
-	const overlap = $derived(start && end ? trips.find((t) => t.start <= end && t.end >= start && t.id !== editing) : null);
-	const canSave = $derived(name.trim() !== '' && !!start && !!end && start <= end && !overlap);
-	let editing = $state<number | null>(null);
-	function startEdit(t: any) {
-		editing = t.id;
-		name = t.name;
-		start = t.start;
-		end = t.end;
-	}
-	function save() {
-		if (!canSave) return;
-		if (editing) store.write(['trip-edit', String(editing), name.trim(), start, end]);
-		else store.write(['trip-create', name.trim(), start, end]);
-		editing = null;
-		name = start = end = '';
-	}
-
-	// ---- the open trip
-	const rows = $derived(sel ? store.transactions.filter((t: any) => t.tripId === sel.id).sort((a: any, b: any) => a.date.localeCompare(b.date)) : []);
-	const shift = (iso: string, d: number) => {
-		const x = new Date(iso + 'T00:00:00');
-		x.setDate(x.getDate() + d);
-		return x.toISOString().slice(0, 10);
-	};
-	// payments in the week around the trip that are in no trip: to add by hand
-	const near = $derived(
-		sel
-			? store.transactions
-					.filter((t: any) => t.amount < 0 && !t.transferId && !t.transferSelf && t.refundOf === undefined
-						&& (t.tripId === undefined || t.tripId === null) && t.date >= shift(sel.start, -7) && t.date <= shift(sel.end, 7))
-					.sort((a: any, b: any) => a.date.localeCompare(b.date))
-			: []
-	);
-	let adding = $state(false);
-	let armDelete = $state(false);
-	function remove(t: any) {
-		store.write(['trip-remove', String(sel.id), t.id]);
-	}
-	function add(t: any) {
-		store.write(['trip-add', String(sel.id), t.id]);
-	}
-	function del() {
-		if (!armDelete) {
-			armDelete = true;
-			setTimeout(() => (armDelete = false), 3000);
-			return;
-		}
-		store.write(['trip-delete', String(sel.id)]);
-		goto('/trips');
-	}
+	let planning = $state(false);
+	const open = (id: number) => goto(`/trips/${id}`);
 </script>
 
 <svelte:head><title>Trips · pennywise</title></svelte:head>
@@ -83,124 +27,125 @@
 	<header class="top">
 		<div>
 			<h1>Trips</h1>
-			<p class="lead">Every payment in a trip's dates is in it; remove the ones that were not. Trips are left out of everyday spending and shown as one figure.</p>
+			<p class="lead">Payments in a trip's dates join it by themselves. Trips stay out of everyday spending.</p>
 		</div>
+		{#if all.length}<button class="btn primary" use:press onclick={() => (planning = true)}>Plan a trip</button>{/if}
 	</header>
 
-	<div class="cols" class:open={!!sel}>
-		<section class="card list" aria-label="Trips">
-			<form class="new" onsubmit={(e) => { e.preventDefault(); save(); }}>
-				<input placeholder="Trip name (Goa)" bind:value={name} aria-label="Trip name" />
-				<label>From <input type="date" bind:value={start} /></label>
-				<label>To <input type="date" bind:value={end} min={start} /></label>
-				<button class="btn primary" type="submit" disabled={!canSave} use:press>{editing ? 'Save trip' : 'New trip'}</button>
-				{#if editing}<button class="btn" type="button" use:press onclick={() => { editing = null; name = start = end = ''; }}>Cancel</button>{/if}
-				{#if overlap}<p class="warn">These dates overlap “{overlap.name}”.</p>{/if}
-			</form>
-			{#if trips.length === 0}
-				<p class="empty">No trips yet. Name one and pick its dates.</p>
-			{:else}
-				<ul>
-					{#each trips as t (t.id)}
-						<li>
-							<button class="trip" class:current={sel?.id === t.id} use:press onclick={() => goto(`/trips?id=${t.id}`, { replaceState: store.wide })}>
-								<span class="nm">✈ {t.name}</span>
-								<span class="num">{r(t.total)}</span>
-								<span class="sub">{span(t)} · {t.days} {t.days === 1 ? 'day' : 'days'} · {t.count} {t.count === 1 ? 'payment' : 'payments'}</span>
-								<span class="bar" aria-hidden="true">{#each t.byCategory as c (c.category)}<span style="flex: {c.amount}; background: {colorOf(c.category)}"></span>{/each}</span>
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+	{#if all.length === 0}
+		<section class="card empty">
+			<div class="plane" aria-hidden="true">✈</div>
+			<h2>Keep a trip's spending together</h2>
+			<ol>
+				<li><b>Name it and pick the dates.</b> Add a budget if you like.</li>
+				<li><b>Payments in those dates join by themselves,</b> from every account.</li>
+				<li><b>Take out what was not for the trip,</b> and add tickets or hotels paid before.</li>
+			</ol>
+			<button class="btn primary big" use:press onclick={() => (planning = true)}>Plan a trip</button>
 		</section>
+	{/if}
 
-		{#if sel}
-			<section class="card view" aria-label="Trip {sel.name}">
-				<div class="head">
-					<div>
-						<h2>✈ {sel.name}</h2>
-						<p class="sub">{span(sel)} · {sel.days} {sel.days === 1 ? 'day' : 'days'}</p>
-					</div>
-					<span class="total num">{r(sel.total)}</span>
-				</div>
-				{#if sel.byCategory.length}
-					<div class="bar big" aria-hidden="true">{#each sel.byCategory as c (c.category)}<span style="flex: {c.amount}; background: {colorOf(c.category)}"></span>{/each}</div>
-					<ul class="cats">
-						{#each sel.byCategory as c (c.category)}
-							<li><span class="dot" style="background: {colorOf(c.category)}"></span><span>{c.category}</span><span class="num">{r(c.amount)}</span></li>
-						{/each}
-					</ul>
-				{/if}
-				<h3>Payments <span class="sub">{rows.length}</span></h3>
-				<ul class="rows">
-					{#each rows as t (t.id)}
-						<li>
-							<span class="d">{M.formatShortDate(t.date)}</span>
-							<span class="nm">{nameOf(t)}{#if t.split}<span class="sub"> · my share</span>{/if}</span>
-							<span class="num">{r(cost(t))}</span>
-							<button class="x" title="Not for this trip" aria-label="Remove {nameOf(t)} from the trip" use:press onclick={() => remove(t)}>✕</button>
-						</li>
-					{/each}
-				</ul>
-				<div class="acts">
-					<button class="btn" use:press onclick={() => (adding = !adding)}>{adding ? 'Done adding' : 'Add payments'}</button>
-					<button class="btn" use:press onclick={() => startEdit(sel)}>Edit</button>
-					<button class="btn danger" use:press onclick={del}>{armDelete ? 'Click again to delete' : 'Delete trip'}</button>
-				</div>
-				{#if adding}
-					<p class="sub">Payments in the week around the trip that are in no trip:</p>
-					{#if near.length === 0}<p class="empty">None.</p>{/if}
-					<ul class="rows">
-						{#each near as t (t.id)}
-							<li>
-								<span class="d">{M.formatShortDate(t.date)}</span>
-								<span class="nm">{nameOf(t)}</span>
-								<span class="num">{r(cost(t))}</span>
-								<button class="x add" title="Add to the trip" aria-label="Add {nameOf(t)} to the trip" use:press onclick={() => add(t)}>＋</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</section>
-		{/if}
-	</div>
+	{#each now as t (t.id)}
+		{@const b = budgetBar(t.total, t.budget)}
+		<button class="card hero" use:press onclick={() => open(t.id)}>
+			<span class="tag on">On a trip now</span>
+			<span class="hname">✈ {t.name}{#if t.place}<span class="place">&nbsp;· {t.place}</span>{/if}</span>
+			<span class="sub">{whenLabel(t)} · {rangeLabel(t.start, t.end, year)}</span>
+			<span class="spent"><b>{r(t.total)}</b>{#if t.budget}<span class="of"> of {r(t.budget)}</span>{/if}</span>
+			{#if t.budget}
+				<span class="bar {b.tone}"><span style="width:{b.pct * 100}%"></span></span>
+				<span class="left {b.tone}">
+					{#if t.overBudget}{r(-t.left)} over budget
+					{:else}{r(t.left)} left · about <b>{r(t.perDayLeft)} a day</b> for {t.daysLeft} {t.daysLeft === 1 ? 'day' : 'days'}{/if}
+				</span>
+			{:else}
+				<span class="left">{r(t.perDaySpent)} a day so far · <u>set a budget</u></span>
+			{/if}
+		</button>
+	{/each}
+
+	{#if coming.length}
+		<h2 class="grp">Coming up</h2>
+		<ul class="list">
+			{#each coming as t (t.id)}
+				<li>
+					<button class="row" use:press onclick={() => open(t.id)}>
+						<span class="ic" aria-hidden="true">✈</span>
+						<span class="nm">{t.name}<span class="sub">{#if t.place}{t.place} · {/if}{rangeLabel(t.start, t.end, year)} · {whenLabel(t)}</span></span>
+						<span class="fig">{t.budget ? r(t.budget) : ''}<span class="sub">{t.budget ? 'budget' : 'no budget yet'}</span></span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if past.length}
+		<h2 class="grp">Past trips</h2>
+		<ul class="list">
+			{#each past as t (t.id)}
+				<li>
+					<button class="row" use:press onclick={() => open(t.id)}>
+						<span class="ic done" aria-hidden="true">✈</span>
+						<span class="nm">{t.name}<span class="sub">{#if t.place}{t.place} · {/if}{rangeLabel(t.start, t.end, year)} · {t.count} {t.count === 1 ? 'payment' : 'payments'}</span></span>
+						<span class="fig">{r(t.total)}{#if t.budget}<span class="sub" class:over={t.overBudget}>{t.overBudget ? r(-t.left) + ' over' : r(t.left) + ' under'}</span>{/if}</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </main>
 
+{#if planning}<PlanSheet onclose={() => (planning = false)} onsaved={open} />{/if}
+
 <style>
-	.top h1 { margin: 0; }
-	.lead { margin: 4px 0 0; color: var(--dim-2); font-size: 13px; }
-	.cols { display: grid; gap: 16px; margin-top: 16px; }
-	.wide .cols.open { grid-template-columns: minmax(280px, 380px) 1fr; align-items: start; }
-	.card { padding: 14px; }
-	.new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-	.new input { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--sep); background: var(--sunken); color: var(--fg); font: inherit; }
-	.new label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--dim-2); }
-	.warn { width: 100%; margin: 0; color: var(--debit); font-size: 12px; }
-	.empty { color: var(--dim-2); font-size: 13px; }
-	ul { list-style: none; margin: 0; padding: 0; }
-	.trip { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-	.trip:hover, .trip.current { background: var(--fill-hover); }
-	.trip .nm { font-weight: 600; }
-	.sub { color: var(--dim-2); font-size: 12px; }
-	.trip .sub { grid-column: 1 / -1; }
-	.bar { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 2px; overflow: hidden; gap: 1px; margin-top: 4px; }
-	.bar.big { height: 8px; border-radius: 4px; margin: 10px 0; }
-	.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-	.head h2 { margin: 0; }
-	.total { font-size: 22px; font-weight: 700; }
-	.cats li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; font-size: 13px; padding: 2px 0; }
-	.dot { width: 8px; height: 8px; border-radius: 50%; }
-	h3 { margin: 16px 0 6px; font-size: 14px; }
-	.rows li { display: grid; grid-template-columns: 64px 1fr auto 28px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--sep); font-size: 13px; }
-	.rows .d { color: var(--dim-2); }
-	.x { border: 0; background: transparent; color: var(--dim-2); cursor: pointer; font: inherit; border-radius: 6px; }
-	.x:hover { background: var(--fill-hover); color: var(--debit); }
-	.x.add:hover { color: var(--credit); }
-	.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-	.btn { height: calc(28 * var(--dp)); padding: 0 calc(12 * var(--dp)); border-radius: var(--radius); font: inherit; font-size: var(--fs-caption); font-weight: 700; color: var(--fg); background: var(--fill-normal); border: 1px solid var(--border-normal); cursor: pointer; white-space: nowrap; }
-	.btn:hover:not(:disabled) { background: var(--fill-hover); }
-	.btn:disabled { opacity: 0.45; cursor: default; }
-	.btn.primary { color: var(--accent); background: rgb(var(--accent-rgb) / 0.08); border-color: rgb(var(--accent-rgb) / 0.45); }
-	.btn.danger { color: var(--debit); }
+	.page.wide { padding-right: 28px; box-sizing: border-box; max-width: 900px; }
+	.page:not(.wide) { padding: 0 12px 24px; box-sizing: border-box; }
+	.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 16px; }
+	h1 { margin: 0; font-size: 24px; }
+	.lead { margin: 4px 0 0; color: var(--dim-2); font-size: 13px; max-width: 52ch; }
+	.card { padding: 16px; margin-top: 16px; }
+	.empty { display: grid; justify-items: start; gap: 12px; padding: 24px; }
+	.plane { font-size: 28px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--accent-container); color: var(--accent-text); }
+	.empty h2 { margin: 0; font-size: 18px; }
+	.empty ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--dim-1); font-size: 14px; }
+	.empty b { color: var(--fg); font-weight: 600; }
+	.hero { display: grid; gap: 6px; width: 100%; border: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; background: var(--surface); border-radius: var(--radius-card, 14px); transition: background 120ms; }
+	.hero:hover { background: var(--raised); }
+	.tag { justify-self: start; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+	.tag.on { background: var(--accent-container); color: var(--accent-text); }
+	.hname { font-size: 20px; font-weight: 700; }
+	.place { color: var(--dim-2); font-weight: 400; }
+	.sub { display: block; color: var(--dim-2); font-size: 12px; font-weight: 400; }
+	.spent b { font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+	.of { color: var(--dim-2); font-size: 15px; }
+	.bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+	.bar span { display: block; height: 100%; border-radius: 4px; background: var(--credit); transition: width 400ms var(--ease-out); }
+	.bar.near span { background: var(--pending); }
+	.bar.over span { background: var(--debit); }
+	.left { font-size: 13px; color: var(--dim-1); }
+	.left.over { color: var(--debit); }
+	.left b { color: var(--fg); }
+	.grp { margin: 24px 0 8px; font-size: 13px; color: var(--dim-1); }
+	.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+	.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background 120ms; }
+	.row:hover { background: var(--raised); }
+	.ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--accent-container); color: var(--accent-text); }
+	.ic.done { background: var(--chip); color: var(--dim-1); }
+	.nm { display: grid; min-width: 0; font-weight: 600; font-size: 14px; }
+	.fig { display: grid; justify-items: end; font-family: var(--mono); font-weight: 700; font-size: 14px; }
+	.fig .sub { font-family: var(--font, inherit); }
+	.over { color: var(--debit); }
+	.btn { height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
+	.btn.big { height: 46px; padding: 0 24px; font-size: 14px; }
+	@media (max-width: 899px) {
+		.top { flex-direction: column; align-items: stretch; gap: 12px; }
+		.top .btn { width: 100%; height: 46px; }
+		.hname { font-size: 18px; }
+		.spent b { font-size: 26px; }
+		.row { min-height: 64px; padding: 8px 12px; }
+		.nm { overflow: hidden; }
+		.nm, .nm .sub { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+		.fig { white-space: nowrap; }
+	}
 </style>

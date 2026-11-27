@@ -10,7 +10,7 @@
 	<div class="bar" role="status" transition:rise={{ y: -8, duration: 260 }}>
 		<span class="what"><b>Review run</b> · {store.reviewLeft} left</span>
 		<span class="acts">
-			<button class="btn small" use:press disabled={!store.openId} onclick={() => store.reviewNext(store.openId ?? undefined)}>Mark reviewed</button>
+			<button class="btn small" use:press disabled={!store.openId} onclick={() => store.reviewNext(store.openId ?? undefined)}>{store.cashewTracks ? 'Next' : 'Mark reviewed'}</button>
 			<button class="btn small ghost" use:press onclick={() => store.skipReview()}>Skip</button>
 			<button class="btn small ghost" use:press onclick={() => store.stopReview()}>Stop</button>
 		</span>

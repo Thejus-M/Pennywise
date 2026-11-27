@@ -56,7 +56,7 @@
 						<td class="sub"><span class="acct"><BankMark bank={t.bank} size={10} />••{t.last4}</span></td>
 						<td class="r num b" class:debit={!leg && t.amount < 0} class:credit={!leg && t.amount > 0}>{M.formatAmount(t)}</td>
 						<td class="r">
-							<button class="tick hit" class:on={t.tracked} title={t.tracked ? 'Reviewed. Click to undo.' : 'Mark reviewed'} aria-label={t.tracked ? 'Reviewed' : 'Mark reviewed'} aria-pressed={t.tracked} onclick={(e) => tick(e, t)}>
+							<button class="tick hit" class:on={t.tracked} disabled={store.cashewTracks} title={store.cashewTracks ? (t.tracked ? 'In Cashew' : 'Not in Cashew yet') : t.tracked ? 'Reviewed. Click to undo.' : 'Mark reviewed'} aria-label={t.tracked ? 'Reviewed' : 'Mark reviewed'} aria-pressed={t.tracked} onclick={(e) => tick(e, t)}>
 								<Icon name="check" size={14} />
 							</button>
 						</td>
