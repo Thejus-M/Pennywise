@@ -20,14 +20,14 @@
 		{#if note}<span class="note">{note}</span>{/if}
 	</span>
 	<span class="right">
-		<span class="amt num">−₹{M.formatGrouped(Math.round(cost * 100) / 100)}</span>
+		<span class="amt">−₹{M.formatGrouped(Math.round(cost * 100) / 100)}</span>
 		<span class="date">{M.formatShortDate(t.date, true)}</span>
 	</span>
 	<input type="checkbox" {checked} onchange={(e) => onchange(e.currentTarget.checked)} aria-label="Add {name} to the trip" />
 </label>
 
 <style>
-	.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; }
+	.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; border-radius: 14px; cursor: pointer; }
 	.pick:hover { background: var(--fill-hover); }
 	.pick.on { background: var(--row-selected); }
 	.mid { display: grid; min-width: 0; }
@@ -37,6 +37,5 @@
 	.right { display: grid; justify-items: end; }
 	.amt { font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--debit); white-space: nowrap; }
 	.date { color: var(--dim-2); font-size: 12px; white-space: nowrap; }
-	input { width: 22px; height: 22px; margin: 11px; accent-color: var(--accent); }
-	.pick:focus-within { box-shadow: 0 0 0 2px var(--focus); }
+	input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 </style>

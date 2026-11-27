@@ -62,7 +62,7 @@
 		{#each parts as p (p.part)}
 			{@const set = val(p.part) !== 'any'}
 			<button
-				class="sf"
+				class="btn"
 				class:set
 				class:open={openPart === p.part}
 				aria-expanded={openPart === p.part}
@@ -101,13 +101,13 @@
 		flex-wrap: wrap;
 		gap: 6px;
 	}
-	.sf {
+	.btn {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
 		height: 30px;
 		padding: 0 8px 0 11px;
-		border-radius: var(--radius-pill);
+		border-radius: 10px;
 		background: var(--chip);
 		color: var(--dim-1);
 		font-size: 12px;
@@ -115,19 +115,19 @@
 		white-space: nowrap;
 		transition: background-color var(--t-fast) var(--ease-out);
 	}
-	.sf:hover {
+	.btn:hover {
 		background: var(--chip-hover);
 	}
-	.sf.open {
+	.btn.open {
 		background: var(--chip-hover);
 		box-shadow: inset 0 0 0 1px var(--border-normal, var(--sep));
 	}
-	.sf.set {
+	.btn.set {
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-weight: 700;
 	}
-	.sf svg {
+	.btn svg {
 		width: 14px;
 		height: 14px;
 		fill: none;
@@ -137,7 +137,7 @@
 		stroke-linejoin: round;
 		transition: transform var(--t-fast) var(--ease-out);
 	}
-	.sf.open svg {
+	.btn.open svg {
 		transform: rotate(180deg);
 	}
 	.opts {
@@ -146,13 +146,13 @@
 		justify-self: start;
 		gap: 2px;
 		padding: 2px;
-		border-radius: var(--radius-pill);
+		border-radius: 10px;
 		background: var(--chip);
 	}
 	.opts button {
 		height: 28px;
 		padding: 0 10px;
-		border-radius: var(--radius-pill);
+		border-radius: 8px;
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--dim-1);
@@ -165,7 +165,7 @@
 		color: var(--accent-text);
 	}
 	@media (pointer: coarse) {
-		.sf,
+		.btn,
 		.opts button {
 			height: 44px;
 		}

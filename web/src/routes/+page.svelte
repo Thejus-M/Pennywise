@@ -43,7 +43,7 @@
 <svelte:head><title>pennywise</title></svelte:head>
 
 {#if !store.snap}
-	<main class={store.wide ? 'home pw-page' : 'feed'} aria-busy="true">
+	<main class={store.wide ? 'home' : 'feed'}>
 		{#if !store.wide}<Header />{/if}
 		<Skeleton kind="kpi" rows={store.wide ? 8 : 2} />
 		<div class={store.wide ? 'sk-grid' : 'sk-col'}>
@@ -54,8 +54,7 @@
 		</div>
 	</main>
 {:else if store.wide}
-	<main class="home pw-page">
-		<h1 class="sr-only">Home</h1>
+	<main class="home">
 		<KpiStrip />
 		<div class="tb"><TripBanner /></div>
 		<div class="grid">
@@ -80,9 +79,12 @@
 {/if}
 
 <style>
-	/* .pw-page sets width, gutter and the section gap. */
 	.home {
-		padding-top: var(--s-6);
+		max-width: var(--page-max);
+		margin: 0 auto;
+		padding: var(--s-4) 28px var(--s-8);
+		display: grid;
+		gap: var(--s-3);
 	}
 	/* 12 columns. Wide: spending (7) + bills (5) / recent (7) + accounts and
 	   categories (5) / top payees under recent. Every row is sized by its
@@ -135,14 +137,14 @@
 	}
 	.sk-col {
 		display: grid;
-		gap: var(--s-3);
+		gap: 14px;
 	}
 	.feed {
 		width: min(100%, 560px);
 		margin: 0 auto;
-		padding: max(12px, env(safe-area-inset-top)) var(--s-3) calc(48px + env(safe-area-inset-bottom));
+		padding: max(12px, env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom));
 		display: grid;
 		gap: 14px;
 	}
-	.tb:empty { display: none; }
+	.tb:not(:empty) { margin-top: 12px; }
 </style>

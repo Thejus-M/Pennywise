@@ -98,15 +98,11 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 800;
-		letter-spacing: -0.02em;
 	}
 	h3 {
-		margin: 0 0 var(--s-2);
-		font-size: var(--t-label);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		margin: 0 0 6px;
+		font-size: 12px;
+		font-weight: 600;
 		color: var(--dim-3);
 	}
 	.link {
@@ -123,13 +119,13 @@
 		display: inline-flex;
 		gap: 2px;
 		padding: 2px;
-		border-radius: var(--radius-pill);
+		border-radius: 10px;
 		background: var(--chip);
 	}
 	.seg button {
 		height: 28px;
-		padding: 0 var(--s-3);
-		border-radius: var(--radius-pill);
+		padding: 0 10px;
+		border-radius: 8px;
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--dim-1);
@@ -140,7 +136,7 @@
 	.seg button.on {
 		background: var(--surface);
 		color: var(--fg);
-		box-shadow: inset 0 0 0 1px var(--line);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
 	}
 	.gh {
 		display: flex;
@@ -156,17 +152,16 @@
 		justify-content: space-between;
 		margin-bottom: 8px;
 		padding: 4px;
-		border-radius: var(--radius-pill);
+		border-radius: 14px;
 		background: var(--surface);
-		box-shadow: inset 0 0 0 1px var(--line);
-		font-weight: 700;
+		font-weight: 650;
 	}
 	.stepper button {
 		display: inline-grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
-		border-radius: var(--radius-pill);
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
 		font-size: 20px;
 	}
 	.stepper button:hover {

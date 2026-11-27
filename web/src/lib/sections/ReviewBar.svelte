@@ -8,11 +8,11 @@
 
 {#if store.reviewRun}
 	<div class="bar" role="status" transition:rise={{ y: -8, duration: 260 }}>
-		<span class="what"><b>Review run</b>. <span class="left">{store.reviewLeft}</span> left</span>
+		<span class="what"><b>Review run</b> · {store.reviewLeft} left</span>
 		<span class="acts">
-			<button class="btn primary" use:press disabled={!store.openId} onclick={() => store.reviewNext(store.openId ?? undefined)}>{store.cashewTracks ? 'Next' : 'Mark reviewed'}</button>
-			<button class="btn ghost" use:press onclick={() => store.skipReview()}>Skip</button>
-			<button class="btn ghost" use:press onclick={() => store.stopReview()}>Stop</button>
+			<button class="btn small" use:press disabled={!store.openId} onclick={() => store.reviewNext(store.openId ?? undefined)}>{store.cashewTracks ? 'Next' : 'Mark reviewed'}</button>
+			<button class="btn small ghost" use:press onclick={() => store.skipReview()}>Skip</button>
+			<button class="btn small ghost" use:press onclick={() => store.stopReview()}>Stop</button>
 		</span>
 	</div>
 {/if}
@@ -24,9 +24,8 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 8px;
-		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-		border-radius: var(--radius-card);
-		box-shadow: inset 0 0 0 1px var(--line);
+		padding: 8px 12px;
+		border-radius: 14px;
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-size: 14px;
@@ -35,19 +34,7 @@
 		display: flex;
 		gap: 6px;
 	}
-	.what b {
-		font-weight: 800;
-	}
-	.left {
-		font-family: var(--mono);
-		font-weight: 700;
-	}
-	@media (max-width: 899px) {
-		.acts {
-			width: 100%;
-		}
-		.acts .btn:first-child {
-			flex: 1;
-		}
+	.btn {
+		min-height: 40px;
 	}
 </style>

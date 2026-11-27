@@ -67,7 +67,7 @@
 		</div>
 		<div class="tot">
 			<span class="num big">{r2(receipt.total)}</span>
-			<span class="pw-tag" class:accent={receipt.state === 'unmatched'} class:credit={receipt.state === 'linked'}>{stateText[receipt.state] ?? receipt.state}</span>
+			<span class="state s-{receipt.state}">{stateText[receipt.state] ?? receipt.state}</span>
 		</div>
 		{#if onclose}<button class="close hit" aria-label="Close" onclick={onclose}><Icon name="close" /></button>{/if}
 	</header>
@@ -82,10 +82,10 @@
 				<button class="btn primary" onclick={() => (linking = true)}>Link to a payment</button>
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
-			{#if receipt.state !== 'cash'}<button class="btn ghost" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
-			{#if receipt.state !== 'ignored'}<button class="btn ghost" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
+			{#if receipt.state !== 'cash'}<button class="btn" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
+			{#if receipt.state !== 'ignored'}<button class="btn" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
 			<span class="spacer"></span>
-			<button class="btn ghost danger" bind:this={removeBtn} onclick={remove}>{armed ? 'Press again to remove' : 'Remove'}</button>
+			<button class="btn danger" bind:this={removeBtn} onclick={remove}>{armed ? 'Click again to remove' : 'Remove'}</button>
 		</div>
 	{/if}
 
@@ -147,8 +147,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: 750;
+		font-size: 17px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -164,14 +163,28 @@
 		gap: 2px;
 	}
 	.big {
-		font-size: var(--t-xl);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-size: 22px;
+		font-weight: 700;
+	}
+	.state {
+		font-size: 11px;
+		font-weight: 700;
+		padding: 2px 8px;
+		border-radius: 7px;
+		background: var(--chip);
+	}
+	.s-unmatched {
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	.s-linked {
+		background: var(--credit-container);
+		color: var(--credit);
 	}
 	.close {
-		width: 44px;
-		height: 44px;
-		border-radius: var(--radius-pill);
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
 		display: grid;
 		place-items: center;
 		color: var(--dim-1);
@@ -182,28 +195,39 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
-		padding-bottom: var(--s-3);
-		border-bottom: 1px solid var(--sep);
+		gap: 6px;
 	}
 	.spacer {
 		flex: 1;
 	}
+	.btn {
+		min-height: 34px;
+		padding: 0 12px;
+		border-radius: 10px;
+		font-size: 13px;
+		font-weight: 700;
+		background: var(--chip);
+	}
+	.btn:hover {
+		background: var(--chip-hover);
+	}
+	.btn.primary {
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
 	.btn.danger {
 		color: var(--debit);
+		background: none;
 	}
-	.btn.danger:hover:not(:disabled) {
-		color: var(--debit);
+	.btn.danger:hover {
 		background: var(--debit-container);
 	}
 	.linked {
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		align-items: center;
-		min-height: 44px;
-		padding: var(--s-2) var(--s-4);
-		border-radius: var(--radius);
+		padding: 8px 12px;
+		border-radius: 10px;
 		background: var(--credit-container);
 		font-size: 13px;
 		text-decoration: none;
@@ -225,7 +249,7 @@
 	.photo {
 		display: block;
 		padding: 0;
-		border-radius: var(--radius);
+		border-radius: 12px;
 		overflow: hidden;
 		background: var(--sunken);
 		cursor: zoom-in;
@@ -259,17 +283,15 @@
 	.head-fields label {
 		display: grid;
 		gap: 3px;
-		font-size: var(--t-label);
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		font-size: 11px;
+		font-weight: 600;
 		color: var(--dim-3);
 	}
 	.head-fields input {
 		min-width: 0;
-		min-height: var(--ctl-h);
-		padding: 0 var(--s-3);
-		border-radius: var(--radius-sm);
+		height: 32px;
+		padding: 0 8px;
+		border-radius: 8px;
 		background: var(--raised);
 		border: 1px solid transparent;
 		font-size: 13px;
@@ -300,18 +322,12 @@
 	.warn {
 		margin: 0;
 		padding: 8px 12px 8px 26px;
-		border-radius: var(--radius);
+		border-radius: 10px;
 		background: color-mix(in srgb, var(--pending) 12%, transparent);
 		color: var(--pending);
 		font-size: 12px;
 	}
 	@media (max-width: 899px) {
-		.head-fields {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-		.head-fields label:first-child {
-			grid-column: 1 / -1;
-		}
 		.body {
 			grid-template-columns: minmax(0, 1fr);
 		}

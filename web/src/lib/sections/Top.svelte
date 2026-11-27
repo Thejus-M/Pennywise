@@ -29,17 +29,17 @@
 </script>
 
 <section class="top">
-	<div class="card hero">
+	<div class="hero">
 		<div class="figures">
-			<span class="eyebrow">{new Date(store.today + 'T00:00:00').toLocaleString('en-IN', { month: 'long' })}</span>
-			<span class="display spent">{rupees(ms.spent)}</span>
-			<span class="sub">Spent. <span class="credit num">+{rupees(ms.income)}</span> came in.</span>
+			<span class="month">{new Date(store.today + 'T00:00:00').toLocaleString('en-IN', { month: 'long' })}</span>
+			<span class="spent num">{rupees(ms.spent)}</span>
+			<span class="sub"><span class="label">spent</span> · <span class="credit num">+{rupees(ms.income)}</span> in</span>
 		</div>
 		<button
 			class="fetch-all"
 			class:spin={!!store.running}
 			class:ok={store.fetchOutcome?.ok === true}
-			title={store.running ? 'Fetching' : 'Fetch all banks'}
+			title={store.running ? 'Fetching…' : 'Fetch all banks'}
 			aria-label="Fetch all banks"
 			disabled={!!store.running}
 			onclick={() => store.fetchAll()}
@@ -76,7 +76,10 @@
 	.hero {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: 12px;
+		padding: 18px 20px;
+		border-radius: var(--radius-card);
+		background: var(--surface);
 	}
 	.figures {
 		flex: 1;
@@ -84,21 +87,27 @@
 		gap: 2px;
 		min-width: 0;
 	}
+	.month {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--dim-1);
+	}
 	.spent {
-		margin: var(--s-2) 0 var(--s-1);
+		font-size: 30px;
+		font-weight: 700;
+		line-height: 1.15;
 	}
 	.sub {
-		font-size: var(--t-sm);
+		font-size: 14px;
 		color: var(--dim-2);
 	}
 	.fetch-all {
-		width: 52px;
-		height: 52px;
+		width: 48px;
+		height: 48px;
 		flex: none;
-		align-self: flex-start;
-		border-radius: var(--radius-pill);
-		background: var(--accent);
-		color: var(--on-accent);
+		border-radius: 16px;
+		background: var(--accent-container);
+		color: var(--accent-text);
 		display: grid;
 		place-items: center;
 	}
@@ -113,11 +122,6 @@
 	}
 	.spin :global(svg) {
 		animation: spin 900ms linear infinite;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.spin :global(svg) {
-			animation: none;
-		}
 	}
 	@keyframes spin {
 		to {
@@ -138,10 +142,9 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 0 14px 0 10px;
-		border-radius: var(--radius-pill);
+		border-radius: 22px;
 		background: var(--surface);
-		box-shadow: inset 0 0 0 1px var(--line);
-		font-size: var(--t-sm);
+		font-size: 14px;
 		color: var(--dim-1);
 	}
 	.bank:disabled:not(.loading) {

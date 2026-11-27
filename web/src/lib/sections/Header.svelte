@@ -22,7 +22,7 @@
 		<span>pennywise</span>
 	</a>
 	<span class="spacer"></span>
-	{#if store.offline && !store.snap}<span class="pw-tag off" title="Showing saved data">Offline</span>{/if}
+	{#if store.offline && !store.snap}<span class="off" title="Showing saved data">offline</span>{/if}
 	{#each links as l (l.href)}
 		<a class="icon" class:on={page.url.pathname.startsWith(l.href)} href={l.href} aria-label={l.label} title={l.label}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={l.icon} /></svg>
@@ -48,9 +48,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		font-size: var(--t-lg);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-size: 18px;
+		font-weight: 700;
 		text-decoration: none;
 		margin-right: 8px;
 	}
@@ -58,6 +57,8 @@
 		flex: 1;
 	}
 	.off {
+		font-size: 13px;
+		font-weight: 600;
 		color: var(--pending);
 		margin-right: 6px;
 	}
@@ -65,7 +66,7 @@
 		position: relative;
 		width: 44px;
 		height: 44px;
-		border-radius: var(--radius-pill);
+		border-radius: 14px;
 		display: grid;
 		place-items: center;
 		color: var(--dim-1);
@@ -103,7 +104,7 @@
 		min-width: 18px;
 		height: 18px;
 		padding: 0 5px;
-		border-radius: var(--radius-pill);
+		border-radius: 9px;
 		background: var(--accent);
 		color: var(--on-accent);
 		font-size: 11px;

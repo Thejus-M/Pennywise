@@ -47,28 +47,27 @@
 <style>
 	.scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); animation: fade 180ms var(--ease-out); }
 	.sheet { position: fixed; z-index: 61; display: flex; flex-direction: column; background: var(--raised); color: var(--fg);
-		left: 0; right: 0; bottom: 0; max-height: 86vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);
+		left: 0; right: 0; bottom: 0; max-height: 86vh; border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom);
 		box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45); animation: rise 240ms var(--ease-out); }
 	@media (min-width: 900px) {
-		.sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(480px, calc(100vw - 48px)); max-height: min(720px, 86vh); border-radius: var(--radius-lg); transform: translate(-50%, -50%);
+		.sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(460px, calc(100vw - 48px)); max-height: min(720px, 86vh); border-radius: 28px; transform: translate(-50%, -50%);
 			box-shadow: 0 12px 40px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3); animation: pop 200ms var(--ease-out); }
 		.grab { display: none; }
 	}
 	.drag { touch-action: none; }
 	.sheet { transition: translate 200ms var(--ease-out); }
 	.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--border-normal); margin: 8px auto 0; }
-	header { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-5) var(--s-6) var(--s-2); }
+	header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 8px; }
 	.t { flex: 1; min-width: 0; }
-	h2 { margin: 0; font-size: var(--t-lg); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
-	p { margin: 4px 0 0; color: var(--dim-2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
-	.sh-x { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); touch-action: manipulation; margin: -6px -10px 0 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--dim-2); cursor: pointer; }
+	h2 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+	p { margin: 2px 0 0; color: var(--dim-2); font-size: 12px; }
+	.sh-x { display: grid; place-items: center; width: 40px; height: 40px; touch-action: manipulation; margin: -4px -8px 0 0; border: 0; border-radius: 10px; background: none; color: var(--dim-2); cursor: pointer; }
 	.sh-x:hover { background: var(--fill-hover); color: var(--fg); }
 	.sh-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-	.body { flex: 1; min-height: 0; overflow: auto; padding: var(--s-1) var(--s-6) var(--s-3); scrollbar-width: thin; }
-	footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-6) var(--s-5); border-top: 1px solid var(--sep); }
+	.body { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 12px; scrollbar-width: thin; }
+	footer { display: flex; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--sep); }
 	@keyframes fade { from { opacity: 0; } }
 	@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 	@keyframes pop { from { transform: translate(-50%, -48%) scale(0.98); opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) { .scrim, .sheet { animation: none; transition: none; } }
-	.sh-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+	@media (prefers-reduced-motion: reduce) { .scrim, .sheet { animation: none; } }
 </style>

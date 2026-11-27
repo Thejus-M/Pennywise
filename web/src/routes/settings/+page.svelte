@@ -21,7 +21,6 @@
 
 	// BC8: the calendar feed of due dates.
 	let cal = $state<{ enabled: boolean; token: string | null; amounts: boolean } | null>(null);
-	let calFailed = $state(false);
 	const calUrl = $derived(cal?.token ? `${location.origin}/api/calendar.ics?token=${cal.token}` : '');
 	async function setCal(body: Record<string, boolean>) {
 		try {
@@ -40,7 +39,7 @@
 	}
 
 	onMount(async () => {
-		api.get<any>('/calendar').then((c) => (cal = c)).catch(() => (calFailed = true));
+		api.get<any>('/calendar').then((c) => (cal = c)).catch(() => null);
 		await store.loadBanks();
 		for (const b of store.banks) dirs[b.id] = b.dir ?? defaultDir(b.id);
 		about = await api.get('/about').catch(() => null);
@@ -98,7 +97,7 @@
 			if (taps >= 4) store.toast('Developer mode is already on');
 			return;
 		}
-		if (taps >= 4 && taps < 7) store.toast(`${7 - taps} more tap${7 - taps === 1 ? '' : 's'} to go.`);
+		if (taps >= 4 && taps < 7) store.toast(`${7 - taps} more tap${7 - taps === 1 ? '' : 's'}…`);
 		if (taps === 7) {
 			taps = 0;
 			await setDeveloper(true);
@@ -121,94 +120,75 @@
 	}
 </script>
 
-<main class="pw-page settings" class:wide={store.wide}>
+<main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
-	<header class="pw-head">
-		<div>
-			<span class="eyebrow">This PC only</span>
-			<h1 class="pw-title">Settings</h1>
-		</div>
-	</header>
-
+	<h1>Settings</h1>
 	<div class="cards">
-	<section class="card stagger-in" style="--i: 0" aria-labelledby="s-look">
-		<h2 id="s-look">Appearance</h2>
-		<div class="rows">
-			<div class="line">
-				<span class="k" id="k-theme">Theme</span>
-				<div class="wrap" role="group" aria-labelledby="k-theme" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
-					{#each [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']] as [v, l] (v)}
-						<Chip active={theme === v} onclick={(e: MouseEvent) => { theme = v; setThemeAnimated(v, e); }}>{l}</Chip>
-					{/each}
-				</div>
+
+	<section class="card stagger-in" style="--i: 0">
+		<h2>Appearance</h2>
+		<div class="line">
+			<span class="k">Theme</span>
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+				{#each [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']] as [v, l] (v)}
+					<Chip active={theme === v} onclick={(e: MouseEvent) => { theme = v; setThemeAnimated(v, e); }}>{l}</Chip>
+				{/each}
 			</div>
-			<div class="line">
-				<span class="k" id="k-size">Text size</span>
-				<div class="wrap" role="group" aria-labelledby="k-size" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
-					{#each [['s', 'Small'], ['m', 'Normal'], ['l', 'Large']] as [v, l] (v)}
-						<Chip active={size === v} onclick={() => { size = v; setPref('size', v); }}>{l}</Chip>
-					{/each}
-				</div>
+		</div>
+		<div class="line">
+			<span class="k">Text size</span>
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+				{#each [['s', 'Small'], ['m', 'Normal'], ['l', 'Large']] as [v, l] (v)}
+					<Chip active={size === v} onclick={() => { size = v; setPref('size', v); }}>{l}</Chip>
+				{/each}
 			</div>
-			<div class="line">
-				<span class="k" id="k-stale">Bank is stale after</span>
-				<div class="wrap" role="group" aria-labelledby="k-stale" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
-					{#each [[24, '1 day'], [48, '2 days'], [96, '4 days'], [168, '1 week']] as [v, l] (v)}
-						<Chip active={store.staleHours === v} onclick={() => store.setStaleHours(Number(v))}>{l}</Chip>
-					{/each}
-				</div>
+		</div>
+		<div class="line">
+			<span class="k">Bank is stale after</span>
+			<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+				{#each [[24, '1 day'], [48, '2 days'], [96, '4 days'], [168, '1 week']] as [v, l] (v)}
+					<Chip active={store.staleHours === v} onclick={() => store.setStaleHours(Number(v))}>{l}</Chip>
+				{/each}
 			</div>
 		</div>
 	</section>
 
-	<section class="card stagger-in" style="--i: 1" aria-labelledby="s-banks">
-		<div class="sec-head">
-			<h2 id="s-banks">Banks</h2>
-			{#if store.banks.length > 0}
-				<span class="count num">{store.banks.filter((b: any) => b.installed).length} of {store.banks.length} ready</span>
-			{/if}
-		</div>
-		<p class="lede">pennywise runs the bank fetchers on this PC. Logins stay in each fetcher's <code>.env</code> file (mode 600) and are never sent back to this page.</p>
-		{#if store.banks.length === 0}
-			<p class="empty">No bank fetchers found. Check that the pennywise server is running, then reload this page.</p>
-		{/if}
+	<section class="card stagger-in" style="--i: 1">
+		<h2>Banks</h2>
+		<p class="cap dim1">pennywise runs the bank fetchers on this PC. Logins stay in each fetcher's <code>.env</code> file (mode 600) and are never sent back to this page.</p>
 		<ul class="banks">
 			{#each store.banks as b (b.id)}
 				{@const job = store.jobLines[`install:${b.id}`] ?? []}
-				<li class:open={openBank === b.id}>
-					<button class="bank-head" aria-expanded={openBank === b.id} aria-controls={`bank-${b.id}`} onclick={() => (openBank = openBank === b.id ? null : b.id)}>
-						<BankMark bank={b.txdb} size={20} />
-						<span class="bank-name">{b.label}</span>
-						<span
-							class="pw-tag"
-							class:credit={b.installed}
-							class:debit={b.configured && !b.dirOk}
-						>
-							{!b.configured ? 'Not set up' : !b.dirOk ? 'Folder not found' : !b.installed ? 'Not installed' : b.login === 'qr' ? 'Ready, QR login' : 'Ready, OTP login'}
+				<li>
+					<button class="bank-head" aria-expanded={openBank === b.id} onclick={() => (openBank = openBank === b.id ? null : b.id)}>
+						<BankMark bank={b.txdb} size={16} />
+						<span class="b">{b.label}</span>
+						<span class="cap state" class:credit={b.installed} class:dim2={!b.installed}>
+							{!b.configured ? 'not set up' : !b.dirOk ? 'folder not found' : !b.installed ? 'not installed' : b.login === 'qr' ? 'ready · QR login' : 'ready · OTP login'}
 						</span>
-						<span class="chev" aria-hidden="true"><Icon name="right" size={16} /></span>
+						<span class="dim2"><Icon name={openBank === b.id ? 'down' : 'right'} size={16} /></span>
 					</button>
 					{#if openBank === b.id}
-						<div class="bank-body" id={`bank-${b.id}`} transition:slide={{ duration: 280, easing: quintOut }}>
+						<div class="bank-body" transition:slide={{ duration: 280, easing: quintOut }}>
 							<label class="field">
-								<span class="eyebrow">Fetcher folder</span>
+								<span class="label">Fetcher folder</span>
 								<span class="row-input">
 									<input bind:value={dirs[b.id]} spellcheck="false" />
 									<button class="btn" onclick={() => saveDir(b.id)}>{b.configured ? 'Save' : 'Add bank'}</button>
 								</span>
-								<span class="hint">The folder that holds <code>src/main.py</code>, for example <code>{defaultDir(b.id)}</code>.</span>
+								<span class="cap dim3">The folder that holds <code>src/main.py</code>, for example {defaultDir(b.id)}.</span>
 							</label>
 
 							{#if b.configured}
 								{#if b.env.length > 0}
 									<div class="field">
-										<span class="eyebrow">Login</span>
+										<span class="label">Login</span>
 										{#each b.env as f (f.key)}
 											<label class="env">
-												<span>{f.label}{f.required ? '' : ' (optional)'}</span>
+												<span class="cap">{f.label}{f.required ? '' : ''}</span>
 												<input
 													type={f.secret ? 'password' : 'text'}
-													placeholder={f.saved ? (f.secret ? '•••• saved' : '') : f.required ? 'Required' : 'Optional'}
+													placeholder={f.saved ? (f.secret ? '•••• saved' : '') : f.required ? 'required' : 'optional'}
 													value={values[b.id]?.[f.key] ?? (f.secret ? '' : (f.value ?? ''))}
 													oninput={(e) => setValue(b.id, f.key, (e.currentTarget as HTMLInputElement).value)}
 													autocomplete="off"
@@ -216,21 +196,19 @@
 												/>
 											</label>
 										{/each}
-										<span class="buttons">
-											<button class="btn primary" disabled={!values[b.id] || Object.keys(values[b.id]).length === 0} onclick={() => saveEnv(b.id)}>Save login</button>
-										</span>
+										<button class="btn primary" disabled={!values[b.id] || Object.keys(values[b.id]).length === 0} onclick={() => saveEnv(b.id)}>Save login</button>
 									</div>
 								{:else}
-									<p class="hint">{b.label} logs in with a QR scan in its app. Nothing to type here.</p>
+									<p class="cap dim1">{b.label} logs in with a QR scan in its app. Nothing to type here.</p>
 								{/if}
 
 								<div class="field">
-									<span class="eyebrow">Install</span>
-									<p class="hint">Creates <code>.venv</code> with uv, installs the requirements and the Playwright Chromium.</p>
+									<span class="label">Install</span>
+									<p class="cap dim1">Creates <code>.venv</code> with uv, installs the requirements and the Playwright Chromium.</p>
 									<span class="buttons">
-										<button class="btn" disabled={b.installing} onclick={() => install(b.id)}>{b.installing ? 'Installing' : b.installed ? 'Reinstall' : 'Install'}</button>
+										<button class="btn" disabled={b.installing} onclick={() => install(b.id)}>{b.installing ? 'Installing…' : b.installed ? 'Reinstall' : 'Install'}</button>
 										{#if b.installed}<button class="btn" disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Test fetch</button>{/if}
-										<button class="btn ghost danger" onclick={() => removeBank(b.id)}>Remove from pennywise</button>
+										<button class="btn quiet" onclick={() => removeBank(b.id)}>Remove from pennywise</button>
 									</span>
 									{#if job.length > 0}
 										<pre class="log" aria-live="polite">{job.slice(-40).join('\n')}</pre>
@@ -244,169 +222,127 @@
 		</ul>
 	</section>
 
-	<section class="card stagger-in" style="--i: 2" aria-labelledby="s-cal">
-		<h2 id="s-cal">Calendar feed</h2>
-		<p class="lede">Card due dates as a calendar your phone or desktop can subscribe to, with a reminder the day before. A secret link guards it.</p>
+	<section class="card stagger-in" style="--i: 2">
+		<h2>Calendar feed</h2>
+		<p class="cap dim1">Card due dates as a calendar your phone or desktop calendar can subscribe to, with a reminder the day before. A secret link guards it.</p>
 		{#if cal}
-			<div class="rows">
-				<div class="line">
-					<span class="k" id="k-feed">Feed</span>
-					<div class="wrap" role="group" aria-labelledby="k-feed" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
-						<Chip active={cal.enabled} onclick={() => setCal({ enabled: !cal!.enabled })}>{cal.enabled ? 'On' : 'Off'}</Chip>
-					</div>
+			<div class="line">
+				<span class="k">Feed</span>
+				<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+					<Chip active={cal.enabled} onclick={() => setCal({ enabled: !cal!.enabled })}>{cal.enabled ? 'On' : 'Off'}</Chip>
 				</div>
-				{#if cal.enabled}
-					<div class="line">
-						<span class="k" id="k-amt">Amounts in events</span>
-						<div class="wrap" role="group" aria-labelledby="k-amt" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
-							<Chip active={cal.amounts} onclick={() => setCal({ amounts: !cal!.amounts })}>{cal.amounts ? 'Shown' : 'Hidden'}</Chip>
-						</div>
-					</div>
-				{/if}
 			</div>
 			{#if cal.enabled}
-				<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar feed link" />
-				<div class="buttons">
-					<button class="btn primary" onclick={copyCal}>Copy link</button>
-					<a class="btn" href={calUrl.replace(/^https?:/, 'webcal:')}>Open in calendar</a>
-					<button class="btn ghost" onclick={() => confirm('Make a new link? Calendars that use the old link stop getting updates.') && setCal({ rotate: true })}>New link</button>
+				<div class="line">
+					<span class="k">Amounts in events</span>
+					<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+						<Chip active={cal.amounts} onclick={() => setCal({ amounts: !cal!.amounts })}>{cal.amounts ? 'Shown' : 'Hidden'}</Chip>
+					</div>
 				</div>
-				<p class="hint">The calendar app must reach this PC to refresh, over the same Wi-Fi or Tailscale.</p>
+				<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar feed link" />
+				<div class="wrap" use:glide={{ active: '.chip.active', bg: 'var(--chip-active)', radius: '999px' }}>
+					<button class="btn" onclick={copyCal}>Copy link</button>
+					<a class="btn ghost" href={calUrl.replace(/^https?:/, 'webcal:')}>Open in calendar</a>
+					<button class="btn quiet" onclick={() => confirm('Make a new link? Calendars that use the old link stop getting updates.') && setCal({ rotate: true })}>New link</button>
+				</div>
+				<p class="cap dim3">The calendar app must reach this PC to refresh, over the same Wi-Fi or Tailscale.</p>
 			{/if}
-		{:else if calFailed}
-			<p class="empty">The calendar settings did not load. Reload the page to try again.</p>
-		{:else}
-			<p class="empty" aria-busy="true">Loading calendar settings</p>
 		{/if}
 	</section>
 
 	{#if store.developer}
-		<section class="card stagger-in" style="--i: 3" aria-labelledby="s-dev">
-			<div class="sec-head">
-				<h2 id="s-dev">Developer</h2>
-				<span class="pw-tag accent">On</span>
+		<section class="card stagger-in" style="--i: 3">
+			<h2>Developer</h2>
+			<p class="cap dim1">Personal features for the owner's own setup. They stay hidden for everyone else.</p>
+			<div class="line">
+				<span class="k">Cashew sync</span>
+				<Chip active={!!store.modules.cashew} onclick={() => setDeveloper(true, { cashew: !store.modules.cashew })}>
+					{store.modules.cashew ? 'On' : 'Off'}
+				</Chip>
 			</div>
-			<p class="lede">Personal features for the owner's own setup. They stay hidden for everyone else.</p>
-			<div class="rows">
-				<div class="line">
-					<span class="k">Cashew sync</span>
-					<Chip active={!!store.modules.cashew} onclick={() => setDeveloper(true, { cashew: !store.modules.cashew })}>
-						{store.modules.cashew ? 'On' : 'Off'}
-					</Chip>
-				</div>
-			</div>
-			<p class="hint">The Cashew sync screens arrive in a later phase. Turning it on now keeps the Cashew fields in the data.</p>
-			<span class="buttons"><button class="btn ghost" onclick={() => setDeveloper(false)}>Turn off developer mode</button></span>
+			<p class="cap dim3">The Cashew sync screens arrive in a later phase. Turning it on now keeps the Cashew fields in the data.</p>
+			<button class="btn quiet" onclick={() => setDeveloper(false)}>Turn off developer mode</button>
 		</section>
 	{/if}
 
-	<section class="card stagger-in" style="--i: 4" aria-labelledby="s-about">
-		<h2 id="s-about">About</h2>
-		<button class="version" onclick={tapVersion}>
-			<span class="v-name">pennywise</span>
-			<span class="num">{about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}</span>
+	<section class="card stagger-in" style="--i: 4">
+		<h2>About</h2>
+		<button class="version hit" onclick={tapVersion}>
+			pennywise {about?.version ?? ''}{about?.schema ? ` · schema v${about.schema}` : ''}
 		</button>
-		{#if about?.dataFolder}<p class="hint">Data folder <code>{about.dataFolder}</code></p>{/if}
-		<h3 class="eyebrow sub-h">What leaves this PC</h3>
-		<ul class="out">
+		{#if about?.dataFolder}<p class="cap dim2">Data folder: <code>{about.dataFolder}</code></p>{/if}
+		<h3 class="sub-h">What leaves this PC</h3>
+		<ul class="out cap">
 			<li><b>Bank fetchers.</b> When you press Fetch, the fetcher opens your bank's own website ({store.banks.filter((b: any) => b.configured).map((b: any) => b.label).join(', ') || 'none set up'}) in a browser on this PC. Nothing else is sent to the bank.</li>
 			<li><b>Receipt reader.</b> {about?.reader ? 'Reads photos with a model on this PC (127.0.0.1). The photos stay here.' : 'Not set up. When set up, it reads photos with a model on this PC.'}</li>
 			{#if store.developer && store.modules.cashew}<li><b>Cashew sync (developer).</b> Opens the Cashew web app (cashewapp.web.app) in your browser, with the rows to add in the link.</li>{/if}
 			<li><b>pennywise itself.</b> No telemetry, no update checks, no ads, no outside fonts. Your phone talks only to this PC.</li>
 			{#if cal?.enabled}<li><b>Calendar feed.</b> Your calendar app fetches due dates from this PC{cal.amounts ? ', with amounts' : ', without amounts'}.</li>{/if}
 		</ul>
-		<span class="buttons"><button class="btn" onclick={logout}>Log out</button></span>
+		<button class="btn" onclick={logout}>Log out</button>
 	</section>
 	</div>
 </main>
 
 <style>
-	.settings:not(.wide) {
+	.page {
 		width: min(100%, 560px);
-		padding: max(12px, env(safe-area-inset-top)) 12px var(--s-12);
-		gap: var(--s-4);
+		margin: 0 auto;
+		padding: 12px 12px 64px;
+		display: grid;
+		gap: 16px;
 	}
-	.pw-head {
-		padding-bottom: 0;
+	.page.wide {
+		width: 100%;
+		margin: 0 auto;
+		max-width: var(--page-max);
+		padding: 24px 28px 64px;
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-xl);
 	}
 	.cards {
 		display: grid;
-		gap: var(--section-gap);
+		gap: 16px;
 		align-items: start;
 	}
-	.wide .cards {
+	.page.wide .cards {
 		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 	}
-	/* Banks fills the left column; the rest stack on the right. */
-	.wide .cards > :global(section:nth-child(2)) {
+	/* Banks fills the left column; Appearance, Developer and About stack
+	   on the right. */
+	.page.wide .cards > :global(section:nth-child(2)) {
 		grid-column: 1;
 		grid-row: 1 / span 4;
 	}
-	.wide .cards > :global(section:not(:nth-child(2))) {
+	.page.wide .cards > :global(section:not(:nth-child(2))) {
 		grid-column: 2;
 	}
 	section {
 		display: grid;
-		gap: var(--s-3);
-		align-content: start;
+		gap: 12px;
 	}
 	h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 750;
-		color: var(--fg);
+		font-weight: 700;
 	}
-	.sec-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-	}
-	.count {
-		font-size: var(--t-xs);
-		color: var(--dim-2);
-	}
-	.lede {
+	section > p {
 		margin: 0;
-		max-width: 62ch;
-		font-size: var(--t-sm);
-		line-height: 1.5;
+		font-size: 14px;
 		color: var(--dim-2);
-	}
-	.hint {
-		margin: 0;
-		font-size: var(--t-xs);
-		line-height: 1.5;
-		color: var(--dim-3);
-	}
-	.empty {
-		margin: 0;
-		padding: var(--s-4);
-		border-radius: var(--radius);
-		background: var(--fill-normal);
-		font-size: var(--t-sm);
-		color: var(--dim-2);
-	}
-	/* Setting rows: label left, control right; stacked on narrow cards. */
-	.rows {
-		display: grid;
 	}
 	.line {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
+		gap: 12px;
 		flex-wrap: wrap;
-		min-height: 52px;
-		padding: var(--s-2) 0;
-	}
-	.line + .line {
-		border-top: 1px solid var(--sep);
 	}
 	.k {
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--fg);
+		width: 90px;
+		font-size: 14px;
+		color: var(--dim-1);
 	}
 	.wrap {
 		display: flex;
@@ -415,7 +351,7 @@
 	}
 	code {
 		font-family: var(--mono);
-		font-size: 0.92em;
+		font-size: 13px;
 		color: var(--fg);
 		overflow-wrap: anywhere;
 	}
@@ -424,66 +360,62 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-1);
-	}
-	.banks li {
-		border-radius: var(--radius);
-		transition: background-color var(--t-fast) var(--ease-out);
-	}
-	.banks li.open {
-		background: var(--fill-normal);
+		gap: 4px;
 	}
 	.bank-head {
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
-		min-height: 56px;
-		padding: 0 var(--s-3);
-		border-radius: var(--radius);
+		gap: 12px;
+		min-height: 52px;
+		padding: 0 10px;
+		border-radius: 14px;
 		text-align: left;
+		font-size: 15px;
 	}
 	.bank-head:hover {
 		background: var(--fill-hover);
 	}
-	.bank-name {
+	.state {
 		flex: 1;
-		min-width: 0;
-		font-size: var(--t-md);
-		font-weight: 700;
-	}
-	.chev {
-		display: inline-flex;
-		color: var(--dim-2);
-		transition: transform var(--t-mid) var(--ease-out);
-	}
-	.open .chev {
-		transform: rotate(90deg);
+		text-align: right;
+		font-size: 13px;
 	}
 	.bank-body {
 		display: grid;
-		gap: var(--s-5);
-		padding: var(--s-2) var(--s-4) var(--s-5) calc(var(--s-3) + 20px + var(--s-3));
+		gap: 16px;
+		padding: 8px 10px 16px 42px;
 	}
 	.field {
 		display: grid;
-		gap: var(--s-2);
+		gap: 6px;
+	}
+	.field p {
+		margin: 0;
+		font-size: 13px;
+		color: var(--dim-2);
+	}
+	.label {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--dim-3);
 	}
 	.row-input {
 		display: flex;
-		gap: var(--s-2);
+		gap: 8px;
 	}
 	input {
 		flex: 1;
 		min-width: 0;
-		height: var(--ctl-h);
-		padding: 0 var(--s-4);
-		border-radius: var(--radius-sm);
+		height: 42px;
+		padding: 0 14px;
+		border-radius: 14px;
 		background: var(--raised);
-		border: 1px solid var(--sep);
-		font-size: var(--t-sm);
+		border: 1px solid transparent;
+		font-size: 14px;
 	}
-	input:focus-visible {
+	input:focus {
 		border-color: var(--accent);
 	}
 	input::placeholder {
@@ -491,90 +423,82 @@
 	}
 	.env {
 		display: grid;
-		gap: var(--s-1);
-		font-size: var(--t-xs);
+		gap: 4px;
+		font-size: 13px;
 		color: var(--dim-1);
 	}
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		gap: 8px;
 	}
-	.btn.danger {
-		color: var(--debit);
+	.btn {
+		min-height: 40px;
+		padding: 0 16px;
+		border-radius: 14px;
+		font-size: 14px;
+		font-weight: 700;
+		background: var(--chip);
+		white-space: nowrap;
+		justify-self: start;
+	}
+	.btn:hover:not(:disabled) {
+		background: var(--chip-hover);
+	}
+	.btn:disabled {
+		opacity: 0.45;
+	}
+	.btn.primary {
+		color: var(--accent-text);
+		background: var(--accent-container);
+	}
+	.btn.quiet {
+		background: none;
+		color: var(--dim-1);
 	}
 	.log {
 		margin: 0;
 		max-height: 220px;
 		overflow: auto;
-		padding: var(--s-3);
-		border-radius: var(--radius-sm);
+		padding: 12px;
+		border-radius: 14px;
 		background: var(--sunken);
 		font-family: var(--mono);
-		font-size: var(--t-xs);
+		font-size: 12px;
 		white-space: pre-wrap;
 		color: var(--dim-1);
 	}
-	/* The version line: 7 taps turn on developer mode. */
 	.version {
 		justify-self: start;
-		display: inline-flex;
-		align-items: baseline;
-		gap: var(--s-2);
-		min-height: 44px;
-		padding-block: 10px;
-		padding-inline: var(--s-2);
-		margin-left: calc(-1 * var(--s-2));
-		border-radius: var(--radius-sm);
+		font-size: 14px;
 		color: var(--dim-1);
 		user-select: none;
 		-webkit-user-select: none;
-		touch-action: manipulation;
-		flex-wrap: wrap;
-	}
-	.v-name {
-		font-size: var(--t-lg);
-		font-weight: 800;
-		letter-spacing: -0.02em;
-		color: var(--fg);
-	}
-	.version .num {
-		font-size: var(--t-xs);
-	}
-	.feed {
-		width: 100%;
-		flex: none;
-		font-family: var(--mono);
-		font-size: var(--t-xs);
-	}
-	.sub-h {
-		margin: var(--s-3) 0 0;
-	}
-	.out {
-		margin: 0;
-		padding-left: 18px;
-		display: grid;
-		gap: var(--s-2);
-		font-size: var(--t-sm);
-		line-height: 1.5;
-		color: var(--dim-2);
-	}
-	.out b {
-		color: var(--fg);
 	}
 	@media (max-width: 639px) {
 		.bank-body {
-			padding-left: var(--s-3);
-			padding-right: var(--s-3);
-		}
-		.row-input {
-			flex-wrap: wrap;
+			padding-left: 10px;
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.chev,
-		.banks li {
-			transition: none;
-		}
+	.feed {
+		width: 100%;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
+		background: var(--raised);
+		border: 1px solid var(--sep);
+		font-family: var(--mono);
+		font-size: 12px;
+		margin: 8px 0;
+	}
+	.sub-h {
+		margin: 16px 0 6px;
+		font-size: 13px;
+	}
+	.out {
+		margin: 0 0 12px;
+		padding-left: 18px;
+		display: grid;
+		gap: 6px;
 	}
 </style>

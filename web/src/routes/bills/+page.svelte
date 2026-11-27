@@ -42,34 +42,23 @@
 
 <svelte:head><title>Bills · pennywise</title></svelte:head>
 
-<main class="pw-page bills" class:wide={store.wide}>
+<main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
-	<header class="pw-head">
-		<div>
-			<span class="eyebrow">Credit cards</span>
-			<h1 class="pw-title">Bills</h1>
+	<header class="top">
+		<h1>Bills</h1>
+		<div class="figs">
+			<div><span class="lbl">To pay</span><span class="num big" class:debit={store.billsDue > 0} class:credit={store.billsDue <= 0}>{store.billsDue > 0 ? rupees(store.billsDue) : 'All paid'}</span></div>
+			<div><span class="lbl">This cycle</span><span class="num mid">{rupees(store.billsNext)}</span></div>
+			{#if total.limit > 0}
+				<div><span class="lbl">Credit used</span><span class="num mid" style="color: {limitTone(total.percent)}">{Math.round(total.percent)}%</span></div>
+			{/if}
 		</div>
 	</header>
-
-	{#if store.snap && store.cardList.length > 0}
-		<section class="card hero sum" aria-label="Bill summary">
-			<div class="lead">
-				<span class="eyebrow">To pay now</span>
-				<span class="display" class:debit={store.billsDue > 0} class:credit={store.billsDue <= 0}>{store.billsDue > 0 ? rupees(store.billsDue) : 'All paid'}</span>
-			</div>
-			<dl class="figs">
-				<div><dt class="eyebrow">This cycle</dt><dd class="num">{rupees(store.billsNext)}</dd></div>
-				{#if total.limit > 0}
-					<div><dt class="eyebrow">Credit used</dt><dd class="num" style="color: {limitTone(total.percent)}">{Math.round(total.percent)}%</dd></div>
-				{/if}
-			</dl>
-		</section>
-	{/if}
 
 	{#if !store.snap}
 		<Skeleton rows={6} height={220} />
 	{:else if store.cardList.length === 0}
-		<section class="card empty"><h2 class="card-title">No credit cards yet</h2><p>Cards show here after a bank fetch reads one. <a href="/accounts">Open Accounts</a> to fetch.</p></section>
+		<p class="empty">No credit cards yet. They appear after a bank fetch that reads a card.</p>
 	{/if}
 
 	{#if store.wide && cols.length > 0}
@@ -89,7 +78,7 @@
 					<tbody>
 						<tr class="key">
 							<td>State</td>
-							{#each cols as col (col.c.last4)}<td class="r">{#key col.v.pill}<span class="pw-tag {col.v.pillTone}" in:popIn={{ duration: 280 }}>{col.v.pill}</span>{/key}</td>{/each}
+							{#each cols as col (col.c.last4)}<td class="r">{#key col.v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(col.v.pillTone)}">{col.v.pill.toLowerCase()}</span>{/key}</td>{/each}
 						</tr>
 						<tr class="key">
 							<td>Bill</td>
@@ -114,7 +103,7 @@
 							{#each cols as col (col.c.last4)}
 								<td class="r">
 									{#if canMarkPaid(col.c, store.bills[col.c.last4])}
-										<button class="btn" use:press onclick={() => store.setBillPaid(col.c.last4, !store.bills[col.c.last4]?.markedPaid)}>
+										<button class="btn small" use:press onclick={() => store.setBillPaid(col.c.last4, !store.bills[col.c.last4]?.markedPaid)}>
 											{store.bills[col.c.last4]?.markedPaid ? 'Mark unpaid' : 'Mark paid'}
 										</button>
 									{/if}
@@ -153,16 +142,16 @@
 			{@const network = M.cardNetwork({ accountType: 'credit', last4: c.last4 }, store.cardOverviews)}
 			<article class="card bill stagger-in" style="--i: {ci}">
 				<header>
-					<span class="logo" aria-hidden="true"><BankMark bank={c.bank} size={18} /></span>
+					<span class="logo"><BankMark bank={c.bank} size={18} /></span>
 					<span class="name">
 						<b>{c.bank} ••{c.last4}</b>
 						<span class="cardname">{M.prettyCardName(c.name) || 'Credit card'} <NetworkMark {network} size={11} /></span>
 					</span>
-					{#key v.pill}<span class="pw-tag {v.pillTone}" in:popIn={{ duration: 280 }}>{v.pill}</span>{/key}
+					{#key v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(v.pillTone)}">{v.pill}</span>{/key}
 				</header>
 				<div class="amounts">
-					<div><span class="lbl">Bill</span><span class="num bigc" style="color: {tone(v.bill.tone)}">{v.bill.text}</span></div>
-					<div><span class="lbl">This cycle</span><span class="num midc" style="color: {tone(v.soFar.tone)}">{v.soFar.text}</span></div>
+					<div><span class="lbl">Bill</span><span class="num big" style="color: {tone(v.bill.tone)}">{v.bill.text}</span></div>
+					<div><span class="lbl">This cycle</span><span class="num mid" style="color: {tone(v.soFar.tone)}">{v.soFar.text}</span></div>
 				</div>
 				<p class="line2" class:debit={v.rightUrgent}><Money text={tidy(v.line2)} /></p>
 				<dl>
@@ -172,7 +161,7 @@
 					{/each}
 				</dl>
 				{#if canMarkPaid(c, store.bills[c.last4])}
-					<button class="btn" use:press onclick={() => store.setBillPaid(c.last4, !store.bills[c.last4]?.markedPaid)}>
+					<button class="btn" onclick={() => store.setBillPaid(c.last4, !store.bills[c.last4]?.markedPaid)}>
 						{store.bills[c.last4]?.markedPaid ? 'Mark as unpaid' : 'Mark as paid'}
 					</button>
 				{/if}
@@ -205,51 +194,51 @@
 </main>
 
 <style>
-	.bills:not(.wide) {
-		max-width: 600px;
+	.page {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 12px 12px 48px;
+		display: grid;
+		gap: 18px;
 	}
-	.sum {
+	.page.wide {
+		width: 100%;
+		margin: 0 auto;
+		max-width: var(--page-max);
+		padding: 24px 28px 48px;
+	}
+	.top {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: flex-end;
 		justify-content: space-between;
-		gap: var(--s-4) var(--s-8);
-		padding: 20px 24px 24px;
+		gap: 12px 32px;
 	}
-	.lead {
-		display: grid;
-		gap: var(--s-2);
+	h1 {
+		margin: 0;
+		font-size: var(--t-xl);
 	}
 	.figs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-3) var(--s-8);
-		margin: 0;
+		gap: 12px 36px;
 	}
 	.figs > div,
 	.amounts > div {
 		display: grid;
-		gap: 2px;
-	}
-	.figs dd {
-		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: 700;
 	}
 	.lbl {
-		font-size: var(--t-label);
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--dim-3);
-	}
-	.bigc {
-		font-size: var(--t-xl);
-		font-weight: 700;
-	}
-	.midc {
-		font-size: var(--t-lg);
+		font-size: 13px;
 		font-weight: 600;
+		color: var(--dim-2);
+	}
+	.big {
+		font-size: 28px;
+		font-weight: 700;
+	}
+	.mid {
+		font-size: 20px;
+		font-weight: 700;
 	}
 	.grid {
 		display: grid;
@@ -266,7 +255,7 @@
 	.logo {
 		width: 44px;
 		height: 44px;
-		border-radius: var(--radius);
+		border-radius: 14px;
 		background: var(--raised);
 		display: grid;
 		place-items: center;
@@ -284,6 +273,15 @@
 		font-size: 13px;
 		color: var(--dim-2);
 	}
+	.pill {
+		font-size: 12px;
+		font-weight: 700;
+		padding: 3px 10px;
+		border-radius: 10px;
+		color: var(--t);
+		background: color-mix(in srgb, var(--t) 16%, transparent);
+		white-space: nowrap;
+	}
 	.amounts {
 		display: flex;
 		gap: 28px;
@@ -294,8 +292,8 @@
 		color: var(--dim-1);
 	}
 	dl {
-		margin: 0 0 var(--s-4);
-		padding-top: var(--s-3);
+		margin: 0 0 14px;
+		padding-top: 12px;
 		border-top: 1px solid var(--sep);
 		display: grid;
 		grid-template-columns: auto 1fr;
@@ -309,6 +307,16 @@
 		margin: 0;
 		text-align: right;
 		font-variant-numeric: tabular-nums;
+	}
+	.btn {
+		padding: 10px 16px;
+		border-radius: 14px;
+		font-weight: 700;
+		color: var(--accent-text);
+		background: var(--accent-container);
+	}
+	.btn:hover {
+		background: var(--chip-active-hover);
 	}
 	.pool {
 		display: grid;
@@ -341,13 +349,8 @@
 		font-size: 12px;
 		color: var(--dim-3);
 	}
-	.empty p {
-		margin: 0;
+	.empty {
 		color: var(--dim-2);
-	}
-	.empty a {
-		color: var(--accent-text);
-		font-weight: 700;
 	}
 	.wide-grid {
 		display: grid;
@@ -395,7 +398,10 @@
 		white-space: normal;
 		font-size: 12px;
 	}
-	.rec-wrap {
-		margin-top: var(--s-2);
+	.btn.small {
+		padding: 6px 12px;
+		font-size: 12px;
+		min-height: 30px;
 	}
+	.rec-wrap { margin-top: 16px; }
 </style>

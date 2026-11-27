@@ -18,9 +18,6 @@
 	const whole = (n: number) => '₹' + M.formatGrouped(Math.round(n));
 	// AN7: arrange mode shows up and down buttons beside each bank.
 	let arranging = $state(false);
-	// The page's one headline figure: money held in savings accounts.
-	const held = $derived(store.balances.filter((x: any) => x.accountType !== 'credit').reduce((t: number, x: any) => t + (Number(x.balance) || 0), 0));
-	const setUp = $derived(store.banks.filter((b: any) => b.configured).length);
 	const accountsOf = (txdb: string) => store.balances.filter((x: any) => x.bank === txdb && x.accountType !== 'credit');
 	const cardsOf = (txdb: string) => store.cardList.filter((c: any) => c.bank === txdb);
 	// The fetcher's status line in the product's words: the result, and the
@@ -59,26 +56,16 @@
 
 <svelte:head><title>Accounts · pennywise</title></svelte:head>
 
-<main class="pw-page accounts" class:wide={store.wide}>
+<main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
-	<header class="pw-head">
-		<div class="lead">
-			<span class="eyebrow">{setUp} of {store.banks.length} banks set up</span>
-			<h1 class="pw-title">Accounts</h1>
-			{#if store.balances.length}
-				<p class="held"><span class="display">{rupees(Math.round(held))}</span><span class="eyebrow">in savings</span></p>
-			{/if}
-		</div>
+	<header class="top">
+		<h1>Accounts</h1>
 		<div class="actions">
 			<button class="btn ghost" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>{arranging ? 'Done' : 'Arrange'}</button>
 			<a class="btn ghost" href="/settings">Set up banks</a>
-			<button class="btn primary" use:press disabled={!!store.running} onclick={() => store.fetchAll()}>{store.running ? 'Fetching…' : 'Fetch all'}</button>
+			<button class="btn" disabled={!!store.running} onclick={() => store.fetchAll()}>{store.running ? 'Fetching…' : 'Fetch all'}</button>
 		</div>
 	</header>
-
-	{#if store.banks.length === 0}
-		<section class="card none"><h2 class="card-title">No banks yet</h2><p>Add a bank in Settings, then fetch it here.</p><a class="btn primary" href="/settings">Set up banks</a></section>
-	{/if}
 
 	{#if store.wide}
 		<section class="card">
@@ -109,11 +96,11 @@
 									{#if i === 0}
 										{#if st?.message}<details class="log inline"><summary>Log <Icon name="down" size={12} /></summary><pre>{st.message}</pre></details>{/if}
 										{#if !b.configured || !b.installed}
-											<a class="btn ghost" href="/settings">Set up</a>
+											<a class="btn small ghost" href="/settings">Set up</a>
 										{:else if store.running === b.id}
-											<button class="btn" use:press onclick={() => store.cancelFetch()}>Cancel</button>
+											<button class="btn small" use:press onclick={() => store.cancelFetch()}>Cancel</button>
 										{:else}
-											<button class="btn" use:press disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
+											<button class="btn small" use:press disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
 										{/if}
 									{/if}
 								</td>
@@ -131,13 +118,13 @@
 			<article class="card bank stagger-in" style="--i: {bi}" animate:flip={{ duration: 360, easing: springOut }} class:off={!b.configured}>
 				<header>
 					{#if arranging}{@render arrows(b)}{/if}
-					<span class="logo" aria-hidden="true"><BankMark bank={b.txdb} size={20} /></span>
+					<span class="logo"><BankMark bank={b.txdb} size={20} /></span>
 					<span class="name"><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR login' : 'OTP login'}</span></span>
 					{#if b.configured && b.installed}
 						{#if store.running === b.id}
-							<button class="btn" use:press onclick={() => store.cancelFetch()}>Cancel</button>
+							<button class="btn" onclick={() => store.cancelFetch()}>Cancel</button>
 						{:else}
-							<button class="btn" use:press disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
+							<button class="btn" disabled={!!store.running} onclick={() => store.startFetch(b.id)}>Fetch</button>
 						{/if}
 					{/if}
 				</header>
@@ -178,35 +165,35 @@
 </main>
 
 <style>
-	.accounts:not(.wide) {
-		max-width: 600px;
-	}
-	.lead {
+	.page {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 12px 12px 48px;
 		display: grid;
-		gap: var(--s-2);
-		min-width: 0;
+		gap: 18px;
 	}
-	.held {
+	.page.wide {
+		width: 100%;
+		margin: 0 auto;
+		max-width: var(--page-max);
+		padding: 24px 28px 48px;
+	}
+	.top {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--s-2) var(--s-3);
-		margin: var(--s-3) 0 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
 	}
-	.none {
-		display: grid;
-		justify-items: start;
-		gap: var(--s-3);
-	}
-	.none p {
+	h1 {
 		margin: 0;
-		color: var(--dim-2);
+		font-size: var(--t-xl);
 	}
 	/* Phone: the buttons go under the title, each on one line (QA R1-17). */
 	.actions {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+		gap: 8px;
+		white-space: nowrap;
 	}
 	.grid {
 		display: grid;
@@ -224,7 +211,7 @@
 	.logo {
 		width: 48px;
 		height: 48px;
-		border-radius: var(--radius);
+		border-radius: 16px;
 		background: var(--raised);
 		display: grid;
 		place-items: center;
@@ -237,6 +224,28 @@
 	.sub {
 		font-size: 13px;
 		color: var(--dim-2);
+	}
+	.btn {
+		padding: 9px 16px;
+		border-radius: 14px;
+		font-weight: 700;
+		color: var(--accent-text);
+		background: var(--accent-container);
+		text-decoration: none;
+		font-size: 14px;
+		min-height: 40px;
+		display: inline-flex;
+		align-items: center;
+	}
+	.btn:hover:not(:disabled) {
+		background: var(--chip-active-hover);
+	}
+	.btn:disabled {
+		opacity: 0.45;
+	}
+	.btn.ghost {
+		background: var(--chip);
+		color: var(--fg);
 	}
 	.state {
 		display: flex;
@@ -282,7 +291,6 @@
 	}
 	.log summary {
 		cursor: pointer;
-		min-height: 32px;
 		font-weight: 600;
 		list-style: none;
 		display: inline-flex;
@@ -298,7 +306,7 @@
 	.log pre {
 		margin: 6px 0 0;
 		padding: 10px;
-		border-radius: var(--radius-sm);
+		border-radius: 12px;
 		background: var(--sunken);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
@@ -388,23 +396,25 @@
 	.st.mismatch .dot {
 		background: var(--debit);
 	}
+	.btn.small {
+		padding: 5px 12px;
+		min-height: 30px;
+		font-size: 12px;
+	}
 	.arrows {
 		display: inline-flex;
 		gap: 2px;
 		margin-right: 6px;
 	}
 	.arrows button {
-		width: 44px;
-		height: 44px;
-		border-radius: var(--radius-pill);
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
 		display: grid;
 		place-items: center;
 		background: var(--raised);
 		color: var(--fg);
 		border: 0;
-	}
-	.arrows button:hover:not(:disabled) {
-		background: var(--fill-pressed);
 	}
 	.arrows button:disabled {
 		opacity: 0.3;
@@ -416,10 +426,5 @@
 	.spark-line .sub {
 		font-size: 12px;
 		color: var(--dim-3);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.log[open] summary :global(svg) {
-			transition: none;
-		}
 	}
 </style>

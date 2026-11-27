@@ -12,8 +12,8 @@
 {#if store.cardList.length > 0}
 	<section class="card" aria-labelledby="pb-title">
 		<h2 class="card-title" id="pb-title">
-			<span>Bills. <span class="num" class:debit={store.billsDue > 0}>{r(store.billsDue)}</span> to pay</span>
-			<a class="btn ghost small" href="/bills">Details</a>
+			<span>Bills · <span class="num" class:debit={store.billsDue > 0}>{r(store.billsDue)}</span> to pay</span>
+			<a class="hit" href="/bills">Details</a>
 		</h2>
 		<ul>
 			{#each store.cardList as c (c.last4)}
@@ -24,7 +24,7 @@
 						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub"><Money text={tidy(v.line2)} /></span></span>
 						<span class="right">
 							<span class="num amt" style="color: {tone(v.bill.tone)}">{v.bill.text}</span>
-							<span class="pw-tag pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>
+							<span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>
 						</span>
 					</a>
 				</li>
@@ -34,6 +34,14 @@
 {/if}
 
 <style>
+	.card {
+		padding: 16px 20px;
+		border-radius: var(--radius-card);
+	}
+	.card-title {
+		font-size: 15px;
+		color: var(--fg);
+	}
 	ul {
 		list-style: none;
 		margin: 0;
@@ -55,7 +63,7 @@
 	.logo {
 		width: 36px;
 		height: 36px;
-		border-radius: var(--radius-pill);
+		border-radius: 12px;
 		background: var(--raised);
 		display: grid;
 		place-items: center;
@@ -85,7 +93,8 @@
 	.pill {
 		font-size: 11px;
 		font-weight: 700;
-		height: 20px;
+		padding: 1px 7px;
+		border-radius: 7px;
 		color: var(--t);
 		background: color-mix(in srgb, var(--t) 15%, transparent);
 	}

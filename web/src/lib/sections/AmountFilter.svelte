@@ -57,7 +57,7 @@
 		height: 30px;
 		padding: 0 10px;
 		box-sizing: border-box;
-		border-radius: var(--radius-pill);
+		border-radius: 10px;
 		background: var(--chip);
 		border: 1px solid transparent;
 		text-align: right;
@@ -78,13 +78,13 @@
 		display: inline-flex;
 		gap: 2px;
 		padding: 2px;
-		border-radius: var(--radius-pill);
+		border-radius: 10px;
 		background: var(--chip);
 	}
 	.seg button {
 		height: 26px;
 		padding: 0 8px;
-		border-radius: var(--radius-pill);
+		border-radius: 8px;
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--dim-1);

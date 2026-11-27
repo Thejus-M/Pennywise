@@ -29,13 +29,13 @@
 	<div class="head">
 		<h2>Recent</h2>
 		{#if store.refreshError}
-			<span class="pw-tag debit" role="status" title={store.refreshError}>Not refreshed</span>
+			<span class="warn" title={store.refreshError}>not refreshed</span>
 		{:else if store.toReview > 0}
-			<button class="btn small review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
+			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
 				{store.toReview} {store.cashewTracks ? 'not in Cashew yet' : 'to review'}
 			</button>
-			{#if store.cashewTracks}<button class="btn small review" disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing' : 'Sync now'}</button>{/if}
-			{#if !store.cashewTracks}<button class="btn small review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
+			{#if store.cashewTracks}<button class="review" disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
+			{#if !store.cashewTracks}<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
 		{/if}
 		<span class="spacer"></span>
 		<button class="icon" class:on={store.selectionMode} title={store.selectionMode ? 'Done selecting' : 'Select'} aria-pressed={store.selectionMode} onclick={toggleSelection}>
@@ -74,21 +74,29 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-xl);
-		font-weight: 800;
-		letter-spacing: -0.025em;
+		font-size: 20px;
+		font-weight: 700;
 	}
-	.review:first-of-type {
+	.review {
+		padding: 4px 10px;
+		border-radius: 12px;
 		background: var(--accent-container);
 		color: var(--accent-text);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.warn {
+		font-size: 13px;
+		color: var(--debit);
+		font-weight: 600;
 	}
 	.spacer {
 		flex: 1;
 	}
 	.icon {
 		height: 44px;
-		padding: 0 var(--s-3);
-		border-radius: var(--radius-pill);
+		padding: 0 12px;
+		border-radius: 14px;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
@@ -115,15 +123,14 @@
 		align-items: center;
 		gap: 6px 14px;
 		padding: 10px 14px;
-		border-radius: var(--radius-card);
+		border-radius: 16px;
 		background: var(--surface);
-		box-shadow: inset 0 0 0 1px var(--line);
-		font-size: var(--t-sm);
+		font-size: 14px;
 	}
 	.sel button {
 		color: var(--accent-text);
 		font-weight: 700;
-		min-height: 44px;
+		min-height: 36px;
 	}
 	.sel button:disabled {
 		opacity: 0.4;

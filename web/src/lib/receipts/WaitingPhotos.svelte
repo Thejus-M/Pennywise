@@ -46,7 +46,7 @@
 	<section class="card wait" aria-label="Photos waiting to be read">
 		<div class="head">
 			<h2>{photos.length} {photos.length === 1 ? 'photo' : 'photos'} waiting</h2>
-			{#if store.scanning}<span class="pw-tag accent">Reading</span>
+			{#if store.scanning}<span class="reading">Reading…</span>
 			{:else if readable}<button class="btn primary" disabled={busy} onclick={readNow}>Read now</button>{/if}
 		</div>
 		<ul>
@@ -61,13 +61,17 @@
 {/if}
 
 <style>
-	.wait { padding: var(--s-4) var(--s-5) var(--s-4); }
+	.wait { padding: 12px 16px 14px; margin-bottom: 12px; }
 	.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; }
-	h2 { margin: 0; font-size: var(--t-md); font-weight: 750; color: var(--fg); }
+	h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--dim-1); }
+	.reading { color: var(--accent-text); font-size: 12px; font-weight: 600; }
 	ul { list-style: none; margin: 6px 0 0; padding: 0; }
-	li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--sep); }
+	li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--sep); }
 	.nm { display: grid; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sub { color: var(--dim-2); font-size: 12px; white-space: normal; }
 	.sub.bad, .link.bad { color: var(--debit); }
-	.link { min-height: 44px; padding: 0 var(--s-2) !important; border-radius: var(--radius-pill); border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+	.btn { height: 34px; padding: 0 14px; border: 0; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
+	.btn:disabled { opacity: 0.5; }
+	.link { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 </style>

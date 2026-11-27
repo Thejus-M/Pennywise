@@ -97,13 +97,13 @@
 					<button type="button" class="x" aria-label="Remove" onclick={() => (cats = cats.filter((_, k) => k !== i))}>×</button>
 				</div>
 			{/each}
-			<button type="button" class="link" onclick={() => (cats = [...cats, { category: '', amount: '' }])}>Add a category budget</button>
-			{#if catTotal && !budget.trim()}<p class="hint">The categories add up to {r(catTotal)}. That is the trip's budget.</p>{/if}
+			<button type="button" class="link" onclick={() => (cats = [...cats, { category: '', amount: '' }])}>+ Add a category budget</button>
+			{#if catTotal && !budget.trim()}<p class="hint">The categories add up to {r(catTotal)}; that is the trip's budget.</p>{/if}
 		</div>
 	</div>
 	{#snippet foot()}
 		<span class="why">{problem}</span>
-		<button class="btn ghost" onclick={onclose}>Cancel</button>
+		<button class="btn" onclick={onclose}>Cancel</button>
 		<button class="btn primary" disabled={!!problem || saving} onclick={save}>{saving ? 'Saving…' : init ? 'Save trip' : 'Create trip'}</button>
 	{/snippet}
 </Sheet>
@@ -111,24 +111,26 @@
 <style>
 	.form { display: grid; gap: 16px; padding-bottom: 6px; }
 	.f { display: grid; gap: 6px; font-size: 12px; color: var(--dim-1); font-weight: 600; }
-	.f > span:first-child { font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim-2); }
-	.f > span:first-child i { text-transform: none; letter-spacing: 0; }
 	.f i { font-style: normal; font-weight: 400; color: var(--dim-3); }
-	input, select { height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; font-weight: 400; min-width: 0; box-sizing: border-box; width: 100%; }
+	input, select { height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; font-weight: 400; min-width: 0; box-sizing: border-box; width: 100%; }
 	input:focus, select:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 	.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-	.chip { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--chip); color: var(--fg); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-	.chip:hover { background: var(--fill-pressed); }
-	.chip.on { background: var(--accent-container); color: var(--accent-text); }
+	.chip { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--chip); color: var(--fg); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+	.chip.on, .chip:hover { background: var(--accent-container); color: var(--accent-text); }
 	.hint { margin: 0; font-size: 12px; font-weight: 400; color: var(--dim-2); }
-	.money { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: var(--radius); background: var(--surface); }
+	.money { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; border-radius: 12px; background: var(--surface); }
 	.money:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 	.money b { color: var(--dim-3); }
 	.money input { height: 100%; padding: 0; background: none; font-family: var(--mono); font-weight: 700; }
 	.money input:focus { box-shadow: none; }
 	.cat { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 6px; align-items: center; }
-		.x { width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--dim-3); font-size: 18px; cursor: pointer; }
+	.money.sm { height: 42px; }
+	.x { width: 32px; height: 32px; border: 0; border-radius: 10px; background: none; color: var(--dim-3); font-size: 18px; cursor: pointer; }
 	.x:hover { background: var(--fill-hover); color: var(--debit); }
-	.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 44px; }
+	.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 	.why { flex: 1; align-self: center; color: var(--dim-2); font-size: 12px; }
+	.btn { height: 40px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
+	.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+	@media (max-width: 899px) { .btn { height: 44px; } }
 </style>
