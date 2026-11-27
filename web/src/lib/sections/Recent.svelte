@@ -34,6 +34,7 @@
 			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
 				{store.toReview} {store.cashewTracks ? 'not in Cashew yet' : 'to review'}
 			</button>
+			{#if store.cashewTracks}<button class="review" disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
 			{#if !store.cashewTracks}<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
 		{/if}
 		<span class="spacer"></span>

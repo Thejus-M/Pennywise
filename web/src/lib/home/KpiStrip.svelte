@@ -4,7 +4,7 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import { fyOf, inPeriod, isFy, isMonth, isRange, rangeOf, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
 	import { goto } from '$app/navigation';
-	import { countUp, press, glide, firstTime, rise } from '#lib/motion.ts';
+	import { countUp, press, glide, firstTime, rise, popIn } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import RangeCalendar from '#lib/ui/RangeCalendar.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
@@ -89,7 +89,7 @@
 	{#if calOpen}
 		{#if store.wide}
 			<button class="calscrim" aria-label="Close" use:portal={true} onclick={() => (calOpen = false)}></button>
-			<div class="calpop" role="dialog" aria-label="Pick a period" use:portal={true} style="left:{popAt.x}px; top:{popAt.y}px">
+			<div class="calpop" role="dialog" aria-label="Pick a period" use:portal={true} transition:popIn={{ duration: 180, scale: 0.96 }} style="left:{popAt.x}px; top:{popAt.y}px">
 				<RangeCalendar from={dFrom} to={dTo} today={store.today} onchange={setRange} ondone={() => (calOpen = false)} />
 			</div>
 		{:else}

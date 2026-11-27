@@ -4,6 +4,7 @@
 	// Every category: the ones for the amount's sign first (money out: expense, money in: income), then the
 	// others under "Other categories", so a credit can still be a Friend Settlement. Icons as on the rows.
 	import { store, M } from '#lib/store.svelte.ts';
+	import { popIn, rise, staggerDelay } from '#lib/motion.ts';
 
 	let {
 		amount,
@@ -24,8 +25,8 @@
 	{#if !main}
 		{#snippet tiles(cs: any[])}
 			<div class="grid four">
-				{#each cs as c (c.name)}
-					<button type="button" class="tile" class:current={c.name === current} title={c.name} onclick={() => (c.subcategories?.length ? (main = c) : onpick(c.name, ''))}>
+				{#each cs as c, i (c.name)}
+					<button type="button" in:popIn={{ delay: staggerDelay(i, 14, 12), duration: 200, scale: 0.94 }} class="tile" class:current={c.name === current} title={c.name} onclick={() => (c.subcategories?.length ? (main = c) : onpick(c.name, ''))}>
 						<span class="ring ico" style="--c: {c.color || 'var(--accent)'}">{icon(c)}</span>
 						<span class="name cap">{c.name}</span>
 					</button>
@@ -42,7 +43,7 @@
 			<button class="link cap" onclick={() => (main = null)}><Icon name="left" size={14} /> Back</button>
 			<button class="link cap" onclick={() => onpick(main.name, '')}>Just {main.name}</button>
 		</div>
-		<div class="grid three">
+		<div class="grid three" in:rise={{ x: 14, y: 0, duration: 220 }}>
 			{#each main.subcategories as s (s)}
 				<button type="button" class="tile" title={s} onclick={() => onpick(main.name, s)}>
 					<span class="ring ico" style="--c: {main.color || 'var(--accent)'}">{subIcon(main, s)}</span>

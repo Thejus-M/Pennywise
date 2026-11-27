@@ -1,8 +1,8 @@
 <script lang="ts">
 	import '#lib/tokens.css';
 	import { onMount } from 'svelte';
-	import { onNavigate } from '$app/navigation';
-	import { reduced, pageDirection } from '#lib/motion.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { api, setUnauthorizedHandler } from '#lib/api.ts';
 	import { applyPrefs, toggleAmounts } from '#lib/prefs.ts';
@@ -16,31 +16,35 @@
 	import KeyHelp from '#lib/shell/KeyHelp.svelte';
 
 	let { children } = $props();
-	let state = $state<'checking' | 'in' | 'out'>('checking');
+	let auth = $state<'checking' | 'in' | 'out'>('checking');
 
 	function start() {
-		state = 'in';
+		auth = 'in';
 		store.init();
 	}
 
-	// Pose to pose: the page swap runs as a view transition where supported.
-	onNavigate((nav) => {
-		const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void> } };
-		if (!doc.startViewTransition || reduced() || nav.from?.url.pathname === nav.to?.url.pathname) return;
-		// The page gets its view-transition-name only while a swap runs. A
-		// name kept all the time makes the whole page one isolated layer
-		// (QA R1-2 residual: blank bands while flinging a long list).
-		const root = document.documentElement;
-		// Direction: moving right in the tab order slides the page left, back slides it right.
-		const dir = pageDirection(nav.from?.url.pathname, nav.to?.url.pathname);
-		root.classList.add('vt', `vt-${dir}`);
-		return new Promise((resolve) => {
-			const t = doc.startViewTransition!(async () => {
-				resolve();
-				await nav.complete;
-			});
-			t.finished.finally(() => root.classList.remove('vt', 'vt-forward', 'vt-back', 'vt-none'));
-		});
+	// Pose to pose: the new page eases in once it is drawn. No view transition: that froze the old page
+	// until the new one (a long list) was built, so a switch felt stuck. The animation runs on the
+	// compositor, so it costs nothing while the page renders.
+	let contentEl = $state<HTMLElement>();
+	afterNavigate((nav) => {
+		if (nav.type === 'enter' || !contentEl || reduced() || nav.from?.url.pathname === nav.to?.url.pathname) return;
+		// opacity only: a transform here would move every fixed bar and sheet inside the page while it runs
+		contentEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+	});
+
+	// The loading page (app.html) fades out once there is something to show: the login, or the first data.
+	$effect(() => {
+		if (auth === 'checking' || (auth === 'in' && store.loading && !store.snap)) return;
+		const el = document.getElementById('splash');
+		if (!el) return;
+		// let the logo finish its one play (the p draws, the balloon lifts: about 1.1 s from page start),
+		// even when the data is ready sooner
+		const wait = reduced() ? 0 : Math.max(0, 1150 - performance.now());
+		setTimeout(() => {
+			el.classList.add('gone');
+			setTimeout(() => el.remove(), 400);
+		}, wait);
 	});
 
 	// Global keys: h hides or shows every amount.
@@ -56,11 +60,11 @@
 
 	onMount(async () => {
 		applyPrefs();
-		setUnauthorizedHandler(() => (state = 'out'));
+		setUnauthorizedHandler(() => (auth = 'out'));
 		try {
 			const s = await api.get<{ loggedIn: boolean }>('/session');
 			if (s.loggedIn) start();
-			else state = 'out';
+			else auth = 'out';
 		} catch {
 			// Server not reachable: show the cached data read-only.
 			start();
@@ -71,10 +75,10 @@
 
 <svelte:window onkeydown={keys} />
 
-{#if state === 'in'}
+{#if auth === 'in'}
 	<div class="app" class:wide={store.wide}>
 		{#if store.wide}<Rail />{/if}
-		<div class="content">
+		<div class="content" bind:this={contentEl}>
 			<div class="activity"><Activity /></div>
 			{@render children()}
 		</div>
@@ -83,7 +87,7 @@
 	<LoginDialog />
 	<CommandPalette />
 	{#if store.wide}<KeyHelp />{/if}
-{:else if state === 'out'}
+{:else if auth === 'out'}
 	<Login onlogin={start} />
 {/if}
 <Toasts />
@@ -96,9 +100,6 @@
 	.content {
 		flex: 1;
 		min-width: 0;
-	}
-	:global(html.vt) .content {
-		view-transition-name: main;
 	}
 	.activity {
 		position: sticky;

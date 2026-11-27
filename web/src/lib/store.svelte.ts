@@ -428,6 +428,11 @@ class Store {
 			this.jobLines = { ...this.jobLines, [d.job]: lines };
 		});
 		on('job-done', (d) => {
+			if (d.job === 'cashew') {
+				this.cashewSyncing = null;
+				this.toast(d.ok ? 'Sent to Cashew.' : `Cashew sync failed: ${d.error}`, d.ok ? 'credit' : 'debit');
+				return;
+			}
 			if (d.job === 'scan') {
 				this.scanning = false;
 				this.toast(d.ok ? 'Receipts read and linked where possible.' : `Reading receipts failed: ${d.error}`, d.ok ? 'credit' : 'debit');
@@ -579,6 +584,21 @@ class Store {
 	get cashewTracks(): boolean {
 		return this.developer && !!this.modules?.cashew;
 	}
+	/** The Cashew sync running on the server's PC (the widget's sync): '' = all rows, an id = that payment
+	 *  only, null = none running. */
+	cashewSyncing = $state<string | null>(null);
+	async cashewSync(only = '') {
+		if (this.cashewSyncing !== null) return;
+		this.cashewSyncing = only;
+		try {
+			await api.post('/cashew/sync', only ? { only } : {});
+			this.toast(only ? 'Sending this payment to Cashew…' : 'Syncing with Cashew…', '', undefined, 'cashew');
+		} catch (e) {
+			this.cashewSyncing = null;
+			this.toast(`Could not start the Cashew sync: ${(e as Error).message}`, 'debit');
+		}
+	}
+
 	setReviewed(ids: string[], value: boolean) {
 		if (ids.length === 0 || this.cashewTracks) return;
 		const set = new Set(ids);

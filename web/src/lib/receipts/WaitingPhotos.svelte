@@ -3,6 +3,7 @@
 	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { api } from '#lib/api.ts';
 	import { store } from '#lib/store.svelte.ts';
+	import { slide } from 'svelte/transition';
 
 	let photos = $state<any[]>([]);
 	let busy = $state(false);
@@ -50,7 +51,7 @@
 		</div>
 		<ul>
 			{#each photos as p (p.name)}
-				<li>
+				<li out:slide={{ duration: 200 }}>
 					<span class="nm">{p.name}<span class="sub" class:bad={!!p.problem}>{p.problem || mb(p.size) + ' · not read yet'}</span></span>
 					{#if p.problem}<button class="link bad" onclick={() => remove(p.name)}>Remove</button>{/if}
 				</li>

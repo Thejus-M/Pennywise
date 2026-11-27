@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { quintOut } from '#lib/motion.ts';
+	import { quintOut, popIn } from '#lib/motion.ts';
 	import { slide } from 'svelte/transition';
 	// One transaction: category circle, name, account line, amount and
 	// balance. A dot marks rows not reviewed yet. Click opens it: in place on
@@ -145,16 +145,26 @@
 			onclick={avatarClick}
 		>
 			<CatAvatar category={isLeg ? '' : t.category} sub={t.subcategory} amount={t.amount} transfer={isLeg} size={store.wide ? 32 : 40} />
-			{#if catTip}<span class="cattip" role="status">{catLabel}</span>{/if}
+			{#if catTip}<span class="cattip" role="status" transition:popIn={{ duration: 160, scale: 0.9 }}>{catLabel}</span>{/if}
 		</span>
 		<span class="body">
 			<span class="r">
 				<span class="name">
 					{#if !t.tracked && !store.cashewTracks}<span class="new" title="Not reviewed yet"></span>{/if}
 					<span class="text">{name}</span>
-					{#if cmark}<span class="cmark {cmark.tone}" title={cmark.tip}>
+					{#if cmark}{#if cmark.tone === 'ok'}<span class="cmark ok" title={cmark.tip}>
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg>
-						</span>{/if}
+						</span>{:else}<button
+							type="button"
+							class="cmark {cmark.tone}"
+							class:spin={cmark.tone === 'wait'}
+							class:busy={store.cashewSyncing === t.id || store.cashewSyncing === ''}
+							title="{cmark.tip}. Click to send it now"
+							aria-label="Send this payment to Cashew"
+							onclick={(e) => { e.stopPropagation(); store.cashewSync(t.id); }}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg>
+						</button>{/if}{/if}
 					{#if note}<span class="mark" style="--m: var(--mark-note)" title="Note: {note}">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11l-5 5H5z M14 20v-5h5" /></svg>
 						</span>{/if}
@@ -303,6 +313,15 @@
 	.cmark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; }
 	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.cmark.ok { color: var(--credit); }
+	button.cmark { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+	button.cmark::after { content: ''; position: absolute; inset: -10px; }
+	button.cmark { position: relative; }
+	button.cmark:hover { background: var(--fill-hover); }
+	@media (prefers-reduced-motion: no-preference) { .cmark.busy svg { animation: cm-spin 900ms linear infinite; } }
+	@keyframes cm-spin { to { transform: rotate(360deg); } }
+	/* waiting: the arrows turn once when the row appears, then rest (secondary action, not a spinner) */
+	@media (prefers-reduced-motion: no-preference) { .cmark.spin svg { animation: cm-turn 700ms var(--ease-out) 1; } }
+	@keyframes cm-turn { from { transform: rotate(-180deg); } }
 	.cmark.wait { color: var(--pending); }
 	.cmark.bad { color: var(--debit); }
 	.new {
