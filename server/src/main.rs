@@ -743,7 +743,7 @@ async fn receipt_image(
     if !valid_receipt_id(&id) {
         return Err(bad("bad receipt id"));
     }
-    let data = app.txdb.home.join("data");
+    let data = app.txdb.data_dir();
     let (stored, thumb) = app.txdb.receipt_paths(&id).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "no such receipt".into()))?;
     let want_thumb = matches!(q.thumb.as_deref(), Some("1") | Some("true"));
     let pick = if want_thumb && !thumb.is_empty() { thumb } else { stored };
@@ -960,7 +960,7 @@ async fn start_watcher(app: Shared) -> Option<notify::RecommendedWatcher> {
     })
     .ok()?;
     let cfg = app.cfg.read().await.clone();
-    let data_dir = cfg.txdb_home.join("data");
+    let data_dir = app.txdb.data_dir();
     if let Err(e) = watcher.watch(&data_dir, RecursiveMode::NonRecursive) {
         eprintln!("cannot watch {}: {e}", data_dir.display());
     }

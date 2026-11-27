@@ -3,3 +3,6 @@ web/node_modules/
 web/.svelte-kit/
 web/build/
 .impeccable/review/
+
+# promo build files (frames, demo database)
+brag-output/work/
