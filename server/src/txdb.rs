@@ -46,6 +46,16 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "trip-delete",
     "trip-add",
     "trip-remove",
+    "trip-budget",
+    "trip-never",
+    "refund-link",
+    "refund-unlink",
+    "refund-not",
+    "refund-restore",
+    "refund-mode",
+    "refund-expect",
+    "refund-unexpect",
+    "refund-verify",
     "goods-set-category",
     "goods-merge",
     "receipt-use-computed",
@@ -62,9 +72,9 @@ pub const WRITE_COMMANDS: &[&str] = &[
 ];
 
 /// Snapshot fields that belong to developer modules, per module.
-const DEV_TXN_FIELDS: &[(&str, &[&str])] = &[("cashew", &["inCashew", "inCashewDays"])];
+const DEV_TXN_FIELDS: &[(&str, &[&str])] = &[("cashew", &["inCashew", "inCashewDays", "recurring"])];
 const DEV_TOP_FIELDS: &[(&str, &[&str])] = &[
-    ("cashew", &["recurring", "recurringError"]),
+    ("cashew", &["recurring", "recurringError", "bankPending"]),
     ("portfolio", &["portfolio", "holdings", "allocation", "portfolioActivity", "portfolioHistory"]),
 ];
 
