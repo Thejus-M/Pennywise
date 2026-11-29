@@ -69,6 +69,12 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "dupe-remove",
     "merchant-merge",
     "receipt-balance",
+    // "Received?" for online orders (txdb/received.py)
+    "received",
+    "received-undo",
+    "received-snooze",
+    "received-online",
+    "received-due",
 ];
 
 /// Snapshot fields that belong to developer modules, per module.

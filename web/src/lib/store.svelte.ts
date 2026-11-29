@@ -764,6 +764,43 @@ class Store {
 		this.write(['refund-unexpect', originalId]);
 	}
 
+	// ---- "Received?" for online orders (txdb received; the same commands as the widget)
+	/** Online orders waiting to arrive, the soonest first; `due` once the day to ask has come. */
+	awaitingDelivery: Any[] = $derived(
+		(this.snap?.awaitingDelivery ?? []).map((w: Any) => ({ ...w, due: w.receiveBy <= this.today }))
+	);
+	deliveriesDue: number = $derived(this.awaitingDelivery.filter((w: Any) => w.due).length);
+	private patchReceived(id: string, fields: Any, keep: boolean) {
+		return (s: Any) => ({
+			...s,
+			transactions: s.transactions.map((t: Any) => (t.id === id ? { ...t, ...fields } : t)),
+			awaitingDelivery: keep
+				? (s.awaitingDelivery ?? []).map((w: Any) => (w.id === id ? { ...w, ...fields } : w))
+				: (s.awaitingDelivery ?? []).filter((w: Any) => w.id !== id)
+		});
+	}
+	markReceived(id: string) {
+		this.write(['received', id], this.patchReceived(id, { receivedState: 'received' }, false));
+	}
+	unmarkReceived(id: string) {
+		this.write(['received-undo', id]);
+	}
+	snoozeReceived(id: string, days = 2) {
+		const [y, m, d] = this.today.split('-').map(Number);
+		const until = new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+		this.write(['received-snooze', id, String(days)], this.patchReceived(id, { receiveBy: until }, true));
+	}
+	/** on: wait for it although the guess missed it; off: never ask; auto: the guess decides again. */
+	setOnline(id: string, mode: 'on' | 'off' | 'auto') {
+		this.write(
+			['received-online', id, mode],
+			mode === 'off' ? this.patchReceived(id, { receivedState: undefined, receiveBy: undefined }, false) : undefined
+		);
+	}
+	setReceiveBy(id: string, day: string) {
+		this.write(['received-due', id, day || '-'], day ? this.patchReceived(id, { receiveBy: day }, true) : undefined);
+	}
+
 	// ---- splits (same commands as the widget; the snapshot reloads after each)
 	splitTxn(id: string, people: { person: string; amount: number }[], detail: Any) {
 		this.write(['txn-split', id, ...people.map((p) => `${p.person}=${p.amount}`), ...(detail ? ['--detail', JSON.stringify(detail)] : [])]);

@@ -190,6 +190,7 @@
 					{#if t.refundOf !== undefined}<span class="rfd" title="A refund">↩ refund</span>
 					{:else if t.refundState === 'full' || t.refundState === 'partial'}<span class="rfd" title="Refunded ₹{t.refundedAmount}">{t.refundState === 'full' ? 'refunded' : 'part refunded'}</span>
 					{:else if t.refundState === 'pending'}<span class="rfd wait" title="A refund is expected">refund due</span>{/if}
+					{#if t.receivedState === 'waiting' && t.receiveBy}{@const due = M.receivedDue(t, store.today)}<span class="rcv" class:due title={due ? 'Did this order arrive? Open the row to answer' : `Expected by ${M.formatDate(t.receiveBy)}`}>{M.receivedChip(t, store.today)}</span>{/if}
 					{#if t.tripId != null}{@const trip = store.trips.find((x: any) => x.id === t.tripId)}{#if trip}<a class="trip" href="/trips/{trip.id}" title="Trip {trip.name}" onclick={(e) => e.stopPropagation()}>✈ {trip.name}</a>{/if}{/if}
 					{#if splitNames}<span class="spl" class:open={splitOpen} title={splitTitle}>
 							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5 M16 5.5a3 3 0 0 1 0 5.6 M18 14.3c1.7.6 2.7 2.2 3 4.7" /></svg>{splitNames}</span>{/if}
@@ -428,5 +429,7 @@
 	@media (max-width: 899px) { .cat-wide { display: none; } }
 	.rfd { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
 	.rfd.wait { background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); }
+	.rcv { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--dim-3) 14%, transparent); color: var(--dim-2); font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+	.rcv.due { background: var(--accent-container); color: var(--accent-text); }
 	.trip { flex: none; padding: 0 6px; border-radius: 6px; background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

@@ -376,7 +376,7 @@ function parsedCounterparty(t) {
 }
 
 // HDFC UPI shapes the strict regex above cannot split: a VPA with a hyphen or a mask ("SAMPLE42-1@OKAXIS"),
-// and a card row ("Upi-demox Ventures Private Li"). Same as txdb/keys.py display_counterparty.
+// and a card row ("Upi-tobox Ventures Private Li"). Same as txdb/keys.py display_counterparty.
 var _HDFC_UPI_LOOSE_RE = /^UPI-(.+?)-(\S+@[A-Za-z0-9.]+)-([A-Za-z]{4}0[A-Za-z0-9]{6})-(\d+)(?:-(.*))?$/i
 var _HDFC_UPI_PLAIN_RE = /^UPI-([^@]+)$/i
 
@@ -765,7 +765,7 @@ function _availableOf(cards, limit) {
 
 function _pool(label, bank, cards, limit, available) {
   // More available than the limit means money sitting in the card: the
-  // ICICI card shows ₹1,50,040 available against a ₹1,50,000 limit, which
+  // ICICI card shows ₹1,50,040 available against a ₹1,75,000 limit, which
   // is the ₹40 it is in credit. Nothing is used in that case, and a bar
   // drawn from a negative would read as a sliver of debt.
   var used = Math.max(0, _money(limit - available))
@@ -1483,7 +1483,19 @@ function isoDay(text) {
 }
 
 // The trip whose dates overlap start..end (skipping `skipId`), or null.
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+function receivedDue(t, todayIso) {
+  return !!(t && t.receivedState === "waiting" && t.receiveBy && t.receiveBy <= todayIso)
+}
+
+// The chip on a row: "Received?" once due, "arrives 03-Dec" while waiting, "" otherwise.
+function receivedChip(t, todayIso) {
+  if (!t || t.receivedState !== "waiting" || !t.receiveBy) return ""
+  return receivedDue(t, todayIso) ? "Received?" : "arrives " + formatDate(t.receiveBy)
+}
+
+// The orders the desktop reminder is about today: due, and not already told about today.
+// `awaiting` is the snapshot's awaitingDelivery list.
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1520,6 +1532,7 @@ export const formatGrouped = M.formatGrouped;
 export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
+export const isoDay = M.isoDay;
 export const monthLabel = M.monthLabel;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
@@ -1527,6 +1540,8 @@ export const parseDay = M.parseDay;
 export const periodLabel = M.periodLabel;
 export const periodPick = M.periodPick;
 export const prettyCardName = M.prettyCardName;
+export const receivedChip = M.receivedChip;
+export const receivedDue = M.receivedDue;
 export const recurringLine = M.recurringLine;
 export const recurringOrder = M.recurringOrder;
 export const recurringStateText = M.recurringStateText;

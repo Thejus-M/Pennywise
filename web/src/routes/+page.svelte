@@ -11,6 +11,7 @@
 	import KpiStrip from '#lib/home/KpiStrip.svelte';
 	import SpendingCard from '#lib/home/SpendingCard.svelte';
 	import BillsCard from '#lib/home/BillsCard.svelte';
+	import DeliveriesCard from '#lib/home/DeliveriesCard.svelte';
 	import AccountsCard from '#lib/home/AccountsCard.svelte';
 	import CategoriesCard from '#lib/home/CategoriesCard.svelte';
 	import TopPayees from '#lib/home/TopPayees.svelte';
@@ -62,6 +63,7 @@
 			<div class="bills" class:stagger-in={intro} style="--i: 2"><BillsCard /></div>
 			<div class="recent" class:stagger-in={intro} style="--i: 3"><RecentCard count={12} /></div>
 			<div class="side" class:stagger-in={intro} style="--i: 4">
+				<DeliveriesCard />
 				<AccountsCard />
 				<CategoriesCard limit={7} />
 			</div>
@@ -74,6 +76,7 @@
 		<div class:stagger-in={intro} style="--i: 0"><Top /></div>
 		<TripBanner always />
 		<div class:stagger-in={intro} style="--i: 1"><PhoneBills /></div>
+		<DeliveriesCard limit={3} />
 		<div class:stagger-in={intro} style="--i: 2"><Recent bind:searchEl /></div>
 	</main>
 {/if}

@@ -38,3 +38,17 @@ describe('transfers', () => {
 		expect(groups[0].total).toBe(0);
 	});
 });
+
+describe('received', () => {
+	const t = { receivedState: 'waiting', receiveBy: '2026-12-03' };
+	it('is due on the day to ask, not before', () => {
+		expect(M.receivedDue(t, '2026-12-02')).toBe(false);
+		expect(M.receivedDue(t, '2026-12-03')).toBe(true);
+		expect(M.receivedDue({ ...t, receivedState: 'received' }, '2026-12-09')).toBe(false);
+	});
+	it('chip says when it arrives, then asks', () => {
+		expect(M.receivedChip(t, '2026-12-01')).toMatch(/^arrives 03-Dec/);
+		expect(M.receivedChip(t, '2026-12-04')).toBe('Received?');
+		expect(M.receivedChip({}, '2026-12-04')).toBe('');
+	});
+});

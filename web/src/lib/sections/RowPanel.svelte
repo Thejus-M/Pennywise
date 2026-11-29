@@ -13,6 +13,7 @@
 	import { shareModel } from '#lib/split/share.ts';
 	import ShareSheet from '#lib/split/ShareSheet.svelte';
 	import RefundSect from './RefundSect.svelte';
+	import ReceivedSect from './ReceivedSect.svelte';
 
 	let { t, side = false }: { t: any; side?: boolean } = $props();
 
@@ -435,6 +436,7 @@
 					</label>
 				</div>
 			{/if}
+			<ReceivedSect {t} />
 			<RefundSect {t} />
 
 			<div class="sect">
