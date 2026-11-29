@@ -13,6 +13,8 @@
 		return t ? M.transactionDisplayName(t, store.merchantNames) : w.merchant;
 	};
 	function openRow(id: string) {
+		// a bill not filed against a payment yet opens on the Receipts page
+		if (id.startsWith('rcpt-') && !byId(id)) return goto(`/receipts?id=${id}`);
 		store.clearFilters();
 		store.openId = id;
 		goto('/transactions');

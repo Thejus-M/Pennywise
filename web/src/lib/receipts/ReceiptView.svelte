@@ -9,6 +9,7 @@
 	import { receiptCommands, receiptNotes, rowsFromItems, slipLines, type BillRow } from './bill-lines';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import ReceivedSect from '#lib/sections/ReceivedSect.svelte';
 
 	let { receipt, onclose }: { receipt: any; onclose?: () => void } = $props();
 
@@ -99,6 +100,11 @@
 			<span>Paid by <b>{M.transactionDisplayName(txn, store.merchantNames)}</b> on {M.formatDate(txn.date)}, ••{txn.last4}</span>
 			<span class="num">{M.formatAmount(txn)}</span>
 		</a>
+	{/if}
+
+	{#if receipt.receivedState || receipt.state === 'unmatched'}
+		<!-- an online order not filed against a payment yet waits for its delivery here -->
+		<ReceivedSect t={{ id: receipt.id, amount: -(Number(receipt.total) || 1), receivedState: receipt.receivedState, receiveBy: receipt.receiveBy, receivedBy: receipt.receivedBy }} bill={receipt} />
 	{/if}
 
 	<div class="body" class:nophoto={!hasPhoto}>

@@ -11,6 +11,7 @@
 	// readonly: the slip only shows the bill (the row panel). Edits happen in the view-bill page.
 	let { receipt, readonly = false }: { receipt: any; readonly?: boolean } = $props();
 	const items = $derived(receipt.items ?? []);
+	const itemsSaved = $derived(M.itemsSaved(items));
 	const s = $derived(slipLines(receipt));
 	// Hero: the first time a bill is opened in this visit, it prints out:
 	// the paper unrolls from the torn edge, the lines tick in one by one
@@ -41,11 +42,13 @@
 		{#each items as it, i (i)}
 			{@const q = Number(it.qty)}
 			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
+			{@const disc = M.itemDiscount(it)}
 			<span class="d" style="--i: {Math.min(i, 10)}">
 				<span class="name">{it.description || it.name || 'Item'}</span>
 				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
+				{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
 			</span>
-			<span class="a" style="--i: {Math.min(i, 10)}">{r(it.amount)}</span>
+			<span class="a" class:off={disc?.free} style="--i: {Math.min(i, 10)}">{disc?.free ? 'free' : r(it.amount)}</span>
 		{/each}
 	</div>
 	{#if s.lines.length}
@@ -64,9 +67,9 @@
 		<span class="d">Total</span>
 		{#if print}<span class="a" use:countUp={{ value: totalValue, format: r }}></span>{:else}<span class="a">{r(s.printed ?? receipt.total)}</span>{/if}
 	</div>
-	{#if receipt.paymentMethod || receipt.saved}
+	{#if receipt.paymentMethod || receipt.saved || itemsSaved > 0}
 		<p class="foot">
-			{#if receipt.paymentMethod}Paid by {receipt.paymentMethod}{/if}{#if receipt.paymentMethod && receipt.saved} · {/if}{#if receipt.saved}You saved <span class="num">{r(receipt.saved)}</span>{/if}
+			{#if receipt.paymentMethod}Paid by {receipt.paymentMethod}{/if}{#if receipt.paymentMethod && receipt.saved} · {/if}{#if receipt.saved}You saved <span class="num">{r(receipt.saved)}</span>{:else if itemsSaved > 0}You saved <span class="num">{r(itemsSaved)}</span> on the items{/if}
 		</p>
 	{/if}
 	{#if s.taxDoubtful}
@@ -149,6 +152,10 @@
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		white-space: nowrap;
+	}
+	.saved {
+		color: var(--credit);
+		font-weight: 600;
 	}
 	.a small {
 		font-family: var(--sans);

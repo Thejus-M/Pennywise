@@ -896,6 +896,28 @@ function accountBank(accountId) {
 // (defaults to today). `spent`/`income` are non-negative; `net` is signed
 // (income - spent). Reads the full, unfiltered transaction list — this is
 // a "whole picture" stat, not scoped to whatever account chip is selected.
+function itemDiscount(item) {
+  if (!item || item.original == null) return null
+  var amount = Number(item.amount) || 0, original = Number(item.original)
+  if (!(original > amount)) return null
+  return { original: original, saved: Math.round((original - amount) * 100) / 100, free: amount === 0 }
+}
+
+// What the items' own discounts add up to (the struck prices less what is charged).
+function itemsSaved(items) {
+  var total = 0
+  for (var i = 0; i < (items || []).length; i++) {
+    var d = itemDiscount(items[i])
+    if (d) total += d.saved
+  }
+  return Math.round(total * 100) / 100
+}
+
+// ---- recurring transactions set in Cashew (snapshot.recurring, txdb/cashew_recurring.py)
+
+// The state of one series: { text, short, pill, tone: "credit" | "pending" | "debit" | "muted" | "" }.
+// pill is the short uppercase label of the row's state pill, or "" for no pill;
+// short is the plain grey text shown instead ("in 12d", a payment due in more than 3 days).
 function recurringStateText(s) {
   if (!s) return { text: "", short: "", pill: "", tone: "" }
   if (s.state === "paid") return { text: "paid " + formatDate(s.paidOn), short: "", pill: "PAID", tone: "credit" }
@@ -1495,7 +1517,7 @@ function receivedChip(t, todayIso) {
 
 // The orders the desktop reminder is about today: due, and not already told about today.
 // `awaiting` is the snapshot's awaitingDelivery list.
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, itemDiscount, itemsSaved, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1533,6 +1555,8 @@ export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
 export const isoDay = M.isoDay;
+export const itemDiscount = M.itemDiscount;
+export const itemsSaved = M.itemsSaved;
 export const monthLabel = M.monthLabel;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;

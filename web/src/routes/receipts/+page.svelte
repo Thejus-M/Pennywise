@@ -166,7 +166,7 @@
 								{/if}
 								<span class="info">
 									<span class="name">{r.merchant || txnName(r) || 'Receipt'}</span>
-									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.state === 'linked' && txnName(r) ? ' · ' + txnName(r) : ''}{r.pages?.length ? ` · ${r.pages.length + 1} images` : ''}{r.needsReview ? ' · check' : ''}</span>
+									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.state === 'linked' && txnName(r) ? ' · ' + txnName(r) : ''}{r.pages?.length ? ` · ${r.pages.length + 1} images` : ''}{r.receivedState === 'waiting' ? ' · ' + M.receivedChip(r, store.today) : ''}{r.needsReview ? ' · check' : ''}</span>
 								</span>
 								<span class="right">
 									<span class="num">{r2(r.total)}</span>

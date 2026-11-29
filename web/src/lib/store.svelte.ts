@@ -774,6 +774,7 @@ class Store {
 		return (s: Any) => ({
 			...s,
 			transactions: s.transactions.map((t: Any) => (t.id === id ? { ...t, ...fields } : t)),
+			receipts: (s.receipts ?? []).map((r: Any) => (r.id === id ? { ...r, ...fields } : r)),
 			awaitingDelivery: keep
 				? (s.awaitingDelivery ?? []).map((w: Any) => (w.id === id ? { ...w, ...fields } : w))
 				: (s.awaitingDelivery ?? []).filter((w: Any) => w.id !== id)

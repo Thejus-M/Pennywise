@@ -5,11 +5,13 @@
 	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { store, M } from '#lib/store.svelte.ts';
 
-	let { t }: { t: any } = $props();
+	// `bill`: shown on a bill that is not filed yet (t is then built from the bill).
+	let { t, bill = null }: { t: any; bill?: any } = $props();
 	const purchase = $derived(t.amount < 0 && !t.transferId && !t.transferSelf);
 	const waiting = $derived(t.receivedState === 'waiting' && !!t.receiveBy);
 	const due = $derived(M.receivedDue(t, store.today));
-	const fromBill = $derived(!!store.receiptByTxn?.[t.id]?.deliveryDate && t.receiveBy === store.receiptByTxn[t.id].deliveryDate);
+	const billOf = $derived(bill ?? store.receiptByTxn?.[t.id] ?? null);
+	const fromBill = $derived(!!billOf?.deliveryDate && t.receiveBy === billOf.deliveryDate);
 	let picking = $state(false);
 	let day = $state('');
 	function setDay() {
