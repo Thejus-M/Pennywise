@@ -1517,7 +1517,27 @@ function receivedChip(t, todayIso) {
 
 // The orders the desktop reminder is about today: due, and not already told about today.
 // `awaiting` is the snapshot's awaitingDelivery list.
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, itemDiscount, itemsSaved, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+function billSplitTarget(receipt) {
+  if (!receipt) return ""
+  return receipt.state === "linked" && receipt.transactionId ? receipt.transactionId : receipt.id
+}
+
+// "Split · 3 · ₹1,290 owed" or "Split · 3 · all paid back"; "" when the bill is not split.
+function billSplitLine(split) {
+  if (!split || !split.people || !split.people.length) return ""
+  var owed = Number(split.owed) || 0
+  return "Split · " + (split.people.length + 1) + " · " +
+    (owed > 0.005 ? "₹" + formatGrouped(owed) + " owed" : "all paid back")
+}
+
+// The splitter's stand-in payment for a bill not linked yet: the bill's total as what was paid.
+function billSplitStandIn(receipt) {
+  if (!receipt || !(Number(receipt.total) > 0)) return null
+  return { id: receipt.id, amount: -Math.abs(Number(receipt.total)), date: receipt.date || "",
+           merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
+}
+
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, itemDiscount, itemsSaved, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1525,6 +1545,9 @@ export const activeFilterChips = M.activeFilterChips;
 export const billOrder = M.billOrder;
 export const billParts = M.billParts;
 export const billRowView = M.billRowView;
+export const billSplitLine = M.billSplitLine;
+export const billSplitStandIn = M.billSplitStandIn;
+export const billSplitTarget = M.billSplitTarget;
 export const billsDueTotal = M.billsDueTotal;
 export const billsNextTotal = M.billsNextTotal;
 export const calendarCells = M.calendarCells;

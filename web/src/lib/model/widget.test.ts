@@ -52,3 +52,18 @@ describe('received', () => {
 		expect(M.receivedChip({}, '2026-12-04')).toBe('');
 	});
 });
+
+describe('bill split', () => {
+	it('saves on the payment once linked, else on the bill', () => {
+		expect(M.billSplitTarget({ id: 'rcpt-1', state: 'linked', transactionId: 't9' })).toBe('t9');
+		expect(M.billSplitTarget({ id: 'rcpt-1', state: 'unmatched' })).toBe('rcpt-1');
+	});
+	it('a bill not linked stands in for its payment', () => {
+		expect(M.billSplitStandIn({ id: 'rcpt-1', total: 4280, date: '2026-11-29', merchant: 'Pant' })).toMatchObject({ id: 'rcpt-1', amount: -4280, onBill: true });
+		expect(M.billSplitStandIn({ id: 'rcpt-1', total: null })).toBeNull();
+	});
+	it('the list line', () => {
+		expect(M.billSplitLine({ people: [{ person: 'Asha' }], owed: 1290 })).toBe('Split · 2 · ₹1,290 owed');
+		expect(M.billSplitLine(null)).toBe('');
+	});
+});

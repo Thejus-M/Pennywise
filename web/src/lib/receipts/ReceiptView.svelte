@@ -10,6 +10,7 @@
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import ReceivedSect from '#lib/sections/ReceivedSect.svelte';
+	import SplitSect from '#lib/split/SplitSect.svelte';
 
 	let { receipt, onclose }: { receipt: any; onclose?: () => void } = $props();
 
@@ -48,6 +49,9 @@
 	const slip = $derived(!slipLines(receipt).empty);
 	const notes = $derived(receiptNotes(receipt, slip && !editing));
 	const title = $derived(receipt.merchant || (txn ? M.transactionDisplayName(txn, store.merchantNames) : '') || 'Receipt');
+	// Split with friends: on the linked payment, else on the bill until it is linked (txdb/splits.py).
+	const splitId = $derived(M.billSplitTarget(receipt));
+	const canSplit = $derived(Number(receipt.total) > 0 && receipt.state !== 'ignored');
 
 	function remove() {
 		if (!armed) {
@@ -87,6 +91,9 @@
 				<button class="btn primary" onclick={() => (linking = true)}>Link to a payment</button>
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
+			{#if canSplit && !receipt.split}
+				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>Split</a>
+			{/if}
 			{#if receipt.pages?.length}<button class="btn" title="Make the screenshots separate bills again" onclick={() => store.unclubReceipt(receipt.id)}>Unclub</button>{/if}
 			{#if receipt.state !== 'cash'}<button class="btn" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
 			{#if receipt.state !== 'ignored'}<button class="btn" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
@@ -105,6 +112,13 @@
 	{#if receipt.receivedState || receipt.state === 'unmatched'}
 		<!-- an online order not filed against a payment yet waits for its delivery here -->
 		<ReceivedSect t={{ id: receipt.id, amount: -(Number(receipt.total) || 1), receivedState: receipt.receivedState, receiveBy: receipt.receiveBy, receivedBy: receipt.receivedBy }} bill={receipt} />
+	{/if}
+
+	{#if receipt.split}
+		<div class="split-box">
+			<SplitSect sid={splitId} split={receipt.split} {receipt} {title} day={txn?.date ?? receipt.date ?? ''} people />
+			<p class="split-note">{receipt.split.onBill ? 'Saved on this bill. It moves to the payment when you link the bill.' : 'Saved on the payment this bill is linked to.'}</p>
+		</div>
 	{/if}
 
 	<div class="body" class:nophoto={!hasPhoto}>
@@ -235,6 +249,35 @@
 	}
 	.btn:hover {
 		background: var(--chip-hover);
+	}
+	.btn.split {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--fg);
+		text-decoration: none;
+	}
+	.btn.split svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+	}
+	.split-box {
+		padding: 0 12px 10px;
+		border-radius: 12px;
+		background: var(--fill-normal, var(--chip));
+	}
+	.split-box :global(.split-sect) {
+		border-top: 0;
+		margin-top: 0;
+	}
+	.split-note {
+		margin: 6px 0 0;
+		font-size: 11px;
+		color: var(--dim-3);
 	}
 	.btn.primary {
 		background: var(--accent-container);

@@ -5,7 +5,7 @@
 	// Same maths and saved detail as the widget's splitter (lib/split).
 	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { page } from '$app/state';
-	import { pushState } from '$app/navigation';
+	import { goto, pushState } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
 	import Header from '#lib/sections/Header.svelte';
@@ -16,8 +16,16 @@
 	import { matchPersonName, parseCashewSplit, personInitials, splitColor } from '#lib/split/maths.ts';
 
 	const id = $derived(page.params.id ?? '');
-	const t = $derived<any>(store.transactions.find((x: any) => x.id === id) ?? null);
-	const receipt = $derived<any>(t ? (store.receiptByTxn[t.id] ?? null) : null);
+	// The id is a payment, or a bill (Receipts page): a linked bill means its payment; a bill not linked
+	// yet is split against its total, and txdb moves the split to the payment when the bill is linked.
+	const bill = $derived<any>(id.startsWith('rcpt-') ? (store.receipts.find((x: any) => x.id === id) ?? null) : null);
+	const billTxn = $derived<string>(bill && bill.state === 'linked' && bill.transactionId ? bill.transactionId : '');
+	$effect(() => {
+		if (billTxn && store.transactions.some((x: any) => x.id === billTxn)) goto(`/split/${billTxn}`, { replaceState: true });
+	});
+	const t = $derived<any>(store.transactions.find((x: any) => x.id === id) ?? (bill && !billTxn ? M.billSplitStandIn(bill) : null));
+	const receipt = $derived<any>(t ? (t.onBill ? bill : (store.receiptByTxn[t.id] ?? null)) : null);
+	let photo = $state(false);
 	const paid = $derived(t ? Math.abs(Number(t.amount)) : 0);
 	const lines = $derived(S.billLines(receipt, paid));
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round((Number(n) || 0) * 100) / 100);
@@ -128,7 +136,7 @@
 		draft = S.setOverride(draft, name, Number.isFinite(n) ? n : null);
 	}
 	function creditFor(share: number) {
-		if (!t) return null;
+		if (!t || t.onBill) return null;      // a bill not linked yet: paid back in cash only
 		const end = new Date(t.date);
 		end.setDate(end.getDate() + 60);
 		const until = end.toISOString().slice(0, 10);
@@ -201,21 +209,26 @@
 <main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
 	{#if !t}
-		<p class="empty">{store.snap ? 'This payment is not in the list.' : 'Loading…'}</p>
+		<p class="empty">{!store.snap ? 'Loading…' : bill && !(Number(bill.total) > 0) ? 'This bill has no total yet. Open the bill and give it a total, then split it.' : 'This payment is not in the list.'}</p>
 	{:else}
 		<header class="top">
 			{#if store.wide}<button class="icon-btn" onclick={() => history.back()} aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>{/if}
 			<div class="ttl">
 				<h1>{M.transactionDisplayName(t, store.merchantNames)}</h1>
-				<p class="meta">{t.split ? 'Edit split' : 'Split with friends'} · {M.formatFullDate(t.date)}</p>
+				<p class="meta">{t.split ? 'Edit split' : 'Split with friends'}{t.date ? ' · ' + M.formatFullDate(t.date) : ''}{t.onBill ? ' · bill not linked yet' : ''}</p>
 			</div>
+			{#if receipt && (receipt.storedPath || receipt.imageSaved)}
+				<button class="thumb" class:on={photo} onclick={() => (photo = !photo)} aria-pressed={photo} aria-label={photo ? 'Hide the bill photo' : 'Show the bill photo'} title="Check the lines against the photo">
+					<img src="/api/receipts/{receipt.id}/image?thumb=1" alt="" loading="lazy" />
+				</button>
+			{/if}
 			<span class="fig">{r(paid)}</span>
 			<div class="menu-wrap">
 				<button class="icon-btn" aria-label="More" aria-expanded={menu} onclick={() => (menu = !menu)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6h.01M12 12h.01M12 18h.01" /></svg></button>
 				{#if menu}
 					<div class="menu" role="menu">
 						{#if sm}<button role="menuitem" onclick={() => { shareWho = ''; open('share'); }}>Share the split</button>{/if}
-						<button role="menuitem" onclick={() => open('import')}>Import from Cashew</button>
+						{#if !t.onBill}<button role="menuitem" onclick={() => open('import')}>Import from Cashew</button>{/if}
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'everyone'); }}>Share every line with everyone</button>
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'mine'); }}>Make every line mine</button>
 						{#if Object.keys(draft.overrides).length}<button role="menuitem" onclick={() => { menu = false; draft = S.resetOverrides(draft); }}>Reset typed totals</button>{/if}
@@ -241,7 +254,14 @@
 		</div>
 		{#if importNote}<p class="note">{importNote}</p>{/if}
 
-		<div class="grid">
+		<div class="grid" class:ph={photo}>
+			{#if photo && receipt}
+				<!-- the bill photo beside the lines (wide), or over the page (phone): check who had what against it -->
+				<aside class="photo" aria-label="The bill photo">
+					<button class="icon-btn ph-x" onclick={() => (photo = false)} aria-label="Hide the bill photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+					{#each [receipt.id, ...(receipt.pages ?? []).map((x: any) => x.id)] as pid (pid)}<img src="/api/receipts/{pid}/image" alt="The bill" loading="lazy" />{/each}
+				</aside>
+			{/if}
 			<section class="card" aria-label="Bill lines">
 				<ul class="lines">
 					{#each lines as l, i (l.line)}
@@ -475,6 +495,16 @@
 	.grid { display: grid; gap: 12px; margin-top: 8px; }
 	.wide .grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
 	.card { padding: 6px 8px 8px; }
+	.thumb { flex: none; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--sunken); cursor: pointer; outline: 2px solid transparent; outline-offset: 1px; transition: outline-color 120ms; }
+	.thumb:hover, .thumb.on { outline-color: var(--accent); }
+	.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+	.photo { position: relative; display: grid; gap: 8px; align-content: start; padding: 8px; border-radius: 16px; background: var(--sunken); }
+	.photo img { display: block; width: 100%; border-radius: 10px; }
+	.ph-x { position: absolute; top: 12px; right: 12px; background: rgb(0 0 0 / .55); color: #fff; }
+	.wide .grid.ph { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) 320px; }
+	.wide .photo { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+	.page:not(.wide) .photo { position: fixed; z-index: 40; inset: 12px 12px calc(76px + env(safe-area-inset-bottom)); overflow-y: auto; box-shadow: 0 12px 40px rgb(0 0 0 / .5); }
+	.page:not(.wide) .ph-x { position: sticky; top: 4px; justify-self: end; margin-bottom: -44px; z-index: 1; }
 	.summary { padding: 12px 12px 14px; }
 	.wide .summary { position: sticky; top: 16px; }
 	h2 { margin: 0 4px 6px; font-size: 13px; font-weight: 700; color: var(--dim-1); }
