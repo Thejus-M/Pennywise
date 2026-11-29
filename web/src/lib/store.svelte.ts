@@ -846,6 +846,38 @@ class Store {
 	receiptIgnore(id: string) {
 		this.write(['receipt-ignore', id], this.patchReceipt(id, { state: 'ignored', transactionId: null }));
 	}
+	// ---- bills clubbed into one (txdb clubs): screenshots of one order
+	/** "Same order?" pairs from the snapshot, both bills still in the list. */
+	clubSuggestions: Any[] = $derived(
+		(this.snap?.clubSuggestions ?? []).filter(
+			(c: Any) => this.receipts.some((r: Any) => r.id === c.mainId) && this.receipts.some((r: Any) => r.id === c.pageId)
+		)
+	);
+	/** The main bill of a set: the linked one, else one with a total, else the most items, else the first. */
+	clubMain(ids: string[]): string {
+		const rs = ids.map((id) => this.receipts.find((r: Any) => r.id === id)).filter(Boolean);
+		const rank = (r: Any) => (r.state === 'linked' ? 4 : 0) + (r.total != null ? 2 : 0) + Math.min(1, (r.items ?? []).length);
+		return rs.reduce((best: Any, r: Any) => (rank(r) > rank(best) ? r : best), rs[0])?.id ?? ids[0];
+	}
+	clubReceipts(mainId: string, pageIds: string[]) {
+		const gone = new Set(pageIds);
+		this.write(['receipt-club', mainId, ...pageIds], (s: Any) => ({
+			...s,
+			receipts: (s.receipts ?? []).filter((r: Any) => !gone.has(r.id)),
+			clubSuggestions: (s.clubSuggestions ?? []).filter((c: Any) => !gone.has(c.pageId) && !gone.has(c.mainId))
+		}));
+	}
+	unclubReceipt(mainId: string, pageId?: string) {
+		this.write(['receipt-unclub', mainId, ...(pageId ? [pageId] : [])]);
+	}
+	notSameOrder(a: string, b: string) {
+		this.write(['receipt-club-not', a, b], (s: Any) => ({
+			...s,
+			clubSuggestions: (s.clubSuggestions ?? []).filter(
+				(c: Any) => !((c.mainId === a && c.pageId === b) || (c.mainId === b && c.pageId === a))
+			)
+		}));
+	}
 	removeReceipt(id: string) {
 		this.write(['receipt-remove', id], (s: Any) => ({ ...s, receipts: (s.receipts ?? []).filter((r: Any) => r.id !== id) }));
 	}

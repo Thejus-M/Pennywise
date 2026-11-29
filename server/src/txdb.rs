@@ -75,6 +75,10 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "received-snooze",
     "received-online",
     "received-due",
+    // bills clubbed into one (txdb/clubs.py)
+    "receipt-club",
+    "receipt-unclub",
+    "receipt-club-not",
 ];
 
 /// Snapshot fields that belong to developer modules, per module.

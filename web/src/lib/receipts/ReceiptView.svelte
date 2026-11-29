@@ -34,6 +34,10 @@
 	let armTimer: ReturnType<typeof setTimeout>;
 	let removeBtn = $state<HTMLButtonElement>();
 
+	// A clubbed bill (txdb clubs): its own photo, then the other screenshots of the same order.
+	const images = $derived([receipt.id, ...(receipt.pages ?? []).map((p: any) => p.id)]);
+	let shown = $state(0);
+	const imageId = $derived(images[Math.min(shown, images.length - 1)]);
 	const txn = $derived(receipt.transactionId ? store.transactions.find((t: any) => t.id === receipt.transactionId) : null);
 	const hasPhoto = $derived(!!receipt.storedPath || !!receipt.imageSaved);
 	const r2 = (n: number | null | undefined) => (n == null ? '–' : '₹' + M.formatGrouped(Math.abs(Number(n))));
@@ -82,6 +86,7 @@
 				<button class="btn primary" onclick={() => (linking = true)}>Link to a payment</button>
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
+			{#if receipt.pages?.length}<button class="btn" title="Make the screenshots separate bills again" onclick={() => store.unclubReceipt(receipt.id)}>Unclub</button>{/if}
 			{#if receipt.state !== 'cash'}<button class="btn" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
 			{#if receipt.state !== 'ignored'}<button class="btn" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
 			<span class="spacer"></span>
@@ -98,9 +103,21 @@
 
 	<div class="body" class:nophoto={!hasPhoto}>
 		{#if hasPhoto}
+			<div class="photos">
 			<button class="photo" class:zoom onclick={() => (zoom = !zoom)} aria-label={zoom ? 'Zoom out' : 'Zoom in'}>
-				<img src="/api/receipts/{receipt.id}/image" alt="The receipt" loading="lazy" />
+				<img src="/api/receipts/{imageId}/image" alt="The receipt" loading="lazy" />
 			</button>
+			{#if images.length > 1}
+				<div class="pages" role="group" aria-label="Images of this bill">
+					{#each images as id, i (id)}
+						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" onclick={() => (shown = i)}>
+							<img src="/api/receipts/{id}/image?thumb=1" alt="" loading="lazy" />
+						</button>
+					{/each}
+					{#if imageId !== receipt.id}<button class="link-sm" title="This screenshot is a different order" onclick={() => { store.unclubReceipt(receipt.id, imageId); shown = 0; }}>Take this one out</button>{/if}
+				</div>
+			{/if}
+			</div>
 		{/if}
 		<div class="read">
 			{#if editing}
@@ -118,6 +135,8 @@
 			<dl>
 				{#if editing || !slip}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}
 				{#if receipt.paymentMethod}<dt>Paid by</dt><dd>{receipt.paymentMethod}</dd>{/if}
+				{#if receipt.orderId}<dt>Order</dt><dd>{receipt.orderId}</dd>{/if}
+				{#if receipt.deliveryDate}<dt>Delivery</dt><dd>{M.formatDate(receipt.deliveryDate)}</dd>{/if}
 				{#if receipt.category?.category}<dt>Category</dt><dd>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}</dd>{/if}
 			</dl>
 			{#if notes.length > 0}
@@ -245,6 +264,44 @@
 	}
 	.body.nophoto {
 		grid-template-columns: minmax(0, 1fr);
+	}
+	.photos {
+		display: grid;
+		gap: 8px;
+		min-width: 0;
+	}
+	.pages {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.pg {
+		width: 40px;
+		height: 52px;
+		padding: 0;
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--sunken);
+		outline: 2px solid transparent;
+		outline-offset: 1px;
+	}
+	.pg.on {
+		outline-color: var(--accent);
+	}
+	.pg img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+	.link-sm {
+		border: 0;
+		background: none;
+		padding: 0 4px;
+		color: var(--dim-2);
+		font-size: 12px;
+		font-weight: 600;
 	}
 	.photo {
 		display: block;

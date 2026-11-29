@@ -68,6 +68,20 @@
 		if (store.scanning) machineHidden = false;
 	});
 	const r2 = (n: number) => '₹' + M.formatGrouped(Math.abs(Number(n) || 0));
+	// Club: the screenshots of one order made into one bill (txdb clubs).
+	let clubbing = $state(false);
+	let picked = $state<string[]>([]);
+	const togglePick = (id: string) => (picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+	function clubPicked() {
+		if (picked.length < 2) return;
+		const main = store.clubMain(picked);
+		store.clubReceipts(main, picked.filter((id) => id !== main));
+		clubbing = false;
+		picked = [];
+		open(main);
+	}
+	const byRid = (id: string) => store.receipts.find((r: any) => r.id === id);
+	const when = (r: any) => (r?.date ? M.formatDate(r.date) : 'No date') + (r?.time ? ' · ' + M.formatClock(r.time) : '');
 	const txnName = (r: any) => {
 		const t = r.transactionId ? store.transactions.find((x: any) => x.id === r.transactionId) : null;
 		return t ? M.transactionDisplayName(t, store.merchantNames) : '';
@@ -85,6 +99,7 @@
 		</div>
 		<div class="add">
 			<input bind:this={fileEl} type="file" accept="image/*" multiple hidden onchange={add} />
+			<button class="btn" class:on={clubbing} use:press title="Make the screenshots of one order into one bill" onclick={() => { clubbing = !clubbing; picked = []; }}>{clubbing ? 'Cancel' : 'Club bills'}</button>
 			<button class="btn primary" use:press onclick={() => fileEl?.click()}>Add receipt</button>
 		</div>
 	</header>
@@ -94,6 +109,38 @@
 		<BillMachine lines={scanLines} scanning={store.scanning} onclose={() => (machineHidden = true)} />
 	{:else if reader && !reader.reader}
 		<p class="note">Photos are saved, but the receipt reader is not set up on this PC, so nothing is read yet. You can still link a receipt by hand.</p>
+	{/if}
+
+	{#if clubbing}
+		<div class="clubbar" role="status">
+			<span>Pick the screenshots of one order. The one with the total or the link keeps them.</span>
+			<button class="btn primary" disabled={picked.length < 2} onclick={clubPicked}>Club {picked.length || ''} bills</button>
+		</div>
+	{:else}
+		{#each store.clubSuggestions.slice(0, 3) as c (c.mainId + c.pageId)}
+			{@const a = byRid(c.mainId)}
+			{@const b = byRid(c.pageId)}
+			<section class="card same" aria-label="Same order?">
+				<div class="pair">
+					{#each [a, b] as r (r.id)}
+						<button class="half" onclick={() => open(r.id)} title="Open this bill">
+							{#if r.thumbPath || r.storedPath}<img class="pthumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" />{/if}
+							<span class="info">
+								<span class="name">{r.merchant || r.platform || 'Receipt'}</span>
+								<span class="sub">{when(r)}{r.total != null ? ' · ' + r2(r.total) : ''}{(r.items ?? []).length ? ` · ${r.items.length} item${r.items.length === 1 ? '' : 's'}` : ''}</span>
+							</span>
+						</button>
+					{/each}
+				</div>
+				<div class="ask">
+					<span><b>Same order?</b> <span class="sub">{c.why === 'same order id' ? 'Both show the same order id.' : 'Taken minutes apart, and one is not complete.'}</span></span>
+					<span class="acts">
+						<button class="btn primary" onclick={() => { store.clubReceipts(c.mainId, [c.pageId]); open(c.mainId); }}>Club into one bill</button>
+						<button class="btn" onclick={() => store.notSameOrder(c.mainId, c.pageId)}>Not the same</button>
+					</span>
+				</div>
+			</section>
+		{/each}
 	{/if}
 
 	<nav class="tabs" aria-label="Receipt groups">
@@ -110,7 +157,8 @@
 				<ul>
 					{#each list as r (r.id)}
 						<li>
-							<button class:current={sel?.id === r.id} onclick={() => open(r.id)}>
+							<button class:current={!clubbing && sel?.id === r.id} class:picked={clubbing && picked.includes(r.id)} aria-pressed={clubbing ? picked.includes(r.id) : undefined} onclick={() => (clubbing ? togglePick(r.id) : open(r.id))}>
+								{#if clubbing}<span class="tick" aria-hidden="true">{picked.includes(r.id) ? '✓' : ''}</span>{/if}
 								{#if r.thumbPath || r.storedPath}
 									<img class="thumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />
 								{:else}
@@ -118,7 +166,7 @@
 								{/if}
 								<span class="info">
 									<span class="name">{r.merchant || txnName(r) || 'Receipt'}</span>
-									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.state === 'linked' && txnName(r) ? ' · ' + txnName(r) : ''}{r.needsReview ? ' · check' : ''}</span>
+									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.state === 'linked' && txnName(r) ? ' · ' + txnName(r) : ''}{r.pages?.length ? ` · ${r.pages.length + 1} images` : ''}{r.needsReview ? ' · check' : ''}</span>
 								</span>
 								<span class="right">
 									<span class="num">{r2(r.total)}</span>
@@ -180,6 +228,19 @@
 		background: var(--accent-container);
 		color: var(--accent-text);
 	}
+	.add .btn {
+		white-space: nowrap;
+	}
+	.btn:disabled {
+		opacity: 0.45;
+	}
+	.btn.on {
+		background: var(--row-selected);
+	}
+	.add {
+		display: flex;
+		gap: 8px;
+	}
 	.scan {
 		display: flex;
 		align-items: center;
@@ -213,6 +274,78 @@
 		margin: 0;
 		font-size: 13px;
 		color: var(--dim-2);
+	}
+	.clubbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: var(--sunken);
+		color: var(--fg);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.same {
+		display: grid;
+		gap: 10px;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: 8px;
+	}
+	.half {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		padding: 6px;
+		border-radius: 10px;
+		background: var(--sunken);
+		text-align: left;
+	}
+	.pthumb {
+		width: 48px;
+		height: 64px;
+		border-radius: 8px;
+		object-fit: cover;
+		flex: none;
+		background: var(--sunken);
+	}
+	.same .ask {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		flex-wrap: wrap;
+		font-size: 13px;
+	}
+	.same .acts {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.tick {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		border: 2px solid var(--dim-3);
+		font-size: 12px;
+		font-weight: 800;
+	}
+	li button.picked {
+		background: var(--row-selected);
+	}
+	li button.picked .tick {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--on-accent, #fff);
 	}
 	.tabs {
 		display: flex;
