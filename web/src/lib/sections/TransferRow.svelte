@@ -46,9 +46,9 @@
 			</span>
 			<span class="r meta">
 				<span class="route">
-					<span class="leg" class:ghost={x.out?.ghost}><BankMark bank={x.out?.bank} size={10} />{pill(x.out)}</span>
+					<span class="leg" class:ghost={x.out?.ghost}><BankMark bank={x.out?.bank} size={10} />{pill(x.out)}{#if x.out?.balance != null}<span class="lbal bal" title="Balance after">₹{M.formatGrouped(x.out.balance)}</span>{/if}</span>
 					<span class="arrow">→</span>
-					<span class="leg" class:ghost={x.in?.ghost}><BankMark bank={x.in?.bank} size={10} />{pill(x.in)}</span>
+					<span class="leg" class:ghost={x.in?.ghost}><BankMark bank={x.in?.bank} size={10} />{pill(x.in)}{#if x.in?.balance != null}<span class="lbal bal" title="Balance after">₹{M.formatGrouped(x.in.balance)}</span>{/if}</span>
 				</span>
 				{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
 				{#if meta.tag}<span class="tag" class:amber={meta.tone === 'amber'} title={meta.certainty}>{tagText(meta.tag)}</span>{/if}
@@ -161,6 +161,14 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		min-width: 0;
+	}
+	/* each side's balance after the transfer, as a row's "bal" */
+	.lbal {
+		flex: none;
+		margin-left: 2px;
+		font-size: 11px;
+		color: var(--dim-3);
+		font-variant-numeric: tabular-nums;
 	}
 	.leg.ghost {
 		font-style: italic;

@@ -625,6 +625,13 @@ function billParts(overviewEntry) {
   // saying so, so it is not the "BILL SENT" wait below.
   var pageSaysPaid = String(overviewEntry.payment_status || "").toUpperCase() === "PAID"
   if (pageSaysPaid && payNow > 0) payNow = 0
+  // Money sitting in the card (paid more than was owed). ICICI's page then shows ₹0 outstanding, not a
+  // negative figure, but its available limit is more than the card's limit: the extra is the credit
+  // (2026-11-30: a ₹12,480.50 bill paid twice, ₹1,61,250.00 available on a ₹1,75,000 limit). Only when
+  // nothing is owed by the outstanding read, so a real due is never hidden.
+  var limit = _money(parseCurrencyString(overviewEntry.credit_limit_total))
+  var available = _money(parseCurrencyString(overviewEntry.available_limit))
+  if (outstanding <= 0 && payNow >= 0 && limit > 0 && available > limit) payNow = _money(limit - available)
   var paidSince = Number(overviewEntry.paidSinceBill) || 0
   var awaiting = !pageSaysPaid && !overviewEntry.unbilled_credits && payNow > 0 && paidSince > 0 && paidSince + 1 >= payNow
 
