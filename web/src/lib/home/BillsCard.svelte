@@ -10,26 +10,29 @@
 	const total = $derived(store.creditTotal);
 	const limitTone = (p: number) => (p >= 50 ? 'var(--debit)' : p >= 30 ? 'var(--pending)' : 'var(--credit)');
 	const days = (iso: string) => (iso ? M.daysUntil(iso) : null);
+	const owed = $derived(store.cardList.reduce((s: number, c: any) => s + Math.max(0, M.billParts(c).owedNow || 0), 0));
 </script>
 
 <section class="card" aria-labelledby="bills-title">
 	<h2 class="card-title" id="bills-title">
-		<span>Bills <span class="sub">· <span class="num">{r(store.billsDue)}</span> to pay</span></span>
+		<span>Bills <span class="sub">· <span class="num">{r(store.billsDue)}</span> to pay · <span class="num">{r(owed)}</span> owed</span></span>
 		<a class="hit" href="/bills">Details</a>
 	</h2>
 	<table class="tbl">
 		<thead>
-			<tr><th>Card</th><th>Due</th><th class="r">Bill</th><th class="r">This cycle</th><th class="r">State</th></tr>
+			<tr><th>Card</th><th>Due / next</th><th class="r" title="What the card owes right now">Owed now</th><th class="r" title="The bill still to pay">To pay</th><th class="r">State</th></tr>
 		</thead>
 		<tbody>
 			{#each store.cardList as c (c.last4)}
 				{@const v = billView(c, M.isBillPaid(c, store.bills[c.last4]), store.today)}
 				{@const d = days(c.dueDate)}
+				{@const cc = M.cycleClose(c)}
 				<tr class="click" onclick={() => goto('/bills')} title={tidy(v.line2)}>
 					<td><span class="card-cell"><BankMark bank={c.bank} size={12} />{c.bank} <span class="sub">••{c.last4}</span></span></td>
-					<td class:debit={d !== null && d <= 3 && v.pillTone === 'debit'}>{c.dueDate ? M.formatDate(c.dueDate) : '–'}{#if d !== null && d >= 0}<span class="sub gap">· {d}d</span>{/if}</td>
-					<td class="r num" style="color: {tone(v.bill.tone)}">{v.bill.text}</td>
-					<td class="r num sub">{v.soFar.text}</td>
+					<!-- a bill to pay: its due day; else when the next bill comes -->
+					<td class:debit={d !== null && d <= 3 && v.pillTone === 'debit'}>{#if M.billParts(c).payNow > 0 && c.dueDate}{M.formatDate(c.dueDate)}{#if d !== null && d >= 0}<span class="sub gap">· {d}d</span>{/if}{:else if cc.known}<span class="sub">next bill {M.formatDate(cc.closesOn)}</span>{:else}–{/if}</td>
+					<td class="r num" style="color: {tone(v.owed.tone)}">{v.owed.text}</td>
+					<td class="r num" style="color: {M.billParts(c).payNow > 0 ? tone(v.bill.tone) : 'var(--dim-3)'}">{M.billParts(c).payNow > 0 ? v.bill.text : '–'}</td>
 					<td class="r"><span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span></td>
 				</tr>
 			{/each}

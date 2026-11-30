@@ -6,13 +6,15 @@
 	import BankMark from '#lib/ui/BankMark.svelte';
 
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(n));
+	// what every card owes now, together (a card holding money adds nothing)
+	const owed = $derived(store.cardList.reduce((s: number, c: any) => s + Math.max(0, M.billParts(c).owedNow || 0), 0));
 	const tone = (t: string) => (t === 'debit' ? 'var(--debit)' : t === 'credit' ? 'var(--credit)' : t === 'pending' ? 'var(--pending)' : 'var(--fg)');
 </script>
 
 {#if store.cardList.length > 0}
 	<section class="card" aria-labelledby="pb-title">
 		<h2 class="card-title" id="pb-title">
-			<span>Bills · <span class="num" class:debit={store.billsDue > 0}>{r(store.billsDue)}</span> to pay</span>
+			<span>Bills · <span class="num" class:debit={store.billsDue > 0}>{r(store.billsDue)}</span> to pay · <span class="num">{r(owed)}</span> owed</span>
 			<a class="hit" href="/bills">Details</a>
 		</h2>
 		<ul>
@@ -21,9 +23,10 @@
 				<li>
 					<a href="/bills">
 						<span class="logo"><BankMark bank={c.bank} size={14} /></span>
-						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub"><Money text={tidy(v.line2)} /></span></span>
+						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub">{#each tidy(v.line2).split(' · ') as part, i (i)}{#if i > 0}{' · '}{/if}<span class="seg"><Money text={part} /></span>{/each}</span></span>
 						<span class="right">
-							<span class="num amt" style="color: {tone(v.bill.tone)}">{v.bill.text}</span>
+							<!-- what the card owes now; line 2 says what to do about it -->
+							<span class="num amt" style="color: {tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>
 							<span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>
 						</span>
 					</a>
@@ -75,12 +78,15 @@
 		display: grid;
 		font-size: 14px;
 	}
+	/* the whole line, wrapped: the payment and the next bill date are never cut */
 	.sub {
 		font-size: 12px;
+		line-height: 1.4;
 		color: var(--dim-2);
+	}
+	/* a part (a payment, a date) never breaks inside; the line wraps between parts */
+	.seg {
 		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 	.right {
 		display: grid;

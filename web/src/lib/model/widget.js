@@ -640,7 +640,16 @@ function billParts(overviewEntry) {
   var creditsOnPage = Math.abs(_money(parseCurrencyString(overviewEntry.unbilled_credits))) > 0
   var awaiting = !pageSaysPaid && !creditsOnPage && payNow > 0 && paidSince > 0 && paidSince + 1 >= payNow
 
+  // What the card owes right now: the bank's own total outstanding (the credit, when the card holds
+  // money). This cycle so far is that less the bill still to pay. HDFC lists a card payment still being
+  // processed under "unsettled" although the outstanding already has it off, so unbilled + unsettled
+  // took the payment off twice (2026-11-30: "₹246" on a card owing ₹11,176).
+  var hasOutstanding = /\d/.test(String(overviewEntry.total_outstanding || ""))
+  var owedNow = payNow < 0 ? payNow : (hasOutstanding ? Math.max(0, outstanding) : _money(Math.max(payNow, 0) + nextBill))
+  if (hasOutstanding && payNow >= 0) nextBill = _money(Math.max(0, owedNow - Math.max(payNow, 0)))
+
   return {
+    owedNow: owedNow,
     billThisMonth: hasBreakdown ? _money(parseCurrencyString(overviewEntry.last_statement_amount)) : 0,
     // The page shows credits as a negative ("- ₹3,610.00"); this is the
     // money already sitting in the card, so it reads positive here.
@@ -667,7 +676,13 @@ function billRowView(o, paidOverride) {
   var spend = Math.round(bp.nextBill) > 0 ? bp.nextBill : 0
   var due = o && o.dueDate ? o.dueDate : ""
   var minDue = o && o.minimum_due ? o.minimum_due : ""
+  var cc = cycleClose(o)
+  var nextOn = cc.known ? "next bill " + formatShortDate(cc.closesOn) : ""
   var v = {
+    // what the card owes right now (the one figure every card shows): green when it holds money,
+    // red when a bill is due, amber while this cycle builds
+    owed: { text: bp.owedNow < 0 ? "+" + money(-bp.owedNow) : money(bp.owedNow),
+            tone: bp.owedNow < 0 ? "credit" : (bp.payNow > 0 && !paidOverride && !bp.awaiting ? "debit" : (bp.owedNow > 0 ? "pending" : "muted")) },
     bill: { text: money(Math.max(bp.payNow, 0)), primary: false, tone: "muted" },
     soFar: { text: money(spend), primary: true, tone: "muted" },
     pill: "BILL PAID", pillTone: "credit", line2: "", rightUrgent: false
@@ -682,7 +697,8 @@ function billRowView(o, paidOverride) {
     v.pill = "IN CREDIT"; v.pillTone = "credit"
     v.bill = { text: "+" + money(Math.abs(bp.payNow)), primary: true, tone: "credit" }      // money the card holds: +₹X
     v.soFar.primary = false
-    v.line2 = "the card holds this for you"
+    var held = billPaidLine(o)
+    v.line2 = [held ? held.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "the card holds this for you", nextOn].filter(Boolean).join(" · ")
   } else if (bp.payNow > 0 && paidOverride) {
     v.line2 = "marked paid · bank still asks " + money(bp.payNow)
   } else if (bp.payNow > 0) {
@@ -694,17 +710,17 @@ function billRowView(o, paidOverride) {
     var parts = []
     if (due) {
       var left = daysUntil(due)
-      parts.push("due " + formatShortDate(due) + " ("
+      parts.push(money(bp.payNow) + " to pay by " + formatShortDate(due) + " ("
         + (left > 0 ? left + "d" : (left === 0 ? "today" : (-left) + "d late")) + ")")
     } else {
-      var cc = cycleClose(o)
+      parts.push(money(bp.payNow) + " to pay")
       if (cc.known) parts.push("closes " + formatShortDate(cc.closesOn))
     }
     if (minDue) parts.push("min " + minDue)
     v.line2 = parts.join(" · ")
   } else {
     var paidLine = billPaidLine(o)
-    v.line2 = paidLine ? paidLine.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "no bill due"
+    v.line2 = [paidLine ? paidLine.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "bill paid", nextOn].filter(Boolean).join(" · ")
   }
   return v
 }
@@ -893,7 +909,13 @@ function Model_accountBankOf(entry) {
 // last_payment_amount/_date are already scraper-formatted display strings,
 // so this is plain concatenation, not a formatted number.
 function billPaidLine(overviewEntry) {
-  if (!overviewEntry || !overviewEntry.last_payment_amount) return ""
+  if (!overviewEntry) return ""
+  // our own record of money paid into the card since the bill (txdb): the bank's "last payment" updates
+  // only once the payment posts (HDFC still said ₹16,005 · 30-Oct after a 30-Nov payment)
+  var ours = Number(overviewEntry.paidSinceBill) || 0
+  if (ours > 0 && overviewEntry.paidSinceDate)
+    return "Paid " + currencySymbol("INR") + formatGrouped(Math.round(ours)) + "  ·  " + formatShortDate(overviewEntry.paidSinceDate)
+  if (!overviewEntry.last_payment_amount) return ""
   return "Paid " + overviewEntry.last_payment_amount
     + (overviewEntry.last_payment_date ? "  ·  " + overviewEntry.last_payment_date : "")
 }
