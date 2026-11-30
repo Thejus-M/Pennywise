@@ -117,7 +117,10 @@ pub const BANK_KINDS: &[BankKind] = &[
             f("SBICARD_USERNAME", "SBI Card user id (fallback only)", false, false),
             f("SBICARD_PASSWORD", "SBI Card password (fallback only)", true, false),
         ] },
-    BankKind { id: "icici", label: "ICICI", txdb: "ICICI", login: "qr", status_file: "icici-fetch-status.json", pip_extra: &[], env: &[] },
+    // ICICI logs in with the user ID and password when both are set (optional), else by QR; the QR is
+    // also the fallback when ICICI asks for a CAPTCHA or an OTP, so `login` stays "qr".
+    BankKind { id: "icici", label: "ICICI", txdb: "ICICI", login: "qr", status_file: "icici-fetch-status.json", pip_extra: &[],
+        env: &[f("ICICI_USER_ID", "User ID (optional: log in without the QR)", false, false), f("ICICI_PASSWORD", "Password", true, false)] },
 ];
 
 pub fn bank_kind(id: &str) -> Option<&'static BankKind> {
