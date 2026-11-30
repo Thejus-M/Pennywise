@@ -41,7 +41,7 @@
 
 <section class="card" aria-labelledby="acc-title">
 	<h2 class="card-title" id="acc-title">
-		<span>Accounts <span class="sub">· <Precise exact={exactRupees(total)}><span class="num">{r(total)}</span></Precise> cash</span></span>
+		<span>Accounts <span class="sub">· <Precise exact={exactRupees(total)}><span class="num bal">{r(total)}</span></Precise> cash</span></span>
 		<a class="hit" href="/accounts">Manage</a>
 	</h2>
 	{#if shown.length === 0}
@@ -64,7 +64,7 @@
 								{:else}{a.kind}{/if}
 							</td>
 							<td class="r" class:debit={a.tone === 'debit'} class:credit={a.tone === 'credit'}>
-								{#if (a as any).exact}<Precise exact={(a as any).exact}><span class="num">{a.value}</span></Precise>{:else if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
+								{#if (a as any).exact}<Precise exact={(a as any).exact}><span class="num bal">{a.value}</span></Precise>{:else if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
 							</td>
 							<td class="r sub">{#if i === 0}<span class="dot {f}" title={freshnessText[f]} aria-label={freshnessText[f]}></span><span class="wide-only">{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
 							<td class="r">

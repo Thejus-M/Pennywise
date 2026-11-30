@@ -12,7 +12,8 @@ export function applyPrefs() {
 	else root.dataset.theme = theme;
 	if (size === 'm') delete root.dataset.scale;
 	else root.dataset.scale = size;
-	if (load('pw.hide') === '1') root.dataset.hide = '';
+	const hide = hideMode();
+	if (hide) root.dataset.hide = hide;
 	else delete root.dataset.hide;
 	const meta = document.querySelector('meta[name="theme-color"]');
 	meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || '#121212');
@@ -27,16 +28,33 @@ export function getPref(key: 'theme' | 'size'): string {
 	return load(`pw.${key}`) || (key === 'theme' ? 'system' : 'm');
 }
 
-/** Hide amounts (PS1): blurs every money figure on this device. */
+/**
+ * Hide amounts (PS1), per device: '' shows everything, 'all' blurs every money figure, 'bal' blurs only
+ * the bank balances (spending stays readable). An old saved '1' means 'all'.
+ */
+export type HideMode = '' | 'all' | 'bal';
+export function parseHide(v: string | null | undefined): HideMode {
+	return v === '1' || v === 'all' ? 'all' : v === 'bal' ? 'bal' : '';
+}
+export function hideMode(): HideMode {
+	return parseHide(load('pw.hide'));
+}
 export function amountsHidden(): boolean {
-	return load('pw.hide') === '1';
+	return hideMode() !== '';
 }
-export function toggleAmounts(): boolean {
-	const on = !amountsHidden();
-	save('pw.hide', on ? '1' : '');
+/** Sets the mode; a mode other than off is also kept as the one H turns on next time. */
+export function setHideMode(m: HideMode) {
+	save('pw.hide', m);
+	if (m) save('pw.hideLast', m);
 	applyPrefs();
-	return on;
 }
+/** H and the quick toggles: off, or back on with the last mode used (all at first). Returns the new mode. */
+export function toggleAmounts(): HideMode {
+	const next: HideMode = hideMode() ? '' : parseHide(load('pw.hideLast')) || 'all';
+	setHideMode(next);
+	return next;
+}
+export const hideLabel = (m: HideMode) => (m === 'all' ? 'All amounts hidden' : m === 'bal' ? 'Bank balances hidden' : 'Amounts shown');
 
 /** Theme change with the circle reveal from the control that was pressed
  *  (or from the centre). Plain swap under reduced motion. */

@@ -65,7 +65,7 @@
 					}}
 				>
 					<BankMark bank={b.txdb} size={13} />
-					<span>{#if balanceOf(b.txdb).length}<Precise clickable={false} exact={exactBalances(balanceOf(b.txdb))} bind:pinned={() => !!pinned[b.id], (v) => (pinned = v ? { [b.id]: true } : {})}><span class="num">{chipText(b)}</span></Precise>{:else if chipText(b).startsWith('₹')}<span class="num">{chipText(b).split(' ')[0]}</span> {chipText(b).split(' ').slice(1).join(' ')}{:else}{chipText(b)}{/if}</span>
+					<span>{#if balanceOf(b.txdb).length}<Precise clickable={false} exact={exactBalances(balanceOf(b.txdb))} bind:pinned={() => !!pinned[b.id], (v) => (pinned = v ? { [b.id]: true } : {})}><span class="num bal">{chipText(b)}</span></Precise>{:else if chipText(b).startsWith('₹')}<span class="num">{chipText(b).split(' ')[0]}</span> {chipText(b).split(' ').slice(1).join(' ')}{:else}{chipText(b)}{/if}</span>
 				</button>
 			{/each}
 		</div>

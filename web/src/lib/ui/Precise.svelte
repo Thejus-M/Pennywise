@@ -67,7 +67,7 @@
 {:else}
 	<span bind:this={el} class="pr" class:pinned role="presentation" onmouseenter={() => (hover = true)} onmouseleave={() => (hover = false)}>{@render children()}</span>
 {/if}
-{#if open}<span class="tip" bind:this={tip} role="tooltip" style={pos} use:portal>{exact}</span>{/if}
+{#if open}<span class="tip bal-tip" bind:this={tip} role="tooltip" style={pos} use:portal>{exact}</span>{/if}
 
 <style>
 	.pr { cursor: pointer; border-radius: 4px; text-decoration: underline dotted transparent; text-underline-offset: 3px; transition: text-decoration-color 120ms; }

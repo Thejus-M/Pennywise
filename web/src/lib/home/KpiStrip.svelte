@@ -132,7 +132,7 @@
 	</a>
 	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
 		<span class="label">Cash in banks</span>
-		<Precise exact={exactBalances(store.balances.filter((b: any) => b.accountType !== 'credit')) + '\n' + 'total   ' + exactRupees(cash)}><span class="v" use:countUp={{ value: cash, format: r }}></span></Precise>
+		<Precise exact={exactBalances(store.balances.filter((b: any) => b.accountType !== 'credit')) + '\n' + 'total   ' + exactRupees(cash)}><span class="v bal" use:countUp={{ value: cash, format: r }}></span></Precise>
 	</a>
 	<a style="--i: 7" class:stagger-in={intro} class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
 		<span class="label">To review</span>

@@ -5,7 +5,7 @@
 	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { api, setUnauthorizedHandler } from '#lib/api.ts';
-	import { applyPrefs, toggleAmounts } from '#lib/prefs.ts';
+	import { applyPrefs, hideLabel, toggleAmounts } from '#lib/prefs.ts';
 	import Toasts from '#lib/ui/Toasts.svelte';
 	import Login from '#lib/sections/Login.svelte';
 	import Rail from '#lib/shell/Rail.svelte';
@@ -47,14 +47,15 @@
 		}, wait);
 	});
 
-	// Global keys: h hides or shows every amount.
+	// Global keys: h hides or shows the amounts (the last mode chosen at the eye: all, or bank balances).
 	function keys(e: KeyboardEvent) {
 		const el = e.target as HTMLElement | null;
 		const typing = !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.isContentEditable);
 		if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === 'h') {
 			e.preventDefault();
-			store.toast(toggleAmounts() ? 'Amounts hidden. Press h to show them.' : 'Amounts shown.', '', undefined, 'amounts');
+			const m = toggleAmounts();
+			store.toast(m ? hideLabel(m) + '. Press h to show them.' : 'Amounts shown.', '', undefined, 'amounts');
 		}
 	}
 

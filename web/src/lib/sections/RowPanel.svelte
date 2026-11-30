@@ -350,7 +350,7 @@
 				{#if t.recurring}<p><span class="dim2">Recurring:</span> {t.recurring.title} · paid <span class="rec-ok">✓</span></p>{/if}
 				{#if t.balance != null}
 					<p>
-						<span class="dim2">Balance after this transaction:</span> ₹{M.formatGrouped(t.balance)}{#if t.balanceDerived}<span class="dim3">{' · '}worked out, not read from the statement</span>{/if}
+						<span class="dim2">Balance after this transaction:</span> <span class="bal">₹{M.formatGrouped(t.balance)}</span>{#if t.balanceDerived}<span class="dim3">{' · '}worked out, not read from the statement</span>{/if}
 					</p>
 				{/if}
 			</div>

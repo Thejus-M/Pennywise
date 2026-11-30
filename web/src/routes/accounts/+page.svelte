@@ -88,7 +88,7 @@
 							<tr class:first={i === 0}>
 								<td>{#if i === 0}<span class="bk">{#if arranging}{@render arrows(b)}{/if}<BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
 								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
-								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num">{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
+								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num" class:bal={l.lockable}>{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
 								<td>{#if l.lockable}<Sparkline accountId={l.id} />{/if}</td>
 								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
 								<td class="grow sub">{#if i === 0 && st?.message}{summary(st.message)}{/if}</td>
@@ -144,7 +144,7 @@
 					{/if}
 					<ul>
 						{#each accountsOf(b.txdb) as a (a.accountId)}
-							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} /></span><span class="num">{rupees(a.balance)}</span></li>
+							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} /></span><span class="num bal">{rupees(a.balance)}</span></li>
 							<li class="spark-line"><span class="sub">90 days</span><Sparkline accountId={a.accountId} width={180} /></li>
 						{/each}
 						{#each cardsOf(b.txdb) as c (c.last4)}
