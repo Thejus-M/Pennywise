@@ -44,7 +44,7 @@ export function billDetails(c: any, pools: any[]): { k: string; v: string }[] {
 			v: parts.awaiting ? money(parts.awaitingAmount) + (parts.awaitingDate ? '  ·  ' + M.formatShortDate(parts.awaitingDate, true) : '') : ''
 		},
 		{ k: 'Left to pay', v: parts.payNow > 0 ? money(parts.payNow) : '' },
-		{ k: 'In credit', v: parts.inCredit ? money(Math.abs(parts.payNow)) : '' },
+		{ k: 'In credit', v: parts.inCredit ? '+' + money(Math.abs(parts.payNow)) : '' },
 		{ k: 'Last bill closed', v: cc.known ? M.formatShortDate(cc.lastClosed, true) : M.formatShortDate(c.statementDate, true) },
 		{ k: 'Minimum due', v: parts.payNow > 0 ? fmtMoney(c.minimum_due || '') : '' },
 		// A paid bill has no "due today" (QA R1-6).

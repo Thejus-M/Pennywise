@@ -23,7 +23,7 @@
 					id: c.accountId,
 					kind: 'Card',
 					last4: c.last4,
-					value: p.inCredit ? r(Math.abs(p.payNow)) : p.payNow > 0 ? r(p.payNow) : 'no dues',
+					value: p.inCredit ? '+' + r(Math.abs(p.payNow)) : p.payNow > 0 ? r(p.payNow) : 'no dues',
 					tone: p.inCredit ? 'credit' : p.payNow > 0 ? 'debit' : ''
 				};
 			})
@@ -64,7 +64,7 @@
 								{:else}{a.kind}{/if}
 							</td>
 							<td class="r" class:debit={a.tone === 'debit'} class:credit={a.tone === 'credit'}>
-								{#if (a as any).exact}<Precise exact={(a as any).exact}><span class="num bal">{a.value}</span></Precise>{:else if a.value.startsWith('₹')}<span class="num">{a.value}</span>{#if a.kind === 'Card'}<span class="sub gap">{a.tone === 'credit' ? 'credit' : 'due'}</span>{/if}{:else}{a.value}{/if}
+								{#if (a as any).exact}<Precise exact={(a as any).exact}><span class="num bal">{a.value}</span></Precise>{:else if /^\+?₹/.test(a.value)}<span class="num">{a.value}</span>{#if a.kind === 'Card' && a.tone !== 'credit'}<span class="sub gap">due</span>{/if}{:else}{a.value}{/if}
 							</td>
 							<td class="r sub">{#if i === 0}<span class="dot {f}" title={freshnessText[f]} aria-label={freshnessText[f]}></span><span class="wide-only">{store.running === b.id ? 'now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
 							<td class="r">

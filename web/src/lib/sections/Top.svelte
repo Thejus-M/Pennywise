@@ -17,7 +17,7 @@
 		const cards = store.cardList.filter((c: any) => c.bank === b.txdb);
 		if (cards.length > 0) {
 			const p = M.billParts(cards[0]);
-			if (p.inCredit) return `${rupees(Math.abs(p.payNow))} credit`;
+			if (p.inCredit) return `+${rupees(Math.abs(p.payNow))}`;
 			return p.payNow > 0 ? `${rupees(p.payNow)} due` : 'no dues';
 		}
 		return 'no balance yet';

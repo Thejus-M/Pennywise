@@ -675,7 +675,7 @@ function billRowView(o, paidOverride) {
       + (bp.awaitingDate ? " · " + formatShortDate(bp.awaitingDate) : "")
   } else if (bp.inCredit) {
     v.pill = "IN CREDIT"; v.pillTone = "credit"
-    v.bill = { text: money(Math.abs(bp.payNow)) + " credit", primary: true, tone: "credit" }
+    v.bill = { text: "+" + money(Math.abs(bp.payNow)), primary: true, tone: "credit" }      // money the card holds: +₹X
     v.soFar.primary = false
     v.line2 = "the card holds this for you"
   } else if (bp.payNow > 0 && paidOverride) {
