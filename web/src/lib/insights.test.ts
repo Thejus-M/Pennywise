@@ -267,3 +267,26 @@ describe('custom range periods', () => {
 		expect(pName('R:2026-11-10:2026-11-16')).toMatch(/10 Nov.*16 Nov 2026/);
 	});
 });
+
+// The SAME rows and numbers as the widget's tests/test_spend_rules_js.py: the widget and pennywise
+// must count spending alike. Change both together.
+const SPEND_ROWS = [
+	{ id: 'a', date: '2026-11-02', amount: -1000, currency: 'INR' },
+	{ id: 'b', date: '2026-11-03', amount: -900, currency: 'INR', split: { myShare: 300 } },
+	{ id: 'c', date: '2026-11-04', amount: 600, currency: 'INR', repays: 'b' },
+	{ id: 'd', date: '2026-11-05', amount: -500, currency: 'INR' },
+	{ id: 'e', date: '2026-11-06', amount: 200, currency: 'INR', refundOf: 'd' },
+	{ id: 'f', date: '2026-11-07', amount: -1000, currency: 'INR', transferId: 'f>g', transferFee: 10 },
+	{ id: 'g', date: '2026-11-07', amount: 990, currency: 'INR', transferId: 'f>g' },
+	{ id: 'h', date: '2026-11-08', amount: -400, currency: 'INR', tripId: 1 },
+	{ id: 'i', date: '2026-11-09', amount: 5000, currency: 'INR' },
+	{ id: 'j', date: '2026-10-30', amount: -50, currency: 'INR' }
+];
+describe('spend rules shared with the widget', () => {
+	it('pennywise and the widget give the same month', () => {
+		const p = periodSummary(SPEND_ROWS, '2026-11');
+		expect(p).toEqual({ spent: 1610, income: 5000, refunded: 200, trips: 400, net: 2990 });
+		const w: any = M.monthSummary(SPEND_ROWS, '2026-11-20');
+		expect([w.spent, w.income, w.refunded, w.trips, w.net]).toEqual([p.spent, p.income, p.refunded, p.trips, p.net]);
+	});
+});

@@ -4,44 +4,32 @@
 // for the part that was not given back (in the purchase's own month).
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import * as M from '#lib/model/widget.js';
 type Txn = any;
 
-const isTransfer = (t: Txn) => !!(t.transferId || t.transferSelf);
-const isRefund = (t: Txn) => t.refundOf !== undefined;
+// The rules of what counts (transfers, refunds, a friend paying back, my share of a split, trips) live
+// in ONE place: the widget's Model.js (copied here as model/widget.js). These names only call them,
+// so the widget and pennywise always give the same figures (insights.test.ts checks it).
+const isTransfer = (t: Txn): boolean => M.isTransferRow(t);
+const isRefund = (t: Txn): boolean => M.isRefundRow(t);
 /** A friend paying back their share of a group payment (txdb splits): not income. */
-const isRepay = (t: Txn) => (t as any).repays !== undefined;
-
-// Refunds are neither income nor spending (owner's rule, 2026-11-22): a
-// refund row counts for nothing, and the purchase it refunds counts only
-// for the part that was not given back. The map is built once per rows array.
-const refundCache = new WeakMap<Txn[], Map<string, number>>();
-function refundedMap(rows: Txn[]): Map<string, number> {
+const isRepay = (t: Txn): boolean => M.isRepayRow(t);
+/** A trip's row (txdb trips): left out of everyday spending, counted as its trip instead. */
+const isTrip = (t: Txn): boolean => M.isTripRow(t);
+type Refunded = Record<string, number>;
+// purchase id -> refunded on it; built once per rows array
+const refundCache = new WeakMap<Txn[], Refunded>();
+function refundedMap(rows: Txn[]): Refunded {
 	let m = refundCache.get(rows);
-	if (m) return m;
-	m = new Map();
-	for (const t of rows) if (isRefund(t) && t.refundOf && t.amount > 0) m.set(t.refundOf, (m.get(t.refundOf) ?? 0) + t.amount);
-	refundCache.set(rows, m);
+	if (!m) refundCache.set(rows, (m = M.refundedById(rows) as Refunded));
 	return m;
 }
-/** A trip's row (txdb trips): left out of everyday spending, counted as its trip instead. */
-const isTrip = (t: Txn) => t.tripId !== undefined && t.tripId !== null;
-/** What a row counts as everyday spending: the debit less what was refunded on it; 0 for a trip's row
- *  (the trip shows as one figure of its own, tripsInPeriod). */
-function spendOf(t: Txn, refunded: Map<string, number>): number {
-	if (isTrip(t)) return 0;
-	return costOf(t, refunded);
-}
+/** Everyday spending of a row: its cost, 0 for a trip's row. */
+const spendOf = (t: Txn, refunded: Refunded): number => M.rowSpend(t, refunded);
 /** What a row cost me (trip or not): the debit, my share of a group payment, less what was refunded. */
-function costOf(t: Txn, refunded: Map<string, number>): number {
-	if (isTransfer(t) || isRefund(t) || !(t.amount < 0)) return 0;
-	// A payment made for a group: only my share is my spend.
-	const split = (t as any).split as { myShare: number } | undefined;
-	const paid = split ? split.myShare : -t.amount;
-	return Math.max(0, paid - (refunded.get(t.id) ?? 0));
-}
-/** The bank charge on the out side of a transfer (TR15): the only part of a
- *  transfer that counts as spending, under the bank-fees category. */
-const feeOf = (t: Txn): number => (isTransfer(t) && t.amount < 0 && t.transferFee > 0 ? t.transferFee : 0);
+const costOf = (t: Txn, refunded: Refunded): number => M.rowCost(t, refunded);
+/** The bank charge on the out side of a transfer (TR15): the only part of a transfer that is spending. */
+const feeOf = (t: Txn): number => M.transferFeeOf(t);
 export const FEE_CATEGORY = 'Bank & Card Fees';
 
 export function daysInMonth(ym: string): number {
@@ -352,21 +340,8 @@ export function idealPace(usual: number, days: number): number[] {
  *  part not given back. `refunded` is the money refunded in the period, for
  *  information. */
 export function periodSummary(rows: Txn[], p: string) {
-	const map = refundedMap(rows);
-	let spent = 0, income = 0, refunded = 0;
-	for (const t of rows) {
-		if (!inPeriod(t.date, p)) continue;
-		if (isTransfer(t)) spent += feeOf(t);
-		else if (isRefund(t)) refunded += t.amount > 0 ? t.amount : 0;
-		else if (isRepay(t)) continue;
-		else if (t.amount < 0) spent += spendOf(t, map);
-		else income += t.amount;
-	}
-	let trips = 0;
-	for (const t of rows) if (isTrip(t) && inPeriod(t.date, p)) trips += costOf(t, map);
-	const r = (x: number) => Math.round(x * 100) / 100;
 	// spent: everyday spending (trips left out); trips: what the trips in the period cost, apart
-	return { spent: r(spent), income: r(income), refunded: r(refunded), net: r(income - spent - trips), trips: r(trips) };
+	return M.spendSummary(rows, (d: string) => inPeriod(d, p)) as { spent: number; income: number; refunded: number; net: number; trips: number };
 }
 
 /** Money sent between your own accounts in a period (the out side of each

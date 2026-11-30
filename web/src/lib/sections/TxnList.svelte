@@ -10,13 +10,12 @@
 	import TxnRow from './TxnRow.svelte';
 	import TransferRow from './TransferRow.svelte';
 	import PendingRow from './PendingRow.svelte';
-	import { withPending } from '#lib/pending.ts';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 
 	let { rows: real, scroller }: { rows: any[]; scroller?: HTMLElement } = $props();
 	// Payments Cashew has but the bank data does not yet, on their day (only in the unfiltered list).
 	const rows = $derived(
-		withPending(real, store.filterCount === 0 && !store.category && !store.filter?.q ? (store.snap?.bankPending ?? []) : [], (d: string) => M.dateGroupLabel(d, store.today))
+		M.withPending(real, store.filterCount === 0 && !store.category && !store.filter?.q ? (store.snap?.bankPending ?? []) : [], store.today)
 	);
 
 	let listEl = $state<HTMLDivElement>();

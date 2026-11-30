@@ -93,6 +93,16 @@ function _daysBefore(iso, todayIso) {
 }
 function todayIso_() { return todayIso() }
 
+var _MONTH_FULL_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+]
+
+// "Today, October 5" / "Yesterday, October 4" / "Saturday, October 3"
+// (within the past week) / "October 2" eventually — used for RECENT's
+// date-group headers (one per calendar day), not per-row.
+// The weekday is always shown: "Today · Wednesday, 18-Nov", "Yesterday · Tuesday, 17-Nov",
+// "Saturday, 14-Nov". `todayIso` comes from the panel (it moves at midnight); omitted = now.
 function dateGroupLabel(dateIso, todayIso) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(String(dateIso || ""))) return String(dateIso || "No date")
   var diffDays = _daysBefore(dateIso, todayIso)
@@ -233,6 +243,19 @@ function cardFallbackName(accountType, last4, cardOverviewsByLast4, bank) {
 
 // A label and its masked number, with the label left out when there is
 // none: "SimplySAVE ••6606", or just "••6606".
+function accountLabel(label, last4) {
+  var text = String(label || "").trim()
+  return (text ? text + " " : "") + "••" + last4
+}
+
+// ---- The short account tag shown next to the bank / network logo ---------
+// The logo already says which bank (or card network) it is, so the tag does
+// not repeat it:
+//   bank account  ->  "••1101"                  (never "HDFC ••1101" / "Savings")
+//   credit card   ->  "HDFC Platinum ••3303"   (the card's own name, the words
+//                     Mastercard / Visa / RuPay / Credit / Card / Bank dropped -
+//                     the mark beside it is the network - and the BANK kept in
+//                     front, because a card mark alone does not say whose it is)
 var _ACRONYMS = { UPI: true, EMI: true, HDFC: true, ICICI: true, SBI: true, IDFC: true, RBL: true, AU: true }
 var _CARD_FILLER_RE = /\b(MASTERCARD|VISA|RUPAY|CREDIT|CARD|BANK|HDFC|ICICI|SBI|AXIS|IDFC|RBL)\b/gi
 var _BANKISH_RE = /\b(HDFC|ICICI|SBI|AXIS|IDFC|RBL|BANK|SAVINGS|SAVING|ACCOUNT|A\/C)\b/gi
@@ -268,6 +291,11 @@ function cardNetwork(t, cardOverviewsByLast4) {
   var overview = cardOverviewsByLast4 && cardOverviewsByLast4[t.last4]
   if (overview && overview.network) return String(overview.network).toUpperCase()
   return cardBrandParts(cardFallbackName("credit", t.last4, cardOverviewsByLast4)).network
+}
+
+function formatAccount(t, accountNameOverrides, cardOverviewsByLast4) {
+  var fallback = cardFallbackName(t.accountType, t.last4, cardOverviewsByLast4, t.bank)
+  return accountLabel(accountDisplayName(fallback, t.last4, accountNameOverrides), t.last4)
 }
 
 function accountKey(t) {
@@ -892,10 +920,73 @@ function accountBank(accountId) {
   return String(accountId || "").split("|")[0].toUpperCase()
 }
 
-// Total spent/income/net within the calendar month of `referenceDateIso`
-// (defaults to today). `spent`/`income` are non-negative; `net` is signed
-// (income - spent). Reads the full, unfiltered transaction list — this is
-// a "whole picture" stat, not scoped to whatever account chip is selected.
+// ---- What counts as spending and income: ONE set of rules for the widget and pennywise (pennywise
+// copies this file, scripts/sync-model.mjs; its insights.ts only calls these). Owner's rules:
+//   - money between your own accounts (a transfer, a card bill paid) is neither; only a transfer's
+//     bank charge counts as spending;
+//   - a refund is neither: it lowers only the purchase it refunds;
+//   - a payment made for a group counts only my share; a friend paying back their share is not income;
+//   - a trip's rows are left out of everyday spending and counted as the trip's cost.
+// Before 2026-11-30 the widget had its own simpler rule here and its November "spent" was ₹12,075
+// higher than pennywise's. tests/test_spend_rules_js.py and pennywise's insights.test.ts hold both
+// apps to the same numbers.
+function isTransferRow(t) { return !!(t.transferId || t.transferSelf) }
+function isRefundRow(t) { return t.refundOf !== undefined }
+function isRepayRow(t) { return t.repays !== undefined }
+function isTripRow(t) { return t.tripId !== undefined && t.tripId !== null }
+// The bank charge on the out side of a transfer: the only part of a transfer that is spending.
+function transferFeeOf(t) { return isTransferRow(t) && t.amount < 0 && t.transferFee > 0 ? t.transferFee : 0 }
+// id -> how much was refunded on that purchase.
+function refundedById(rows) {
+  var m = {}
+  ;(rows || []).forEach(function (t) {
+    if (isRefundRow(t) && t.refundOf && t.amount > 0) m[t.refundOf] = (m[t.refundOf] || 0) + t.amount
+  })
+  return m
+}
+// What a row cost me (trip or not): the debit (my share of a group payment) less what was refunded.
+function rowCost(t, refunded) {
+  if (isTransferRow(t) || isRefundRow(t) || !(t.amount < 0)) return 0
+  var paid = t.split ? Number(t.split.myShare) || 0 : -t.amount
+  return Math.max(0, paid - ((refunded || {})[t.id] || 0))
+}
+// What a row counts as everyday spending: its cost, 0 for a trip's row (the trip is counted apart).
+function rowSpend(t, refunded) { return isTripRow(t) ? 0 : rowCost(t, refunded) }
+
+// Spent / income / refunded / trips / net of the rows whose date `keep(date)` accepts. All figures are
+// non-negative except net (income - spent - trips).
+function spendSummary(rows, keep) {
+  var refunded = refundedById(rows)
+  var spent = 0, income = 0, back = 0, trips = 0
+  ;(rows || []).forEach(function (t) {
+    if (!keep(t.date)) return
+    if (isTransferRow(t)) spent += transferFeeOf(t)
+    else if (isRefundRow(t)) back += t.amount > 0 ? t.amount : 0
+    else if (isRepayRow(t)) return
+    else if (t.amount < 0) spent += rowSpend(t, refunded)
+    else income += t.amount
+    if (isTripRow(t)) trips += rowCost(t, refunded)
+  })
+  var r = function (x) { return Math.round(x * 100) / 100 }
+  return { spent: r(spent), income: r(income), refunded: r(back), trips: r(trips), net: r(income - spent - trips) }
+}
+
+// The month of `referenceDateIso` (defaults to today): spendSummary for that calendar month, plus its
+// currency and name. Reads the full, unfiltered list: a "whole picture" figure, not scoped to a chip.
+function monthSummary(transactions, referenceDateIso) {
+  var ym = (referenceDateIso || todayIso()).slice(0, 7)          // local date, not UTC
+  var s = spendSummary(transactions, function (d) { return String(d || "").slice(0, 7) === ym })
+  s.currency = transactions.length > 0 ? transactions[0].currency : "INR"
+  s.monthLabel = _MONTH_FULL_NAMES[Number(ym.slice(5, 7)) - 1]
+  return s
+}
+
+// "Savings ••1101: ₹16,517.54" — one entry from hdfc_account_balances.json
+// (bank/accountType/last4/balance/currency — see hdfc-statement-fetcher's
+// fetch_savings.fetch_savings_balance()). Same name-resolution rule as
+// formatAccount: "Savings" fallback for checking accounts, "Credit Card"
+// for credit (in case a card's available-credit ever gets added to this
+// same file), overridable the same way via accountNameOverrides.
 function itemDiscount(item) {
   if (!item || item.original == null) return null
   var amount = Number(item.amount) || 0, original = Number(item.original)
@@ -983,6 +1074,22 @@ function recurringEvery(s) {
 }
 
 // { active, ended, perMonth (rupees, money out per month of the active series, positive), text }
+function withPending(rows, pending, todayIso) {
+  if (!pending || !pending.length) return rows
+  var out = rows.slice()
+  pending.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1 }).forEach(function (p) {
+    var row = Object.assign({}, p, { isPending: true, sectionFirst: false })
+    var at = -1
+    for (var i = 0; i < out.length; i++) if (out[i].date === p.date) at = i
+    if (at >= 0) { out.splice(at + 1, 0, row); return }
+    var j = out.findIndex(function (r) { return r.date < p.date })
+    if (j < 0) j = out.length
+    out.splice(j, 0, Object.assign(row, { sectionFirst: true, sectionLabel: dateGroupLabel(p.date, todayIso), sectionTotal: 0 }))
+  })
+  return out
+}
+
+// The Receipts chip: { label, count (to link), filed, dim, tooltip }.
 var _INFO_GLYPH = "󰋽"
 var _TRANSFER_META = {
   ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure" },
@@ -1538,7 +1645,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isoDay, itemDiscount, itemsSaved, monthLabel, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, removeFilterPart, restoreFilter, serializeFilter, shiftMonth, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferKind, transferMeta, txnExplain };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1578,10 +1685,15 @@ export const formatGrouped = M.formatGrouped;
 export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
+export const isRefundRow = M.isRefundRow;
+export const isRepayRow = M.isRepayRow;
+export const isTransferRow = M.isTransferRow;
+export const isTripRow = M.isTripRow;
 export const isoDay = M.isoDay;
 export const itemDiscount = M.itemDiscount;
 export const itemsSaved = M.itemsSaved;
 export const monthLabel = M.monthLabel;
+export const monthSummary = M.monthSummary;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
 export const parseDay = M.parseDay;
@@ -1593,14 +1705,20 @@ export const receivedDue = M.receivedDue;
 export const recurringLine = M.recurringLine;
 export const recurringOrder = M.recurringOrder;
 export const recurringStateText = M.recurringStateText;
+export const refundedById = M.refundedById;
 export const removeFilterPart = M.removeFilterPart;
 export const restoreFilter = M.restoreFilter;
+export const rowCost = M.rowCost;
+export const rowSpend = M.rowSpend;
 export const serializeFilter = M.serializeFilter;
 export const shiftMonth = M.shiftMonth;
+export const spendSummary = M.spendSummary;
 export const subcategoryIcon = M.subcategoryIcon;
 export const todayIso = M.todayIso;
 export const transactionDisplayName = M.transactionDisplayName;
 export const transactionNote = M.transactionNote;
+export const transferFeeOf = M.transferFeeOf;
 export const transferKind = M.transferKind;
 export const transferMeta = M.transferMeta;
 export const txnExplain = M.txnExplain;
+export const withPending = M.withPending;
