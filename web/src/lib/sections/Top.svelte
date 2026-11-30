@@ -4,6 +4,7 @@
 	// fetches that bank). The fetch progress, QR and OTP live in the shell.
 	import { store, M } from '#lib/store.svelte.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
+	import Precise, { exactBalances } from '#lib/ui/Precise.svelte';
 
 	const ms = $derived(store.monthSummary);
 	const rupees = (n: number) => '₹' + M.formatGrouped(Math.round(n));
@@ -26,6 +27,8 @@
 		return b.login === 'qr' ? `Fetch ${b.label} (scan the QR)` : `Fetch ${b.label} (asks for the OTP)`;
 	}
 	const shown = $derived(store.banks.filter((b: any) => b.configured));
+	// The bank whose exact balance is kept open (a click on its amount; the logo still fetches).
+	let pinned = $state<Record<string, boolean>>({});
 </script>
 
 <section class="top">
@@ -56,10 +59,13 @@
 					class:loading={store.running === b.id}
 					title={tip(b)}
 					disabled={!!store.running || !b.installed}
-					onclick={() => store.startFetch(b.id)}
+					onclick={(e) => {
+						if (balanceOf(b.txdb).length && (e.target as Element).closest('.pr')) pinned = { [b.id]: !pinned[b.id] };
+						else store.startFetch(b.id);
+					}}
 				>
 					<BankMark bank={b.txdb} size={13} />
-					<span>{#if chipText(b).startsWith('₹')}<span class="num">{chipText(b).split(' ')[0]}</span> {chipText(b).split(' ').slice(1).join(' ')}{:else}{chipText(b)}{/if}</span>
+					<span>{#if balanceOf(b.txdb).length}<Precise clickable={false} exact={exactBalances(balanceOf(b.txdb))} bind:pinned={() => !!pinned[b.id], (v) => (pinned = v ? { [b.id]: true } : {})}><span class="num">{chipText(b)}</span></Precise>{:else if chipText(b).startsWith('₹')}<span class="num">{chipText(b).split(' ')[0]}</span> {chipText(b).split(' ').slice(1).join(' ')}{:else}{chipText(b)}{/if}</span>
 				</button>
 			{/each}
 		</div>
