@@ -24,6 +24,7 @@
 		relativeDay,
 		shopName,
 		shopNameMap,
+		similarGroups,
 		sortGoods,
 		sparkPath,
 		trendPoints,
@@ -41,7 +42,45 @@
 	const rows = $derived(sortGoods(filterGoods(all, params), params.sort));
 	const stats = $derived(new Map(all.map((g) => [g.key, goodStats(g)])));
 	const st = (g: Good): GoodStats => stats.get(g.key) ?? goodStats(g);
-	const activeCount = $derived([params.category, params.shop, params.query].filter(Boolean).length + (params.sort !== 'name' ? 1 : 0));
+	const activeCount = $derived([params.category, params.shop, params.query].filter(Boolean).length);
+	// Phone views: the items bought most (grouped by category), the ones whose price moved, or A–Z.
+	const VIEWS: [string, string][] = [['bought', 'Often bought'], ['rise', 'Price changes'], ['name', 'A–Z']];
+	const view = $derived(params.sort === 'rise' || params.sort === 'name' ? params.sort : 'bought');
+	const listed = $derived(view === 'rise' ? rows.filter((g) => (st(g).change ?? 0) !== 0) : rows);
+	// An item's group: its own category, else the category of its bill line, else the bill's (items
+	// rarely have their own yet, and "Uncategorized" for all 132 grouped nothing).
+	const receiptsById = $derived(new Map((store.receipts ?? []).map((r: any) => [r.id, r])));
+	function groupOf(g: Good): string {
+		if (g.category) return g.category;
+		const last = [...g.history].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))[0];
+		const r: any = last ? receiptsById.get(last.receipt) : null;
+		const item = r?.items?.find((i: any) => i.line === last.line);
+		return item?.category?.category || r?.category?.category || UNCATEGORIZED;
+	}
+	// by category, biggest spend first; Uncategorized last
+	const groups = $derived.by(() => {
+		const by = new Map<string, Good[]>();
+		for (const g of listed) {
+			const c = groupOf(g);
+			if (!by.has(c)) by.set(c, []);
+			by.get(c)!.push(g);
+		}
+		const spend = (gs: Good[]) => gs.reduce((a, g) => a + (st(g).totalSpend ?? 0), 0);
+		return [...by.entries()]
+			.map(([name, gs]) => ({ name, items: gs, spend: spend(gs) }))
+			.sort((a, b) => (a.name === UNCATEGORIZED ? 1 : 0) - (b.name === UNCATEGORIZED ? 1 : 0) || b.spend - a.spend);
+	});
+	// Names that look like one item: offered for a merge, until said "Not the same" (kept on this device)
+	let notSame = $state<Set<string>>(new Set(JSON.parse((() => { try { return localStorage.getItem('pw.goodsNotSame') ?? '[]'; } catch { return '[]'; } })())));
+	const similar = $derived(similarGroups(all, notSame));
+	// the name tapped is the one kept; the others are merged into it
+	function mergeSimilar(gs: Good[], into: Good) {
+		for (const g of gs) if (g.key !== into.key) store.write(['goods-merge', g.key, into.key]);
+	}
+	function keepApart(gs: Good[]) {
+		notSame = new Set([...notSame, ...gs.map((g) => g.key)]);
+		try { localStorage.setItem('pw.goodsNotSame', JSON.stringify([...notSame])); } catch { /* storage off */ }
+	}
 	const shown = $derived.by(() => {
 		let spend = 0;
 		let known = true;
@@ -454,34 +493,59 @@
 			<div class="chips active">
 				{#if params.category}<Chip active onclick={() => setParams({ cat: '' })}>{params.category} ×</Chip>{/if}
 				{#if params.shop}<Chip active onclick={() => setParams({ shop: '' })}>{sn(params.shop)} ×</Chip>{/if}
-				{#if params.sort !== 'name'}<Chip active onclick={() => setParams({ sort: '' })}>{SORTS.find((s) => s.id === params.sort)?.label} ×</Chip>{/if}
 			</div>
 		{/if}
 		{#if !rows.length}
 			<p class="muted">No item matches these filters.</p>
 		{:else}
-			<ul class="cards">
-				{#each rows as g (g.key)}
-					{@const s = st(g)}
-					<li>
-						<button class="card item" onclick={() => open(g.key)} use:press>
-							<span class="irow">
-								<span class="iname">{g.name}</span>
-								<span class="iprice num">{perUnit(g, g.lastPrice)}</span>
-							</span>
-							<span class="irow">
-								<span class="isub">{goodCategory(g)}</span>
-								{#if s.change != null}<span class="ispark">{@render spark(g, 56, 16)}{@render delta(s.change)}</span>{/if}
-							</span>
-							<span class="isub">Last at {sn(s.lastShop)} · {ago(g.lastDate)}</span>
-							{#if g.shops.length > 1}
-								<span class="isub">Cheapest at {sn(g.cheapest)} <span class="num">{rupees(s.cheapestPrice)}</span>{#if s.saving} <span class="tag good">−{rupees(s.saving)}</span>{/if}</span>
-							{/if}
-							<span class="isub">{s.count} buy{s.count === 1 ? '' : 's'}{#if s.totalSpend != null}{' · '}<span class="num">{rupees(s.totalSpend)}</span> spent{/if}</span>
-						</button>
-					</li>
+			{#if similar.length}
+				{@const gs = similar[0]}
+				<!-- names that look like one item -->
+				<div class="similar card">
+					<span><b>{gs.length} names look like one item.</b> Tap the name to keep; the others join it.</span>
+					<span class="sim-acts">
+						{#each gs as g (g.key)}<button class="btn small cap-name" use:press onclick={() => mergeSimilar(gs, g)}>{g.name}</button>{/each}
+						<button class="btn ghost small" onclick={() => keepApart(gs)}>Not the same</button>
+					</span>
+				</div>
+			{/if}
+			<div class="views" role="tablist" aria-label="Show items">
+				{#each VIEWS as [id, label] (id)}
+					<button role="tab" aria-selected={view === id} class:on={view === id} onclick={() => setParams({ sort: id === 'bought' ? '' : id })}>{label}</button>
 				{/each}
-			</ul>
+			</div>
+			{#snippet itemRow(g: Good)}
+				{@const s = st(g)}
+				<li>
+					<button class="irow2" onclick={() => open(g.key)}>
+						<span class="l1">
+							<span class="iname">{g.name}</span>
+							<span class="iprice num">{perUnit(g, g.lastPrice)}{#if s.change != null && s.change !== 0}<span class="dl">{@render delta(s.change)}</span>{/if}</span>
+						</span>
+						<span class="l2">
+							<span class="where">{sn(s.lastShop)} · {ago(g.lastDate)}</span>
+							<span class="num">{s.count}×{#if s.totalSpend != null} · {rupees(s.totalSpend)}{/if}</span>
+						</span>
+					</button>
+				</li>
+			{/snippet}
+			{#if !listed.length}
+				<p class="muted">{view === 'rise' ? 'No item has changed its price yet.' : 'No item matches these filters.'}</p>
+			{:else if view === 'bought' && !params.category}
+				{#each groups as grp (grp.name)}
+					<section class="grp">
+						<h2 class="ghead"><span>{grp.name}</span><span class="num">{grp.items.length} · {rupees(grp.spend)}</span></h2>
+						{#if grp.name === UNCATEGORIZED}<p class="hint">Open an item to give it a category.</p>{/if}
+						<ul class="ilist card">
+							{#each grp.items as g (g.key)}{@render itemRow(g)}{/each}
+						</ul>
+					</section>
+				{/each}
+			{:else}
+				<ul class="ilist card">
+					{#each listed as g (g.key)}{@render itemRow(g)}{/each}
+				</ul>
+			{/if}
 		{/if}
 
 		{#if sheetOpen}
@@ -615,13 +679,31 @@
 	.merge .sub { margin: 6px 0 0; font-size: 12px; }
 
 	/* Phone and tablet: cards, a sheet for filters, the item as its own page. */
-	.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-	.item { display: grid; gap: 4px; width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; border: 0; }
-	.irow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+	/* phone list: views, groups, two-line rows */
+	.page:not(.wide) { padding: 8px 16px 48px; }
+	.cap-name { text-transform: capitalize; }
+	.dl { margin-left: 6px; }
+	.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 14px; background: var(--surface); }
+	.views button { min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--dim-1); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.views button.on { background: var(--chip-active); color: var(--accent-text); }
+	.grp { margin-bottom: 14px; }
+	.ghead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 6px; font-size: 13px; font-weight: 700; color: var(--dim-1); }
+	.ghead .num { font-size: 12px; font-weight: 600; color: var(--dim-2); }
+	.hint { margin: 0 4px 6px; font-size: 12px; color: var(--dim-3); }
+	.ilist { list-style: none; margin: 0; padding: 0 12px; display: grid; }
+	.ilist li + li { border-top: 1px solid var(--sep); }
+	.irow2 { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+	.l1, .l2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; }
+	.l2 { font-size: 12px; color: var(--dim-2); }
+	.where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.l2 > .num, .l1 > .iprice { flex: none; white-space: nowrap; }
+	.where { min-width: 0; }
+	.sim-acts .btn { min-height: 36px; padding: 0 12px; border-radius: 12px; background: var(--chip); }
+	.sim-acts .btn.ghost { background: none; color: var(--dim-1); }
+	.similar { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; font-size: 13px; }
+	.sim-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.iname { font-weight: 600; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.iprice { font-weight: 600; white-space: nowrap; }
-	.ispark { display: inline-flex; align-items: center; gap: 6px; }
-	.isub { color: var(--dim-2); font-size: 12px; }
 	.scrim { position: fixed; inset: 0; background: var(--scrim); border: 0; z-index: 20; }
 	.sheet {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 85vh; overflow: auto;
@@ -648,7 +730,7 @@
 	.facts .range { flex-direction: column; align-items: flex-start; gap: 4px; }
 
 	@media (pointer: coarse) {
-		.chips :global(button), .item { min-height: 44px; }
+		.chips :global(button) { min-height: 44px; }
 		.bill { display: inline-block; padding: 12px 0; }
 	}
 	@media (max-width: 899px) {

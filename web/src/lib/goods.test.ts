@@ -59,7 +59,7 @@ describe('goods helpers', () => {
 	});
 });
 
-import { categoryList, parseGoodsParams } from './goods';
+import { categoryList, parseGoodsParams, similarGroups } from './goods';
 
 describe('goods category list and URL params', () => {
 	it('lists categories by count with Uncategorized apart', () => {
@@ -71,7 +71,8 @@ describe('goods category list and URL params', () => {
 		expect(parseGoodsParams(new URLSearchParams('q=tom&cat=Groceries&shop=lulu&sort=price'))).toEqual({
 			query: 'tom', category: 'Groceries', shop: 'lulu', sort: 'price'
 		});
-		expect(parseGoodsParams(new URLSearchParams('sort=bogus')).sort).toBe('name');
+		expect(parseGoodsParams(new URLSearchParams('sort=bogus')).sort).toBe('bought');
+		expect(parseGoodsParams(new URLSearchParams('')).sort).toBe('bought');
 	});
 });
 
@@ -122,5 +123,17 @@ describe('goods list figures', () => {
 		expect(sortGoods(goods, 'bought').map((g) => g.key)).toEqual(['tomato', 'vodka']);
 		expect(sortGoods(goods, 'rise').map((g) => g.key)).toEqual(['tomato', 'vodka']);
 		expect(sortGoods(goods, 'spend').map((g) => g.key)).toEqual(['tomato', 'vodka']);
+	});
+});
+
+describe('similar names', () => {
+	const g = (name: string, count = 1): any => ({ key: name.toLowerCase(), name, count, history: [] });
+	it('groups a one-letter slip and longer names of the same item', () => {
+		const groups = similarGroups([g('Bahana Robusta'), g('Banana Robusta Green', 3), g('Banana Robusta'), g('Amul Butter')]);
+		expect(groups.map((x) => x.map((y) => y.name))).toEqual([['Banana Robusta Green', 'Bahana Robusta', 'Banana Robusta']]);
+	});
+	it('leaves different items and dismissed names alone', () => {
+		expect(similarGroups([g('Beef Fry'), g('Beef Biriyani')])).toEqual([]);
+		expect(similarGroups([g('Bahana Robusta'), g('Banana Robusta')], new Set(['bahana robusta']))).toEqual([]);
 	});
 });

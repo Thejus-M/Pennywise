@@ -188,12 +188,13 @@ export const SORTS: { id: GoodsSort; label: string }[] = [
 
 /** Reads the filter and sort from URL search params (q, cat, shop, sort). Unknown values fall back. */
 export function parseGoodsParams(p: URLSearchParams): { query: string; category: string; shop: string; sort: GoodsSort } {
-	const sort = (p.get('sort') ?? 'name') as GoodsSort;
+	// most bought first: the items you buy again are the ones whose prices matter
+	const sort = (p.get('sort') ?? 'bought') as GoodsSort;
 	return {
 		query: p.get('q') ?? '',
 		category: p.get('cat') ?? '',
 		shop: p.get('shop') ?? '',
-		sort: SORTS.some((s) => s.id === sort) ? sort : 'name'
+		sort: SORTS.some((s) => s.id === sort) ? sort : 'bought'
 	};
 }
 
@@ -216,4 +217,37 @@ export function formatQty(qty: number | null | undefined, unit: string | null | 
 	if (qty == null) return '–';
 	const n = String(Math.round(qty * 100) / 100);
 	return !unit || unit === 'each' ? n : n + ' ' + unit;
+}
+
+/** Edit distance, small strings only. */
+function near(a: string, b: string): boolean {
+	if (a === b) return true;
+	if (Math.abs(a.length - b.length) > 1 || a.length < 4) return false;
+	let i = 0;
+	while (i < a.length && a[i] === b[i]) i++;
+	let j = 0;
+	while (j < a.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+	return Math.max(a.length, b.length) - i - j <= 1;
+}
+
+/**
+ * Names that look like one item ("Bahana Robusta", "Banana Robusta", "Banana Robusta Green"): the same
+ * first two words, a one-letter slip allowed in each. Groups of 2 or more, most bought first in each;
+ * `dismissed` keys (said "Not the same") are left out.
+ */
+export function similarGroups(goods: Good[], dismissed: Set<string> = new Set()): Good[][] {
+	const words = (g: Good) => g.name.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+	const pool = goods.filter((g) => !dismissed.has(g.key) && words(g).length >= 2);
+	const used = new Set<string>();
+	const out: Good[][] = [];
+	for (const g of pool) {
+		if (used.has(g.key)) continue;
+		const [a1, a2] = words(g);
+		const group = pool.filter((h) => !used.has(h.key) && near(words(h)[0], a1) && near(words(h)[1], a2));
+		if (group.length > 1) {
+			group.forEach((h) => used.add(h.key));
+			out.push(group.sort((x, y) => (y.count ?? y.history.length) - (x.count ?? x.history.length)));
+		}
+	}
+	return out.sort((x, y) => y.length - x.length);
 }
