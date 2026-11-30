@@ -8,6 +8,7 @@
 	import { lineShares, personInitials, splitColor } from './maths.ts';
 	import { shareModel } from './share.ts';
 	import ShareSheet from './ShareSheet.svelte';
+	import SplitStub from './SplitStub.svelte';
 
 	// people: list each person with paid back / owes even when the bill lines show (the bill view).
 	let { sid, split, receipt = null, title, day, people = false }: { sid: string; split: any; receipt?: any; title: string; day: string; people?: boolean } = $props();
@@ -23,15 +24,6 @@
 		focusLine = line;
 	}
 	const shareOf = (n: string) => (n === 'You' ? split?.myShare : (split?.people ?? []).find((p: any) => p.person === n)?.share) ?? 0;
-	// A credit of about that amount within 60 days after the payment (a friend paying back), else cash.
-	// A bill not linked yet has no payment: paid back in cash only.
-	function creditFor(share: number) {
-		if (split?.onBill || !day) return null;
-		const end = new Date(day);
-		end.setDate(end.getDate() + 60);
-		const until = end.toISOString().slice(0, 10);
-		return store.transactions.find((x: any) => x.amount > 0 && x.date >= day && x.date <= until && Math.abs(x.amount - share) < 1) ?? null;
-	}
 	const settledOf = (n: string) => (split?.people ?? []).find((p: any) => p.person === n)?.settled ?? false;
 	const rs = (n: number) => '₹' + M.formatGrouped(Math.round((Number(n) || 0) * 100) / 100);
 	const sm = $derived(split ? shareModel(title, day ? M.formatFullDate(day) : '', split, receipt) : null);
@@ -45,21 +37,7 @@
 			</div>
 			<p class="split-line">mine <b class="num">{rs(split.myShare)}</b> of {rs(split.paid)}{#if split.owed > 0.005} · <span class="owed">{rs(split.owed)} owed</span>{:else} · all paid back ✓{/if}</p>
 			{#if !receipt || people}
-				<ul class="shares" aria-label="Who shares">
-					{#each split.people as p (p.person)}
-						{@const c = p.settled ? null : creditFor(p.share)}
-						<li>
-							<span class="pc" style="background:{splitColor(p.person, splitOrder)}">{personInitials(p.person)}</span>
-							<span class="sh-nm">{p.person}</span>
-							<span class="num">{rs(p.share)}</span>
-							{#if p.settled}
-								<span class="sh-st ok">paid back ✓</span><button class="link sh-act" onclick={() => store.unsettleSplit(sid, p.person)}>Undo</button>
-							{:else}
-								<span class="sh-st">owes</span><button class="link sh-act" title={c ? 'The credit on ' + M.formatShortDate(c.date) : 'Paid in cash'} onclick={() => store.settleSplit(sid, p.person, c?.id ?? '')}>{c ? `Paid back ${M.formatShortDate(c.date)}?` : 'Mark paid'}</button>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+				<SplitStub {sid} {split} {day} order={splitOrder} me={false} />
 			{/if}
 			{#if receipt && split.detail}
 				<ul class="who-had" class:focusing={!!focusP}>
@@ -170,13 +148,6 @@
 	.under .out { flex: none; margin-left: 6px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--fg); white-space: nowrap; }
 	.tax .wh-nm { color: var(--dim-1); }
 	.parts { grid-column: 1 / -1; color: var(--dim-3); font-size: 11px; }
-	.shares { list-style: none; margin: 6px 0 0; padding: 0; }
-	.shares li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--sep); font-size: 13px; }
-	.shares .pc { margin: 0; cursor: default; }
-	.sh-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.sh-st { color: var(--dim-2); font-size: 11px; }
-	.sh-st.ok { color: var(--credit); }
-	.sh-act { font-size: 12px; }
 	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
 	.who-line b { color: var(--fg); font-weight: 600; }
 	.who-line i { width: 8px; height: 8px; border-radius: 50%; }

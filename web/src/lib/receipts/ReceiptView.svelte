@@ -114,12 +114,6 @@
 		<ReceivedSect t={{ id: receipt.id, amount: -(Number(receipt.total) || 1), receivedState: receipt.receivedState, receiveBy: receipt.receiveBy, receivedBy: receipt.receivedBy }} bill={receipt} />
 	{/if}
 
-	{#if receipt.split}
-		<div class="split-box">
-			<SplitSect sid={splitId} split={receipt.split} {receipt} {title} day={txn?.date ?? receipt.date ?? ''} people />
-			<p class="split-note">{receipt.split.onBill ? 'Saved on this bill. It moves to the payment when you link the bill.' : 'Saved on the payment this bill is linked to.'}</p>
-		</div>
-	{/if}
 
 	<div class="body" class:nophoto={!hasPhoto}>
 		{#if hasPhoto}
@@ -148,9 +142,16 @@
 				</div>
 				<BillEditor bind:rows target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
 			{:else if slip}
-				<BillSlip {receipt} />
+				<BillSlip {receipt} split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
 			{:else}
 				<p class="sub">No items on this bill yet. Use Edit bill to type them.</p>
+				{#if receipt.split}
+					<!-- no slip to print it on: the split on its own -->
+					<div class="split-box">
+						<SplitSect sid={splitId} split={receipt.split} {receipt} {title} day={txn?.date ?? receipt.date ?? ''} people />
+						<p class="split-note">{receipt.split.onBill ? 'Saved on this bill. It moves to the payment when you link the bill.' : 'Saved on the payment this bill is linked to.'}</p>
+					</div>
+				{/if}
 			{/if}
 			<dl>
 				{#if editing || !slip}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}

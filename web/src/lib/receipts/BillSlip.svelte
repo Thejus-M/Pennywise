@@ -7,9 +7,20 @@
 	import { slipLines } from './bill-lines.ts';
 	import { countUp, firstTime } from '#lib/motion.ts';
 	import { untrack } from 'svelte';
+	import { lineShares, personInitials, splitColor } from '#lib/split/maths.ts';
+	import { shareModel } from '#lib/split/share.ts';
+	import SplitStub from '#lib/split/SplitStub.svelte';
 
 	// readonly: the slip only shows the bill (the row panel). Edits happen in the view-bill page.
-	let { receipt, readonly = false }: { receipt: any; readonly?: boolean } = $props();
+	// split (the bill view): who had each item, printed under it, and who owes what under the total.
+	// `sid` is what the split is saved against (the payment, or the bill until it is linked).
+	let { receipt, readonly = false, split = null, sid = '', day = '' }: { receipt: any; readonly?: boolean; split?: any; sid?: string; day?: string } = $props();
+	const order = $derived<string[]>(['You', ...((split?.detail?.people as string[]) ?? (split?.people ?? []).map((p: any) => p.person))]);
+	// A person picked (an avatar on a line or in the list): their lines light up with their part.
+	let focus = $state<string | null>(null);
+	const pick = (n: string) => (focus = focus === n ? null : n);
+	const sm = $derived(split ? shareModel(receipt.merchant || 'Bill', '', split, receipt) : null);
+	const whoOf = (it: any) => (split?.detail && Number(it.amount) > 0 ? lineShares(split.detail, it.line, Number(it.amount)) : []);
 	const items = $derived(receipt.items ?? []);
 	const itemsSaved = $derived(M.itemsSaved(items));
 	const s = $derived(slipLines(receipt));
@@ -43,12 +54,24 @@
 			{@const q = Number(it.qty)}
 			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
 			{@const disc = M.itemDiscount(it)}
-			<span class="d" style="--i: {Math.min(i, 10)}">
+			{@const who = whoOf(it)}
+			{@const mine = focus ? who.find((x: any) => x.name === focus) : null}
+			<span class="d" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
 				<span class="name">{it.description || it.name || 'Item'}</span>
 				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
 				{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
 			</span>
-			<span class="a" class:off={disc?.free} style="--i: {Math.min(i, 10)}">{disc?.free ? 'free' : r(it.amount)}</span>
+			<span class="a" class:off={disc?.free} class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">{disc?.free ? 'free' : r(it.amount)}</span>
+			{#if who.length}
+				<span class="who" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
+					<span class="avs">
+						{#each who.slice(0, who.length > 4 ? 3 : 4) as x (x.name)}<button type="button" class="pc" class:on={focus === x.name} style="background:{splitColor(x.name, order)}" title="{x.name}: {r(x.amount)}" aria-label="{x.name}: {r(x.amount)}" onclick={() => pick(x.name)}>{x.name === 'You' ? 'Y' : personInitials(x.name)}</button>{/each}
+						{#if who.length > 4}<span class="pc more" title={who.slice(3).map((x: any) => `${x.name}: ${r(x.amount)}`).join('\n')}>+{who.length - 3}</span>{/if}
+					</span>
+					<span class="bar" aria-hidden="true">{#each who as x (x.name)}<i class:lit={focus === x.name} class:fade={focus && focus !== x.name} style="flex:{x.amount};background:{splitColor(x.name, order)}"></i>{/each}</span>
+					<span class="part">{#if mine}{focus === 'You' ? 'yours' : focus?.split(' ')[0]} {r(mine.amount)}{:else if who.length === 1}{who[0].name === 'You' ? 'yours' : who[0].name.split(' ')[0]}{:else}shared by {who.length}{/if}</span>
+				</span>
+			{/if}
 		{/each}
 	</div>
 	{#if s.lines.length}
@@ -67,6 +90,20 @@
 		<span class="d">Total</span>
 		{#if print}<span class="a" use:countUp={{ value: totalValue, format: r }}></span>{:else}<span class="a">{r(s.printed ?? receipt.total)}</span>{/if}
 	</div>
+	{#if split}
+		<!-- the split, printed under the total: who owes what, and what to do about it -->
+		<div class="rule"></div>
+		<div class="sp-head">
+			<b>Split · {split.people.length + 1}</b>
+			<span class="sp-owed" class:ok={!(split.owed > 0.005)}>{split.owed > 0.005 ? r(split.owed) + ' owed' : 'all paid back ✓'}</span>
+			{#if sid && !readonly}<a class="sp-edit" href="/split/{sid}">Edit split</a>{/if}
+		</div>
+		{#if sm && Math.abs(sm.extras) >= 0.01}
+			<p class="sp-x">{sm.extras < 0 ? 'Discount' : 'Tax and charges'} {r(sm.extras)} · {sm.sharing.length === 1 ? 'yours' : `split by ${sm.sharing.length}, ${r(sm.extraEach)} each`}</p>
+		{/if}
+		<SplitStub sid={sid} {split} {day} {order} {focus} onpick={pick} />
+		{#if split.onBill}<p class="foot">Saved on this bill. It moves to the payment when you link the bill.</p>{/if}
+	{/if}
 	{#if receipt.paymentMethod || receipt.saved || itemsSaved > 0}
 		<p class="foot">
 			{#if receipt.paymentMethod}Paid by {receipt.paymentMethod}{/if}{#if receipt.paymentMethod && receipt.saved} · {/if}{#if receipt.saved}You saved <span class="num">{r(receipt.saved)}</span>{:else if itemsSaved > 0}You saved <span class="num">{r(itemsSaved)}</span> on the items{/if}
@@ -225,6 +262,116 @@
 		font-weight: 700;
 		border: 0;
 	}
+	/* ---- the split on the bill ---- */
+	.who {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: -3px;
+		transition: opacity 0.15s;
+	}
+	.dim {
+		opacity: 0.35;
+		transition: opacity 0.15s;
+	}
+	.avs {
+		display: inline-flex;
+		padding-left: 4px;
+		flex: none;
+	}
+	.pc {
+		box-sizing: border-box;
+		display: inline-grid;
+		place-items: center;
+		width: 18px;
+		height: 18px;
+		margin-left: -4px;
+		padding: 0;
+		border: 2px solid var(--raised);
+		border-radius: 50%;
+		color: #111;
+		font-size: 8px;
+		font-weight: 700;
+		line-height: 1;
+		cursor: pointer;
+		transition: transform 0.12s;
+	}
+	.pc:hover,
+	.pc.on {
+		transform: translateY(-2px) scale(1.15);
+		z-index: 1;
+	}
+	.pc.more {
+		width: auto;
+		padding: 0 5px;
+		border-radius: 9px;
+		background: var(--fill-normal);
+		color: var(--dim-1);
+		cursor: default;
+	}
+	.bar {
+		flex: 1;
+		display: flex;
+		gap: 1px;
+		height: 3px;
+		min-width: 24px;
+		border-radius: 2px;
+		overflow: hidden;
+	}
+	.bar i {
+		min-width: 2px;
+		transition: opacity 0.15s;
+	}
+	.bar i.fade {
+		opacity: 0.25;
+	}
+	.part {
+		flex: none;
+		font-size: 11px;
+		color: var(--dim-2);
+		font-variant-numeric: tabular-nums;
+	}
+	.sp-head {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.sp-head b {
+		font-size: 12px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.sp-owed {
+		flex: 1;
+		font-size: 12px;
+		color: var(--debit);
+	}
+	.sp-owed.ok {
+		color: var(--credit);
+	}
+	.sp-edit {
+		color: var(--accent);
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.sp-x {
+		margin: -2px 0 0;
+		font-size: 11px;
+		color: var(--dim-2);
+	}
+	@media (pointer: coarse) {
+		.pc {
+			width: 24px;
+			height: 24px;
+			font-size: 9px;
+		}
+		.sp-edit {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+	}
 	/* ---- the print (hero) ---- */
 	@keyframes unroll {
 		from {
@@ -262,7 +409,8 @@
 		animation: tick-in var(--t-slow) var(--ease-out) 60ms both;
 	}
 	.print .rows .d,
-	.print .rows .a {
+	.print .rows .a,
+	.print .rows .who {
 		animation: tick-in 280ms var(--ease-out) both;
 		animation-delay: calc(140ms + var(--i, 0) * 34ms);
 	}
