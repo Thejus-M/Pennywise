@@ -37,26 +37,28 @@
 			<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
 		</span>
 		<span class="body">
+			<!-- line 1: what kind of transfer (the tag says it; the icon says "transfer"), the amount -->
 			<span class="r">
 				<span class="name">
-					Transfer
+					{#if meta.tag}<span class="tag" class:amber={meta.tone === 'amber'} title={M.transferPipsTip(meta) || meta.certainty}>{tagText(meta.tag)}</span>{:else}Transfer{/if}
+					{#if meta.pips > 0}<span class="pips" title={M.transferPipsTip(meta)} aria-label={M.transferPipsTip(meta)}>{#each [0, 1, 2] as i (i)}<i class:on={i < meta.pips}></i>{/each}</span>{/if}
 					{#if x.isNew}<span class="tag new">new</span>{/if}
+					{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
 				</span>
 				<span class="amt">₹{M.formatGrouped(amount)}</span>
 			</span>
-			<span class="r meta">
-				<span class="route">
-					<span class="leg" class:ghost={x.out?.ghost}><BankMark bank={x.out?.bank} size={10} />{pill(x.out)}</span>
-					<span class="arrow">→</span>
-					<span class="leg" class:ghost={x.in?.ghost}><BankMark bank={x.in?.bank} size={10} />{pill(x.in)}</span>
-				</span>
-				{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
-				{#if meta.tag}<span class="tag" class:amber={meta.tone === 'amber'} title={M.transferPipsTip(meta) || meta.certainty}>{tagText(meta.tag)}</span>{/if}
+			<!-- line 2: each side, its account and under it the balance it was left with -->
+			<span class="route">
+				{#each [x.out, x.in] as l, k (k)}
+					{#if k === 1}<span class="arrow">→</span>{/if}
+					{#if l}
+						<span class="side">
+							<span class="leg" class:ghost={l.ghost}><BankMark bank={l.bank} size={10} /><span class="lt">{pill(l)}</span></span>
+							{#if l.balance != null}<span class="lbal bal">₹{M.formatGrouped(l.balance)}</span>{:else if l.accountType === 'credit'}<span class="lbal">card</span>{/if}
+						</span>
+					{/if}
+				{/each}
 			</span>
-			{#if x.out?.balance != null || x.in?.balance != null}
-				<!-- each side's balance after the transfer, on its own line so the route keeps its room -->
-				<span class="r meta"><span class="lbal">bal <span class="bal">{x.out?.balance != null ? '₹' + M.formatGrouped(x.out.balance) : '–'}</span> → <span class="bal">{x.in?.balance != null ? '₹' + M.formatGrouped(x.in.balance) : 'card'}</span></span></span>
-			{/if}
 		</span>
 	</div>
 	{#if open}
@@ -147,19 +149,36 @@
 		font-weight: 700;
 		color: var(--dim-1);
 	}
-	.meta {
-		font-size: 13px;
-		color: var(--dim-2);
-	}
 	.route {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		white-space: nowrap;
-		overflow: hidden;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: start;
+		column-gap: 8px;
+		font-size: 13px;
+		color: var(--dim-1);
+	}
+	.side {
+		display: grid;
+		gap: 1px;
+		min-width: 0;
+		line-height: 1.5;
+	}
+	.pips {
+		display: inline-flex;
+		gap: 3px;
+	}
+	.pips i {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--accent) 25%, transparent);
+	}
+	.pips i.on {
+		background: var(--accent);
 	}
 	.leg {
-		display: inline-flex;
+		display: flex;
+		white-space: nowrap;
 		align-items: center;
 		gap: 5px;
 		overflow: hidden;
@@ -180,8 +199,14 @@
 		font-style: italic;
 		color: var(--pending);
 	}
+	.lt {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 	.arrow {
 		opacity: 0.7;
+		line-height: 1.5;
 	}
 	.tag {
 		flex: none;
