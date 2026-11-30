@@ -216,6 +216,105 @@ export function matchPersonName(name, people) {
   return close.length === 1 ? close[0] : ""
 }
 
+// ---- the splitter's number fields: one value changed, the rest of the line follows.
+// A tick is one bill line's split: {people, mode, values, locked}. `locked` = the people whose value
+// was set by hand on this line, last set last; the others move so the line still adds up.
+
+// What a line's values must add up to: 100 for percent, the line's rupees for amount, else none.
+export function lineTarget(tick, amount) {
+  var mode = (tick && tick.mode) || "even"
+  return mode === "percent" ? 100 : mode === "amount" ? Math.round(Math.max(0, Number(amount) || 0) * 100) / 100 : null
+}
+
+// What is still not given on a percent or amount line (negative: given too much), in the line's
+// units (% or rupees). 0 for even and shares, which always add up.
+export function lineRest(tick, amount) {
+  var target = lineTarget(tick, amount)
+  if (target === null) return 0
+  var vals = tick.values || {}, given = 0
+  ;(tick.people || []).forEach(function (n) { given += Math.round((Number(vals[n]) || 0) * 100) })
+  return (Math.round(target * 100) - given) / 100
+}
+
+// `amountPaise` spread over `names` in proportion to `weights` (evenly when they are all 0), in paise;
+// the last one takes the rounding rest, so the parts always add up to amountPaise exactly.
+function spreadPaise(amountPaise, names, weights) {
+  var out = {}, sum = 0, given = 0
+  names.forEach(function (n) { sum += Math.max(0, Number(weights[n]) || 0) })
+  names.forEach(function (n, i) {
+    var p = i === names.length - 1 ? amountPaise - given
+      : Math.round(amountPaise * (sum > 0 ? Math.max(0, Number(weights[n]) || 0) / sum : 1 / names.length))
+    out[n] = p
+    given += p
+  })
+  return out
+}
+
+// One person's value set (a stepper step or a typed number); the line keeps adding up.
+// even: becomes shares (everyone 1), then the step applies. shares: only that value (shares are
+// ratios). percent / amount: the value is kept between 0 and the line's total, and the difference
+// comes from the other people on the line who were not set by hand, in proportion to what they
+// have; when every other one was set by hand, from all of them. Returns a new tick.
+export function balanceLine(tick, amount, name, value) {
+  var who = ((tick && tick.people) || []).slice()
+  if (who.indexOf(name) < 0) return tick
+  var mode = (tick && tick.mode) || "even"
+  var vals = Object.assign({}, (tick && tick.values) || {})
+  var locked = ((tick && tick.locked) || []).filter(function (n) { return n !== name && who.indexOf(n) >= 0 })
+  if (mode === "even") {
+    mode = "shares"
+    vals = {}
+    who.forEach(function (n) { vals[n] = 1 })
+  }
+  var v = Math.max(0, Number(value) || 0)
+  var target = lineTarget({ mode: mode }, amount)
+  if (target === null) {
+    vals[name] = Math.round(v * 100) / 100
+    return { people: who, mode: mode, values: vals, locked: locked.concat([name]) }
+  }
+  var T = Math.round(target * 100)
+  var mine = Math.min(Math.round(v * 100), T)
+  vals[name] = mine / 100
+  var others = who.filter(function (n) { return n !== name })
+  if (others.length) {
+    var pool = others.filter(function (n) { return locked.indexOf(n) < 0 })
+    var fixed = 0
+    others.forEach(function (n) { if (pool.indexOf(n) < 0) fixed += Math.round((Number(vals[n]) || 0) * 100) })
+    if (!pool.length || T - mine - fixed < 0) { pool = others; fixed = 0 }
+    var parts = spreadPaise(T - mine - fixed, pool, vals)
+    pool.forEach(function (n) { vals[n] = parts[n] / 100 })
+  }
+  return { people: who, mode: mode, values: vals, locked: locked.concat([name]) }
+}
+
+// A line's own value back to "follows the others" (no longer set by hand). Values do not change.
+export function unlockLine(tick, name) {
+  return Object.assign({}, tick, { locked: ((tick && tick.locked) || []).filter(function (n) { return n !== name }) })
+}
+
+// A new mode for a line that keeps what each person has: percent and amount are worked out from
+// each one's rupees now; shares start at 1 each from even, else from the rupees; even clears values.
+export function convertLine(tick, amount, mode) {
+  var who = ((tick && tick.people) || []).slice()
+  var A = Math.max(0, Number(amount) || 0)
+  if (mode === "even" || !who.length) return { people: who, mode: mode, values: {}, locked: [] }
+  var rupees = {}
+  lineShares({ items: [Object.assign({ line: 0 }, tick)] }, 0, A).forEach(function (x) { rupees[x.name] = x.amount })
+  if (!Object.keys(rupees).length) who.forEach(function (n) { rupees[n] = A / who.length })
+  var vals = {}
+  if (mode === "shares") {
+    var even = (tick.mode || "even") === "even"
+    var least = Infinity
+    who.forEach(function (n) { if ((rupees[n] || 0) > 0) least = Math.min(least, rupees[n]) })
+    who.forEach(function (n) { vals[n] = even || least === Infinity ? 1 : Math.round((rupees[n] || 0) / least * 100) / 100 })
+  } else {
+    var T = mode === "percent" ? 10000 : Math.round(A * 100)
+    var parts = spreadPaise(T, who, rupees)
+    who.forEach(function (n) { vals[n] = parts[n] / 100 })
+  }
+  return { people: who, mode: mode, values: vals, locked: [] }
+}
+
 // Distinct colours for the people of one split: by their place in the split (me first), from 16 hues that
 // are easy to tell apart on a dark background. A name not in `order` falls back to personColor.
 export function splitColor(name, order) {

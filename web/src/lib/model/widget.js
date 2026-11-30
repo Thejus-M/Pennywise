@@ -1510,9 +1510,10 @@ function receivedDue(t, todayIso) {
 }
 
 // The chip on a row: "Received?" once due, "arrives 03-Dec" while waiting, "" otherwise.
-function receivedChip(t, todayIso) {
+// compact (a narrow row): "03-Dec" without the word, so the name keeps its room.
+function receivedChip(t, todayIso, compact) {
   if (!t || t.receivedState !== "waiting" || !t.receiveBy) return ""
-  return receivedDue(t, todayIso) ? "Received?" : "arrives " + formatDate(t.receiveBy)
+  return receivedDue(t, todayIso) ? "Received?" : (compact ? "" : "arrives ") + formatDate(t.receiveBy)
 }
 
 // The orders the desktop reminder is about today: due, and not already told about today.

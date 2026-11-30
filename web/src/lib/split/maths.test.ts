@@ -2,7 +2,10 @@
 // both apps must give the same numbers.
 import { describe, expect, it } from 'vitest';
 import {
+	balanceLine,
 	cashewSplitToDetail,
+	convertLine,
+	lineRest,
 	lineShares,
 	matchPersonName,
 	parseCashewSplit,
@@ -126,5 +129,47 @@ describe('colours and initials', () => {
 		const order = ['You', 'MEERA V', 'ARJUN S', 'Sanjay', 'NIKHIL THOMAS MATHEW', 'Tharun', 'RIYA B JOHN', 'Zed', 'Kabir', 'A KIRAN DAVID', 'VIVEK A R'];
 		expect(new Set(order.map((n) => splitColor(n, order))).size).toBe(order.length);
 		expect(personInitials('aadesh k')).toBe('AK');
+	});
+});
+
+// The same cases as the widget's BalanceLine tests (tests/test_split_shares_js.py).
+describe('balanceLine', () => {
+	const three = { people: ['You', 'A', 'B'], mode: 'percent', values: { You: 33.33, A: 33.33, B: 33.34 } };
+	it('takes the rest from the others', () => {
+		const r: any = balanceLine(three, 300, 'A', 50);
+		expect([r.values, r.locked]).toEqual([{ You: 25, A: 50, B: 25 }, ['A']]);
+	});
+	it('keeps a value set by hand', () => {
+		const r: any = balanceLine(balanceLine(three, 300, 'A', 50), 300, 'B', 30);
+		expect([r.values, r.locked]).toEqual([{ You: 20, A: 50, B: 30 }, ['A', 'B']]);
+	});
+	it('takes from everyone when all were set by hand', () => {
+		const t = { people: ['You', 'A'], mode: 'percent', values: { You: 40, A: 60 }, locked: ['You'] };
+		expect((balanceLine(t, 100, 'A', 70) as any).values).toEqual({ You: 30, A: 70 });
+	});
+	it('keeps an amount within the line', () => {
+		const t = { people: ['You', 'A', 'B'], mode: 'amount', values: { You: 10, A: 10, B: 10 } };
+		expect((balanceLine(t, 30, 'A', 99) as any).values).toEqual({ You: 0, A: 30, B: 0 });
+	});
+	it('gives the rounding rest to the last', () => {
+		const t = { people: ['You', 'A', 'B', 'C'], mode: 'amount', values: { You: 25, A: 25, B: 25, C: 25 } };
+		const r: any = balanceLine(t, 100, 'You', 0);
+		expect(r.values).toEqual({ You: 0, A: 33.33, B: 33.33, C: 33.34 });
+		expect(lineRest(r, 100)).toBe(0);
+	});
+	it('turns even into shares, and shares move nothing else', () => {
+		const r: any = balanceLine({ people: ['You', 'A'], mode: 'even' }, 100, 'A', 2);
+		expect([r.mode, r.values]).toEqual(['shares', { You: 1, A: 2 }]);
+		expect((balanceLine({ people: ['You', 'A'], mode: 'shares', values: { You: 1, A: 1 } }, 100, 'A', 3) as any).values).toEqual({ You: 1, A: 3 });
+	});
+	it('converts a mode keeping each one\'s rupees', () => {
+		expect((convertLine({ people: ['You', 'A', 'B'], mode: 'even' }, 100, 'percent') as any).values).toEqual({ You: 33.33, A: 33.33, B: 33.34 });
+		const t = { people: ['You', 'A'], mode: 'amount', values: { You: 25, A: 75 } };
+		expect((convertLine(t, 100, 'shares') as any).values).toEqual({ You: 1, A: 3 });
+		expect((convertLine(t, 200, 'percent') as any).values).toEqual({ You: 25, A: 75 });
+	});
+	it('reports the rest', () => {
+		expect(lineRest({ people: ['You', 'A'], mode: 'amount', values: { You: 25, A: 70 } }, 100)).toBe(5);
+		expect(lineRest({ people: ['You'], mode: 'even' }, 100)).toBe(0);
 	});
 });
