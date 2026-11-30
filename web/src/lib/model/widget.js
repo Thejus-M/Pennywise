@@ -623,7 +623,10 @@ function billParts(overviewEntry) {
   // The page itself says the bill is settled (the SBI reader sets "PAID" from the wording beside the
   // due lines): nothing is owed, whatever the statement figure still prints. This is the bank's page
   // saying so, so it is not the "BILL SENT" wait below.
-  var pageSaysPaid = String(overviewEntry.payment_status || "").toUpperCase() === "PAID"
+  // "PAID" (SBI) and "FULLY PAID" (HDFC, 2026-11-30: both cards paid, still shown as "not paid") are paid;
+  // "PARTIALLY PAID", "NOT PAID", "UNPAID" are not.
+  var statusText = String(overviewEntry.payment_status || "")
+  var pageSaysPaid = /\bPAID\b/i.test(statusText) && !/\b(NOT|UN|PART|PARTIAL|PARTLY|PARTIALLY)/i.test(statusText)
   if (pageSaysPaid && payNow > 0) payNow = 0
   // Money sitting in the card (paid more than was owed). ICICI's page then shows ₹0 outstanding, not a
   // negative figure, but its available limit is more than the card's limit: the extra is the credit
@@ -633,7 +636,9 @@ function billParts(overviewEntry) {
   var available = _money(parseCurrencyString(overviewEntry.available_limit))
   if (outstanding <= 0 && payNow >= 0 && limit > 0 && available > limit) payNow = _money(limit - available)
   var paidSince = Number(overviewEntry.paidSinceBill) || 0
-  var awaiting = !pageSaysPaid && !overviewEntry.unbilled_credits && payNow > 0 && paidSince > 0 && paidSince + 1 >= payNow
+  // credits the page already counts ("₹0.00" is none: the string alone looked like credits were there)
+  var creditsOnPage = Math.abs(_money(parseCurrencyString(overviewEntry.unbilled_credits))) > 0
+  var awaiting = !pageSaysPaid && !creditsOnPage && payNow > 0 && paidSince > 0 && paidSince + 1 >= payNow
 
   return {
     billThisMonth: hasBreakdown ? _money(parseCurrencyString(overviewEntry.last_statement_amount)) : 0,
@@ -1099,10 +1104,10 @@ function withPending(rows, pending, todayIso) {
 // The Receipts chip: { label, count (to link), filed, dim, tooltip }.
 var _INFO_GLYPH = "󰋽"
 var _TRANSFER_META = {
-  ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure" },
-  card:    { glyph: "󰿯", tag: "CARD BILL", pips: 2, tone: "accent", certainty: "sure" },
-  self:    { glyph: "󰓢", tag: "OWN NAME", pips: 2, tone: "accent", certainty: "fairly sure" },
-  missing: { glyph: "󰋗", tag: "ONE SIDE MISSING", pips: 1, tone: "amber", certainty: "a guess" },
+  ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure", why: "both sides carry the same UPI reference number" },
+  card:    { glyph: "󰿯", tag: "CARD BILL", pips: 2, tone: "accent", certainty: "sure", why: "the same amount within 3 days, with card-payment words; a card payment has no reference number both sides show, so a card bill is never 3" },
+  self:    { glyph: "󰓢", tag: "OWN NAME", pips: 2, tone: "accent", certainty: "fairly sure", why: "the payment names you, and the same amount arrived in another of your accounts" },
+  missing: { glyph: "󰋗", tag: "ONE SIDE MISSING", pips: 1, tone: "amber", certainty: "a guess", why: "the other side is not in the data yet (that bank is not fetched since)" },
   lone:    { glyph: "󰌷", tag: "ONE LEG SHOWN", pips: 0, tone: "dim", certainty: "" }
 }
 
@@ -1119,6 +1124,12 @@ function transferKind(x) {
 }
 
 function transferMeta(kind) { return _TRANSFER_META[kind] || null }
+
+// The tooltip of the match dots: "2 of 3 · sure: <why>".
+function transferPipsTip(meta) {
+  if (!meta || !(meta.pips > 0)) return ""
+  return meta.pips + " of 3 \u00b7 " + meta.certainty + ": " + (meta.why || "")
+}
 
 // "123456789012" -> "1234 5678 9012"
 function groupRef(ref) {
@@ -1652,7 +1663,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1727,5 +1738,6 @@ export const transactionNote = M.transactionNote;
 export const transferFeeOf = M.transferFeeOf;
 export const transferKind = M.transferKind;
 export const transferMeta = M.transferMeta;
+export const transferPipsTip = M.transferPipsTip;
 export const txnExplain = M.txnExplain;
 export const withPending = M.withPending;
