@@ -9,9 +9,22 @@ export class ApiError extends Error {
 	}
 }
 
+// A PC out of reach (the phone off the home Wi-Fi) does not answer at all: without a limit a request
+// hangs until the browser gives up (tens of seconds) and the page waits with it. A request past its
+// limit fails like any network error, so the app treats it as offline and keeps the saved data.
+const LIMIT_MS = { GET: 8_000, write: 30_000, snapshot: 20_000 };
+function limit(ms: number): AbortSignal | undefined {
+	try {
+		return AbortSignal.timeout(ms);
+	} catch {
+		return undefined; // an older browser: no limit
+	}
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
 	const res = await fetch(`/api${path}`, {
 		method,
+		signal: limit(method === 'GET' ? LIMIT_MS.GET : LIMIT_MS.write),
 		headers: body === undefined ? undefined : { 'content-type': 'application/json' },
 		body: body === undefined ? undefined : JSON.stringify(body),
 		credentials: 'same-origin'
@@ -44,7 +57,8 @@ export const api = {
 export async function getSnapshot(etag: string | null, part?: 'summary'): Promise<{ text: string; etag: string } | null> {
 	const res = await fetch(part ? `/api/snapshot?part=${part}` : '/api/snapshot', {
 		headers: etag ? { 'if-none-match': etag } : {},
-		credentials: 'same-origin'
+		credentials: 'same-origin',
+		signal: limit(LIMIT_MS.snapshot)
 	});
 	if (res.status === 304) return null;
 	if (res.status === 401) {

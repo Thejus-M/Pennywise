@@ -10,6 +10,8 @@
 	const amount = $derived(Math.abs(x.out?.amount ?? x.in?.amount ?? 0));
 	const fee = $derived(x.out?.transferFee ?? 0);
 	const pill = (t: any) => (t.ghost ? t.bank || 'other bank' : M.accountChipText(t, store.cardOverviews, store.accountNames));
+	// a side on the card face: the logo and ••last4, short enough never to be cut (the full name is in the panel)
+	const side = (t: any) => (t.ghost ? t.bank || 'other bank' : t.last4 ? '••' + t.last4 : pill(t));
 	const legs = $derived([x.out, x.in].filter((l: any) => l && !l.ghost));
 	const tagText = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 </script>
@@ -17,6 +19,7 @@
 <div class="wrap">
 	<div
 		class="row"
+		class:compact={store.wide}
 		class:current={open}
 		data-row
 		role="button"
@@ -36,28 +39,20 @@
 		<span class="avatar" aria-hidden="true">
 			<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
 		</span>
-		<span class="body">
-			<!-- line 1: what kind of transfer (the tag says it; the icon says "transfer"), the amount -->
-			<span class="r">
-				<span class="name">
-					{#if meta.tag}<span class="tag" class:amber={meta.tone === 'amber'} title={M.transferPipsTip(meta) || meta.certainty}>{tagText(meta.tag)}</span>{:else}Transfer{/if}
-					{#if meta.pips > 0}<span class="pips" title={M.transferPipsTip(meta)} aria-label={M.transferPipsTip(meta)}>{#each [0, 1, 2] as i (i)}<i class:on={i < meta.pips}></i>{/each}</span>{/if}
-					{#if x.isNew}<span class="tag new">new</span>{/if}
-					{#if fee > 0}<span class="tag" title="Bank charge, counted as spending">+<span class="num">₹{M.formatGrouped(fee)}</span> fee</span>{/if}
-				</span>
-				<span class="amt">₹{M.formatGrouped(amount)}</span>
-			</span>
-			<!-- line 2: each side, its account and under it the balance it was left with -->
-			<span class="route">
-				{#each [x.out, x.in] as l, k (k)}
-					{#if k === 1}<span class="arrow">→</span>{/if}
-					{#if l}
-						<span class="side">
-							<span class="leg" class:ghost={l.ghost}><BankMark bank={l.bank} size={10} /><span class="lt">{pill(l)}</span></span>
-							{#if l.balance != null}<span class="lbal bal">₹{M.formatGrouped(l.balance)}</span>{:else if l.accountType === 'credit'}<span class="lbal">card</span>{/if}
-						</span>
-					{/if}
-				{/each}
+		<!-- two lines, like a transaction row: the accounts and the amount; under each account the balance it
+		     was left with, and how the two sides were matched where a row shows its balance -->
+		<span class="body grid2">
+			{#each [x.out, x.in] as l, k (k)}
+				{#if k === 1}<span class="arrow" style="grid-column: 2; grid-row: 1">→</span>{/if}
+				<span class="leg" class:ghost={l?.ghost} style="grid-column: {k * 2 + 1}; grid-row: 1">{#if l}<BankMark bank={l.bank} size={10} /><span class="lt" title={pill(l)}>{side(l)}</span>{/if}</span>
+				<span class="lbal" class:bal={l?.balance != null} style="grid-column: {k * 2 + 1}; grid-row: 2">{l?.balance != null ? '₹' + M.formatGrouped(l.balance) : l?.accountType === 'credit' ? 'card' : ''}</span>
+			{/each}
+			<span class="amt" style="grid-column: 4; grid-row: 1">₹{M.formatGrouped(amount)}</span>
+			<span class="how" style="grid-column: 4; grid-row: 2" title={meta.tag ? tagText(meta.tag) + ' · ' + M.transferPipsTip(meta) : ''}>
+				{#if fee > 0}<span class="fee">+<span class="num">₹{M.formatGrouped(fee)}</span> fee ·</span>{/if}
+				{#if x.isNew}<span class="tag new">new</span>{/if}
+				<span class:amber={meta.tone === 'amber'}>{M.transferShortTag(M.transferKind(x))}</span>
+				{#if meta.pips > 0}<span class="pips" aria-label={M.transferPipsTip(meta)}>{#each [0, 1, 2] as i (i)}<i class:on={i < meta.pips}></i>{/each}</span>{/if}
 			</span>
 		</span>
 	</div>
@@ -125,22 +120,27 @@
 		display: grid;
 		gap: 3px;
 	}
-	.r {
-		display: flex;
+	/* accounts | arrow | accounts | amount, over: balance | | balance | how they matched */
+	.grid2 {
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+		column-gap: 8px;
+		row-gap: 3px;
 		align-items: center;
-		gap: 10px;
-		min-width: 0;
 	}
-	.r > :first-child {
-		flex: 1;
-		min-width: 0;
-	}
-	.name {
-		display: flex;
+	.how {
+		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 15px;
-		font-weight: 600;
+		justify-content: flex-end;
+		gap: 5px;
+		font-size: 12px;
+		color: var(--accent-text);
+		white-space: nowrap;
+	}
+	.how .amber {
+		color: var(--pending);
+	}
+	.fee {
+		color: var(--dim-2);
 	}
 	.amt {
 		flex: none;
@@ -148,20 +148,6 @@
 		font-size: 15px;
 		font-weight: 700;
 		color: var(--dim-1);
-	}
-	.route {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		align-items: start;
-		column-gap: 8px;
-		font-size: 13px;
-		color: var(--dim-1);
-	}
-	.side {
-		display: grid;
-		gap: 1px;
-		min-width: 0;
-		line-height: 1.5;
 	}
 	.pips {
 		display: inline-flex;
@@ -177,6 +163,9 @@
 		background: var(--accent);
 	}
 	.leg {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--fg);
 		display: flex;
 		white-space: nowrap;
 		align-items: center;
@@ -188,6 +177,8 @@
 	/* each side's balance after the transfer, as a row's "bal" */
 	.lbal {
 		min-width: 0;
+		font-family: var(--mono);
+		color: var(--dim-2);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -206,7 +197,8 @@
 	}
 	.arrow {
 		opacity: 0.7;
-		line-height: 1.5;
+		font-size: 14px;
+		line-height: 1.3;
 	}
 	.tag {
 		flex: none;
@@ -216,10 +208,6 @@
 		border-radius: 8px;
 		background: var(--chip);
 		color: var(--dim-1);
-	}
-	.tag.amber {
-		background: color-mix(in srgb, var(--pending) 18%, transparent);
-		color: var(--pending);
 	}
 	.tag.new {
 		background: var(--accent-container);
@@ -254,5 +242,37 @@
 			opacity: 0;
 			transform: translateY(-4px);
 		}
+	}
+	/* Desktop: the same 44px as a transaction row (TxnRow .row.compact) */
+	.row.compact {
+		min-height: 44px;
+		padding: 4px 10px;
+		gap: 10px;
+		border-radius: 10px;
+	}
+	.row.compact .avatar {
+		width: 32px;
+		height: 32px;
+	}
+	.row.compact .avatar svg {
+		width: 17px;
+		height: 17px;
+	}
+	.row.compact .grid2 {
+		row-gap: 0;
+		line-height: 1.3;
+	}
+	.row.compact .lbal,
+	.row.compact .how {
+		font-size: 12px;
+	}
+	.row.compact .amt,
+	.row.compact .leg {
+		font-size: 14px;
+	}
+	.row.compact .amt,
+	.row.compact .how {
+		min-width: 96px;
+		text-align: right;
 	}
 </style>

@@ -4,7 +4,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
-	import { api, setUnauthorizedHandler } from '#lib/api.ts';
+	import { api, load, setUnauthorizedHandler } from '#lib/api.ts';
 	import { applyPrefs, hideLabel, toggleAmounts } from '#lib/prefs.ts';
 	import Toasts from '#lib/ui/Toasts.svelte';
 	import Login from '#lib/sections/Login.svelte';
@@ -39,8 +39,8 @@
 		const el = document.getElementById('splash');
 		if (!el) return;
 		// let the logo finish its one play (the p draws, the balloon lifts: about 1.1 s from page start),
-		// even when the data is ready sooner
-		const wait = reduced() ? 0 : Math.max(0, 1150 - performance.now());
+		// even when the data is ready sooner; a reload shows no logo (app.html marks it quiet), so no wait
+		const wait = reduced() || el.classList.contains('quiet') ? 0 : Math.max(0, 1150 - performance.now());
 		setTimeout(() => {
 			el.classList.add('gone');
 			setTimeout(() => el.remove(), 400);
@@ -62,13 +62,19 @@
 	onMount(async () => {
 		applyPrefs();
 		setUnauthorizedHandler(() => (auth = 'out'));
+		// Data saved before (this device was logged in): draw it at once and ask the server in the
+		// background. An unreachable PC no longer holds the page on the logo; a logged-out session still
+		// shows the login (over the data, as a 401 later would).
+		const saved = !!load('pw.cachedAt');
+		if (saved) start();
 		try {
 			const s = await api.get<{ loggedIn: boolean }>('/session');
-			if (s.loggedIn) start();
-			else auth = 'out';
+			if (s.loggedIn) {
+				if (!saved) start();
+			} else auth = 'out';
 		} catch {
 			// Server not reachable: show the cached data read-only.
-			start();
+			if (!saved) start();
 			store.offline = true;
 		}
 	});

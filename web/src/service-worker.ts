@@ -52,7 +52,18 @@ sw.addEventListener('fetch', (event) => {
 		return res;
 	};
 	if (req.mode === 'navigate') {
-		event.respondWith(fetch(req).then(put).catch(async () => (await caches.match('/')) ?? Response.error()));
+		// The saved page at once (the PC may be out of reach: a network-first load waited for the browser
+		// to give up); the new page is fetched behind it for the next open. Nothing saved yet: the network.
+		event.respondWith(
+			caches.match('/').then((hit) => {
+				const net = fetch(req).then(put);
+				if (hit) {
+					event.waitUntil(net.catch(() => undefined));
+					return hit;
+				}
+				return net.catch(() => Response.error());
+			})
+		);
 		return;
 	}
 	// Hashed build files never change; others are refreshed in the background.
