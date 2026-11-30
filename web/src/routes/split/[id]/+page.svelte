@@ -11,6 +11,7 @@
 	import Header from '#lib/sections/Header.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
 	import ShareSheet from '#lib/split/ShareSheet.svelte';
+	import Stepper from '#lib/split/Stepper.svelte';
 	import { shareModel } from '#lib/split/share.ts';
 	import * as S from '#lib/split/state.ts';
 	import { matchPersonName, parseCashewSplit, personInitials, splitColor } from '#lib/split/maths.ts';
@@ -131,10 +132,6 @@
 	}
 
 	// ---- totals
-	function typed(name: string, v: string) {
-		const n = parseFloat(v.replace(/[₹,\s]/g, ''));
-		draft = S.setOverride(draft, name, Number.isFinite(n) ? n : null);
-	}
 	function creditFor(share: number) {
 		if (!t || t.onBill) return null;      // a bill not linked yet: paid back in cash only
 		const end = new Date(t.date);
@@ -339,15 +336,34 @@
 								<input type="checkbox" checked={on} onchange={() => (draft = S.toggle(draft, curLine.line, p))} />
 								<span class="av" style="--c:{on ? color(p) : 'var(--track)'}">{ini(p)}</span>
 								<span class="pname">{p === 'You' ? 'You' : p}</span>
-								{#if on && curTick.mode !== 'even' && curTick.people.length > 1}
-									<span class="vin"><input type="number" inputmode="decimal" min="0" step="any" value={curTick.values[p] ?? 0} onclick={(e) => e.preventDefault()} oninput={(e) => (draft = S.setValue(draft, curLine.line, p, Number(e.currentTarget.value)))} aria-label={p} /><span>{curTick.mode === 'percent' ? '%' : curTick.mode === 'shares' ? '×' : '₹'}</span></span>
+								{#if on && curTick.people.length > 1}
+									<!-- even shows 1 share each: a step makes it a split by shares -->
+									<Stepper label={p === 'You' ? 'Your part' : p} value={curTick.mode === 'even' ? 1 : (curTick.values[p] ?? 0)}
+										unit={curTick.mode === 'percent' ? '%' : curTick.mode === 'amount' ? '' : '×'} prefix={curTick.mode === 'amount' ? '₹' : ''}
+										max={curTick.mode === 'percent' ? 100 : curTick.mode === 'amount' ? curLine.amount : Infinity}
+										locked={(curTick.mode === 'percent' || curTick.mode === 'amount') && (curTick.locked ?? []).includes(p)}
+										onunlock={() => (draft = S.unlock(draft, curLine.line, p))}
+										onchange={(v) => (draft = S.setValue(draft, curLine.line, p, v, curLine.amount))} />
 								{/if}
 								<span class="pv">{on && !(curTick.mode === 'amount' && curTick.people.length > 1) ? r(lineShare(curTick, curLine, p)) : ''}</span>
 							</label>
 						</li>
 					{/each}
 				</ul>
-				{#if res?.lineErrors?.[curLine.line]}<p class="warn">{r(res.lineErrors[curLine.line])} of this line is not given to anyone.</p>{/if}
+				{#if (curTick.mode === 'percent' || curTick.mode === 'amount') && curTick.people.length > 1}
+					{@const left = S.rest(curTick, curLine.amount)}
+					{@const u = (n: number) => (curTick.mode === 'percent' ? M.formatGrouped(Math.round(n * 100) / 100) + '%' : r(n))}
+					<div class="rest" class:ok={Math.abs(left) < 0.01} role="status">
+						{#if Math.abs(left) < 0.01}<span>Adds up to {curTick.mode === 'percent' ? '100%' : r(curLine.amount)} ✓</span>
+						{:else}
+							<span><b>{u(Math.abs(left))}</b> {left > 0 ? 'left to give' : 'too much'}</span>
+							<span class="give">{left > 0 ? 'Give to' : 'Take from'}
+								{#each curTick.people as p (p)}<button class="chip" onclick={() => (draft = S.giveRest(draft, curLine.line, p, curLine.amount))}>{p === 'You' ? 'You' : p.split(' ')[0]}</button>{/each}
+							</span>
+						{/if}
+					</div>
+				{/if}
+				<p class="hint keys">↑ ↓ change a value · Shift ×10 · the others follow; 🔒 = set by hand</p>
 				{#snippet foot()}
 					<button class="btn" onclick={() => setLine(lineIx, order)}>Everyone</button>
 					<button class="btn" onclick={() => setLine(lineIx, ['You'])}>Only me</button>
@@ -398,7 +414,8 @@
 			<Sheet title={personSel} sub={sv ? (sv.settled ? 'Paid back' : 'Owes ' + r(sv.share)) : 'Not saved yet'} onclose={close}>
 				<label class="field-l">Total
 					<span class="tot">
-						<input inputmode="decimal" value={totalOf(personSel)} onchange={(e) => typed(personSel, e.currentTarget.value)} aria-label="Total" />
+						<Stepper label="Total" prefix="₹" max={paid} value={totalOf(personSel)} locked={draft.overrides[personSel] !== undefined}
+							onchange={(v) => (draft = S.setOverride(draft, personSel, v))} />
 						{#if draft.overrides[personSel] !== undefined}<button class="btn" onclick={() => (draft = S.setOverride(draft, personSel, null))}>Use the lines</button>{/if}
 					</span>
 				</label>
@@ -573,10 +590,6 @@
 	.pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.prow.new { color: var(--accent-text); }
 	.pv { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--dim-1); min-width: 64px; text-align: right; }
-	.vin { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 10px; background: var(--surface); color: var(--dim-3); font-size: 12px; }
-	.vin input { width: 56px; border: 0; background: none; color: var(--fg); font-family: var(--mono); font-size: 13px; font-weight: 700; text-align: right; }
-	.vin input:focus { outline: none; }
-	.vin:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 	.search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; margin-bottom: 8px; border-radius: 999px; background: var(--surface); color: var(--dim-3); }
 	.search:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 	.search input, .gname { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 14px; }
@@ -599,6 +612,17 @@
 	.map li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; font-size: 13px; }
 	.mn { display: grid; }
 	.warn { color: var(--debit); font-size: 12px; margin: 8px 0 0; }
+	.rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 10px 0 0; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--debit) 12%, transparent); color: var(--fg); font-size: 12px; }
+	.rest.ok { background: color-mix(in srgb, var(--credit) 12%, transparent); color: var(--credit); }
+	.rest b { font-family: var(--mono); }
+	.give { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--dim-2); }
+	.keys { margin: 8px 0 0; font-size: 11px; }
+	/* a narrow screen: the stepper gets its own row under the name, so the name keeps its room */
+	@media (max-width: 520px) {
+		.pick .prow:has(:global(.stp)) { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; }
+		.pick .prow :global(.stp) { order: 5; margin-left: 66px; }
+	}
+	@media (pointer: coarse) { .keys { display: none; } }
 	button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 	@media (max-width: 899px) { .btn { height: 44px; } .icon-btn { width: 44px; height: 44px; } .icon-btn.xs { width: 32px; height: 32px; } .srow { min-height: 48px; } .line { padding: 12px 8px; } .menu button { height: 44px; } }
 	@media (hover: none) { .line:hover, .srow:hover, .person:hover { background: none; } .line:active, .srow:active, .person:active { background: var(--fill-pressed); } }

@@ -2,11 +2,12 @@
 // Same shape the widget saves as txn.split.detail: {people, items: [{line, people, mode, values}], overrides}.
 // "You" is me. Every function returns a new draft; nothing is changed in place.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { cashewSplitToDetail, splitShares } from './maths';
+import { balanceLine, cashewSplitToDetail, convertLine, lineRest, splitShares, unlockLine } from './maths';
 
 export type Mode = 'even' | 'percent' | 'amount' | 'shares';
 export type Line = { line: number; description: string; amount: number; qty?: number | null; rate?: number | null };
-export type Tick = { line: number; people: string[]; mode: Mode; values: Record<string, number> };
+// locked: the people whose value was set by hand on this line (the others follow, see maths.balanceLine).
+export type Tick = { line: number; people: string[]; mode: Mode; values: Record<string, number>; locked?: string[] };
 export type Draft = { people: string[]; items: Tick[]; overrides: Record<string, number> };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -33,7 +34,7 @@ export function load(split: any, lines: Line[]): Draft {
 		items: lines.map((l) => {
 			const t = byLine[l.line];
 			return t
-				? { line: l.line, people: [...(t.people ?? [])], mode: (t.mode ?? 'even') as Mode, values: { ...(t.values ?? t.percents ?? {}) } }
+				? { line: l.line, people: [...(t.people ?? [])], mode: (t.mode ?? 'even') as Mode, values: { ...(t.values ?? t.percents ?? {}) }, locked: [...(t.locked ?? [])] }
 				: { line: l.line, people: [...all], mode: 'even' as Mode, values: {} };
 		})
 	};
@@ -57,7 +58,7 @@ export function removePerson(d: Draft, name: string): Draft {
 	return {
 		people: d.people.filter((n) => n !== name),
 		overrides: drop(d.overrides),
-		items: d.items.map((t) => ({ ...t, people: t.people.filter((n) => n !== name), values: drop(t.values) }))
+		items: d.items.map((t) => ({ ...t, people: t.people.filter((n) => n !== name), values: drop(t.values), locked: (t.locked ?? []).filter((n) => n !== name) }))
 	};
 }
 
@@ -71,38 +72,44 @@ export function toggle(d: Draft, line: number, name: string): Draft {
 		if (on) delete values[name];
 		else if (t.mode === 'shares') values[name] = 1;
 		else if (t.mode !== 'even') values[name] = 0;
+		const locked = (t.locked ?? []).filter((n) => n !== name);
 		const order = everyone(d);
 		const people = on ? t.people.filter((n) => n !== name) : order.filter((n) => n === name || t.people.includes(n));
-		return { ...t, people, values };
+		return { ...t, people, values, locked };
 	});
 }
 
 /** Every line: everyone (even), or all mine. */
 export function setAll(d: Draft, who: 'everyone' | 'mine'): Draft {
 	const people = who === 'everyone' ? everyone(d) : ['You'];
-	return { ...d, items: d.items.map((t) => ({ ...t, people: [...people], mode: 'even', values: {} })) };
+	return { ...d, items: d.items.map((t) => ({ ...t, people: [...people], mode: 'even', values: {}, locked: [] })) };
 }
 
-/** A new mode for a line, its fields starting from an even split of the line. */
+/** A new mode for a line; each person keeps the rupees they have (from even: an even split). */
 export function setMode(d: Draft, line: number, amount: number, mode: Mode): Draft {
-	return tick(d, line, (t) => {
-		const n = t.people.length;
-		const values: Record<string, number> = {};
-		if (n && mode !== 'even') {
-			const total = mode === 'percent' ? 100 : mode === 'amount' ? amount : n;
-			let left = r2(total);
-			t.people.forEach((p, i) => {
-				const v = mode === 'shares' ? 1 : i === n - 1 ? r2(left) : r2(total / n);
-				values[p] = v;
-				left = r2(left - v);
-			});
-		}
-		return { ...t, mode, values };
-	});
+	return tick(d, line, (t) => ({ line: t.line, ...(convertLine(t, amount, mode) as any) }));
 }
 
-export function setValue(d: Draft, line: number, name: string, v: number): Draft {
-	return tick(d, line, (t) => ({ ...t, values: { ...t.values, [name]: Math.max(0, Number(v) || 0) } }));
+/**
+ * One person's value on a line (a stepper step or a typed number). On a % or ₹ line the others not set
+ * by hand move so the line still adds up (`amount` = the line's rupees); even becomes shares.
+ */
+export function setValue(d: Draft, line: number, name: string, v: number, amount = 0): Draft {
+	return tick(d, line, (t) => ({ line: t.line, ...(balanceLine(t, amount, name, Math.max(0, Number(v) || 0)) as any) }));
+}
+
+/** A value back to following the others. */
+export const unlock = (d: Draft, line: number, name: string): Draft => tick(d, line, (t) => unlockLine(t, name) as Tick);
+
+/** What a % or ₹ line has not given yet (in % or ₹; negative = too much). */
+export const rest = (t: Tick, amount: number): number => lineRest(t, amount);
+
+/** The rest of a line to one person (their value grows by it, or shrinks when too much is given). */
+export function giveRest(d: Draft, line: number, name: string, amount: number): Draft {
+	return tick(d, line, (t) => {
+		const v = Math.max(0, Math.round(((Number(t.values[name]) || 0) + lineRest(t, amount)) * 100) / 100);
+		return { ...t, values: { ...t.values, [name]: v } };
+	});
 }
 
 /** A typed total for one person (null = back to what the lines give). */

@@ -36,6 +36,18 @@ describe('splitter state', () => {
 		d = S.setValue(d, 1, 'A', 2);
 		expect(S.work(d, LINES, 100).shares.A).toBeCloseTo(30 + 40 / 3, 1);
 	});
+	it('a changed % or ₹ keeps the line adding up; rest and give rest', () => {
+		let d = S.addPerson(S.addPerson(S.load(null, LINES), 'A'), 'B');
+		d = S.setMode(d, 1, 60, 'amount');
+		d = S.setValue(d, 1, 'A', 30, 60);
+		expect([d.items[0].values, d.items[0].locked]).toEqual([{ You: 15, A: 30, B: 15 }, ['A']]);
+		d = S.unlock(d, 1, 'A');
+		expect(d.items[0].locked).toEqual([]);
+		d = S.toggle(d, 1, 'B');
+		expect(S.rest(d.items[0], 60)).toBe(15);
+		d = S.giveRest(d, 1, 'You', 60);
+		expect([d.items[0].values, S.rest(d.items[0], 60)]).toEqual([{ You: 30, A: 30 }, 0]);
+	});
 	it('save: amounts per person and the detail; nobody else = unsplit; not adding up = null', () => {
 		let d = S.addPerson(S.load(null, LINES), 'A');
 		expect(S.savePayload(d, LINES, 110)).toEqual({ people: [{ person: 'A', amount: 55 }], detail: d });

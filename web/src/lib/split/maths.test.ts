@@ -164,7 +164,7 @@ describe('balanceLine', () => {
 	});
 	it('converts a mode keeping each one\'s rupees', () => {
 		expect((convertLine({ people: ['You', 'A', 'B'], mode: 'even' }, 100, 'percent') as any).values).toEqual({ You: 33.33, A: 33.33, B: 33.34 });
-		const t = { people: ['You', 'A'], mode: 'amount', values: { You: 25, A: 75 } };
+		const t = { line: 4, people: ['You', 'A'], mode: 'amount', values: { You: 25, A: 75 } };
 		expect((convertLine(t, 100, 'shares') as any).values).toEqual({ You: 1, A: 3 });
 		expect((convertLine(t, 200, 'percent') as any).values).toEqual({ You: 25, A: 75 });
 	});

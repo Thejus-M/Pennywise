@@ -299,7 +299,7 @@ export function convertLine(tick, amount, mode) {
   var A = Math.max(0, Number(amount) || 0)
   if (mode === "even" || !who.length) return { people: who, mode: mode, values: {}, locked: [] }
   var rupees = {}
-  lineShares({ items: [Object.assign({ line: 0 }, tick)] }, 0, A).forEach(function (x) { rupees[x.name] = x.amount })
+  lineShares({ items: [Object.assign({}, tick, { line: 0 })] }, 0, A).forEach(function (x) { rupees[x.name] = x.amount })
   if (!Object.keys(rupees).length) who.forEach(function (n) { rupees[n] = A / who.length })
   var vals = {}
   if (mode === "shares") {
