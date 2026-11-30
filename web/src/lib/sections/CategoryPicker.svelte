@@ -58,6 +58,7 @@
 	.picker {
 		display: grid;
 		gap: calc(6 * var(--dp));
+		container-type: inline-size;
 	}
 	.grid {
 		display: grid;
@@ -69,9 +70,18 @@
 	.three {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+	/* a narrow place (a phone): three across, so names like "Subscriptions" fit without breaking */
+	@container (max-width: 440px) {
+		.four {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	.tile {
 		display: grid;
 		justify-items: center;
+		/* the ring and the name from the top: every ring and every first line in a row on one line,
+		   whatever a name's length */
+		align-content: start;
 		gap: calc(3 * var(--dp));
 		padding: calc(6 * var(--dp)) calc(2 * var(--dp));
 		border-radius: var(--radius);
@@ -96,7 +106,12 @@
 	.name {
 		text-align: center;
 		line-height: 1.15;
-		overflow-wrap: anywhere;
+		/* break between words only ("Entertainme-nt" never); a word too long for its tile is cut */
+		overflow-wrap: normal;
+		word-break: normal;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.more {
 		color: var(--dim-2);
