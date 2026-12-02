@@ -38,6 +38,7 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "person-remove",
     "person-rename",
     "cashew-unsynced",
+    "cashew-account-set",
     "cashew-verify",
     "group-save",
     "group-delete",

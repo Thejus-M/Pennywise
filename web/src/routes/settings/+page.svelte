@@ -17,6 +17,57 @@
 	import { M } from '#lib/store.svelte.ts';
 	import { ago, freshnessText } from '#lib/insights.ts';
 	import { hideMode, setHideMode, type HideMode } from '#lib/prefs.ts';
+	import Sheet from '#lib/split/Sheet.svelte';
+
+	// A secret change (bank passwords, the calendar link, the app password) asks for the password again;
+	// the server then allows secret changes from this browser for 5 minutes.
+	let reauthRetry = $state<(() => Promise<void>) | null>(null);
+	let reauthPw = $state('');
+	let reauthErr = $state('');
+	async function guarded(fn: () => Promise<void>) {
+		try {
+			await fn();
+		} catch (e) {
+			const m = (e as Error).message;
+			if (m.startsWith('reauth')) { reauthPw = ''; reauthErr = ''; reauthRetry = fn; return; }
+			store.toast(m, 'debit');
+		}
+	}
+	async function sendReauth() {
+		try {
+			await api.post('/reauth', { password: reauthPw });
+			const f = reauthRetry;
+			reauthRetry = null;
+			reauthPw = '';
+			if (f) await guarded(f);
+		} catch (e) {
+			reauthErr = (e as Error).message;
+		}
+	}
+
+	// Cashew: which Cashew account each bank account's rows go to
+	let cashewAcc = $state<{ accounts: any[]; wallets: string[] } | null>(null);
+	async function loadCashewAcc() {
+		cashewAcc = await api.get<any>('/cashew/accounts').catch(() => null);
+	}
+	// developer mode and Cashew come in with /about: load the list once they are known
+	let cashewAsked = false;
+	$effect(() => {
+		if (store.cashewTracks && !cashewAsked) { cashewAsked = true; loadCashewAcc(); }
+	});
+	async function setCashewAcc(id: string, name: string) {
+		try {
+			await api.post('/txdb', { args: ['cashew-account-set', id, ...(name ? [name] : [])] });
+			await loadCashewAcc();
+			store.toast('Saved. The next Cashew sync uses it.', 'credit');
+		} catch (e) {
+			store.toast((e as Error).message, 'debit');
+		}
+	}
+
+	// Security
+	let newPw = $state('');
+	let newPw2 = $state('');
 
 	let theme = $state(getPref('theme'));
 	// Hide amounts: the same setting as the eye in the sidebar (and H).
@@ -40,14 +91,15 @@
 			.sort((a: any, b: any) => a.dueDate.localeCompare(b.dueDate))
 			.slice(0, 3)
 	);
-	let cal = $state<{ enabled: boolean; token: string | null; amounts: boolean } | null>(null);
+	let cal = $state<{ enabled: boolean; token: string | null; tokenHint?: string; amounts: boolean } | null>(null);
 	const calUrl = $derived(cal?.token ? `${location.origin}/api/calendar.ics?token=${cal.token}` : '');
 	async function setCal(body: Record<string, boolean>) {
-		try {
-			cal = await api.post('/calendar', body);
-		} catch (e) {
-			store.toast((e as Error).message, 'debit');
-		}
+		await guarded(async () => {
+			const keep = cal?.token ?? null;
+			const c: any = await api.post('/calendar', body);
+			// the server sends the link once, when it is made; keep it on screen for this visit
+			cal = { ...c, token: c.token ?? (c.enabled ? keep : null) };
+		});
 	}
 	async function copyCal() {
 		try {
@@ -60,6 +112,7 @@
 
 	onMount(async () => {
 		api.get<any>('/calendar').then((c) => (cal = c)).catch(() => null);
+
 		await store.loadBanks();
 		for (const b of store.banks) dirs[b.id] = b.dir ?? defaultDir(b.id);
 		about = await api.get('/about').catch(() => null);
@@ -70,6 +123,8 @@
 		['look', 'Look'],
 		['banks', 'Banks'],
 		['calendar', 'Calendar'],
+		...(store.cashewTracks ? [['cashew', 'Cashew accounts']] : []),
+		['security', 'Security'],
 		['about', 'Privacy & about'],
 		...(store.developer ? [['developer', 'Developer']] : [])
 	]);
@@ -102,14 +157,28 @@
 	}
 	async function saveEnv(id: string) {
 		const v = Object.fromEntries(Object.entries(values[id] ?? {}).filter(([, x]) => x !== undefined));
-		try {
+		await guarded(async () => {
 			await api.post(`/banks/${id}/env`, { values: v });
 			values[id] = {};
 			store.toast('Login settings saved.', 'credit');
 			await store.loadBanks();
-		} catch (e) {
-			store.toast((e as Error).message, 'debit');
-		}
+		});
+	}
+	async function changePassword() {
+		if (newPw.length < 8) return store.toast('Use at least 8 characters.', 'debit');
+		if (newPw !== newPw2) return store.toast('The two passwords differ.', 'debit');
+		await guarded(async () => {
+			await api.post('/password', { password: newPw });
+			newPw = newPw2 = '';
+			store.toast('Password changed. Other browsers and phones must log in again.', 'credit');
+		});
+	}
+	async function signOutAll() {
+		if (!confirm('Sign out every browser and phone? This one stays signed in.')) return;
+		await guarded(async () => {
+			await api.post('/sign-out-all', {});
+			store.toast('Signed out everywhere else.', 'credit');
+		});
 	}
 	async function install(id: string) {
 		try {
@@ -309,14 +378,19 @@
 						<ol class="steps">
 							<li>
 								<b>Copy the link.</b>
-								<span class="link-row">
-									<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar link" />
-									<button class="btn primary" onclick={copyCal}>Copy link</button>
-								</span>
+								{#if calUrl}
+									<span class="link-row">
+										<input class="feed" readonly value={calUrl} onfocus={(e) => (e.currentTarget as HTMLInputElement).select()} aria-label="Calendar link" />
+										<button class="btn primary" onclick={copyCal}>Copy link</button>
+									</span>
+									<span class="hint">The link is shown this once. It holds a key: keep it to yourself.</span>
+								{:else}
+									<span class="hint">The link ends in …{cal.tokenHint}. It is hidden after it is made. Use New link below to see a link again.</span>
+								{/if}
 							</li>
 							<li>
 								<b>Add it to your calendar as a subscription.</b>
-								<span class="hint">Google Calendar: on calendar.google.com, Other calendars › + › From URL, paste. iPhone: Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar, paste. On this PC: <a class="inline" href={calUrl.replace(/^https?:/, 'webcal:')}>open it in your calendar app</a>.</span>
+								<span class="hint">Google Calendar: on calendar.google.com, Other calendars › + › From URL, paste. iPhone: Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar, paste.{#if calUrl} On this PC: <a class="inline" href={calUrl.replace(/^https?:/, 'webcal:')}>open it in your calendar app</a>.{/if}</span>
 							</li>
 							<li>
 								<b>Keep this PC reachable.</b>
@@ -329,6 +403,51 @@
 						</div>
 					{/if}
 				{/if}
+			</section>
+
+			{#if store.cashewTracks}
+			<!-- ---- Cashew accounts -->
+			<section id="cashew" class="card stagger-in" style="--i: 3">
+				<h2>Cashew accounts</h2>
+				<p class="lead">Each bank account's payments go to one account in Cashew. Pick the Cashew account by its name in Cashew. The list of names comes from the last Cashew sync.</p>
+				{#if cashewAcc}
+					<datalist id="cashew-wallets">{#each cashewAcc.wallets as w (w)}<option value={w}></option>{/each}</datalist>
+					<ul class="cmap">
+						{#each cashewAcc.accounts.filter((a: any) => !a.closed) as a (a.id)}
+							{@const missing = a.wallet && cashewAcc.wallets.length && !cashewAcc.wallets.includes(a.wallet)}
+							<li>
+								<span class="cm-bank"><BankMark bank={a.bank} size={12} /><b>{a.name || a.bank}</b><span class="hint">{a.type === 'credit' ? 'card' : 'account'} ••{a.last4}</span></span>
+								<span class="cm-arrow" aria-hidden="true">→</span>
+								<input class="cm-in" list="cashew-wallets" value={a.wallet} placeholder="No Cashew account" aria-label="Cashew account for {a.bank} ••{a.last4}"
+									onchange={(e) => setCashewAcc(a.id, (e.currentTarget as HTMLInputElement).value.trim())} />
+								{#if a.override}<button class="link" onclick={() => setCashewAcc(a.id, '')} title="Back to {a.default || 'none'}">Reset</button>{/if}
+								{#if missing}<span class="warn-t">Cashew has no account with this name</span>{:else if !a.wallet}<span class="warn-t">Not sent to Cashew</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="hint">Loading…</p>
+				{/if}
+			</section>
+			{/if}
+
+			<!-- ---- Security -->
+			<section id="security" class="card stagger-in" style="--i: 3">
+				<h2>Security</h2>
+				<p class="lead">Bank passwords and keys are never shown again after you save them. Changing one asks for your pennywise password, and works only over https. Each change is written to a log on this PC (the name of the setting, never the value).</p>
+				<div class="set">
+					<div class="what"><span class="name">Change the pennywise password</span><span class="hint">Other browsers and phones then log in again.</span></div>
+				</div>
+				<div class="pw-row">
+					<input type="password" autocomplete="new-password" placeholder="New password" bind:value={newPw} aria-label="New password" />
+					<input type="password" autocomplete="new-password" placeholder="Same again" bind:value={newPw2} aria-label="New password again" />
+					<button class="btn" disabled={!newPw} onclick={changePassword}>Change</button>
+				</div>
+				<div class="set top-rule">
+					<div class="what"><span class="name">Sign out everywhere</span><span class="hint">Every other browser and phone must log in again. Use it if a phone is lost.</span></div>
+					<button class="btn quiet" onclick={signOutAll}>Sign out all</button>
+				</div>
+				<p class="hint">Log: ~/.local/state/penniwise/audit.log</p>
 			</section>
 
 			<!-- ---- Privacy & about -->
@@ -362,7 +481,34 @@
 	</div>
 </main>
 
+{#if reauthRetry}
+	<Sheet title="Your password" sub="Type your pennywise password to change this setting." onclose={() => (reauthRetry = null)}>
+		<form onsubmit={(e) => { e.preventDefault(); sendReauth(); }}>
+			<!-- svelte-ignore a11y_autofocus -->
+			<input class="reauth-in" type="password" autocomplete="current-password" bind:value={reauthPw} aria-label="Password" autofocus />
+			{#if reauthErr}<p class="warn-t">{reauthErr}</p>{/if}
+		</form>
+		{#snippet foot()}
+			<span class="grow"></span>
+			<button class="btn" onclick={() => (reauthRetry = null)}>Cancel</button>
+			<button class="btn primary" disabled={!reauthPw} onclick={sendReauth}>Continue</button>
+		{/snippet}
+	</Sheet>
+{/if}
+
 <style>
+	.cmap { list-style: none; margin: 8px 0 0; padding: 0; }
+	.cmap li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--sep); }
+	.cm-bank { display: flex; align-items: center; gap: 6px; min-width: 0; }
+	.cm-bank b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.cm-arrow { color: var(--dim-2); }
+	.cm-in, .pw-row input, .reauth-in { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--sep); border-radius: 10px; background: var(--chip); color: var(--fg); font: inherit; }
+	.reauth-in { width: 100%; box-sizing: border-box; }
+	.warn-t { grid-column: 1 / -1; color: var(--pending); font-size: 12px; }
+	.pw-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+	.pw-row input { flex: 1 1 160px; }
+	@media (max-width: 560px) { .cmap li { grid-template-columns: minmax(0, 1fr) auto; } .cm-arrow { display: none; } .cm-in { grid-column: 1 / -1; } }
+
 	.page {
 		width: min(100%, 640px);
 		margin: 0 auto;

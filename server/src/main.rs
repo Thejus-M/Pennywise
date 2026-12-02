@@ -58,6 +58,8 @@ struct App {
     secure: bool,
     /// Saved bank secrets, masked in every event sent to the browser (job and fetch logs).
     secrets: std::sync::RwLock<Vec<String>>,
+    /// Sessions that typed the password again in the last 5 minutes: they may change secrets.
+    elevated: Mutex<std::collections::HashMap<String, std::time::Instant>>,
 }
 
 type Shared = Arc<App>;
@@ -180,6 +182,7 @@ async fn serve(cfg_path: PathBuf) {
         throttle: Mutex::new(auth::Throttles::default()),
         jobs: Mutex::new(Default::default()),
         secrets: std::sync::RwLock::new(Vec::new()),
+        elevated: Mutex::new(Default::default()),
     });
     for b in &app.cfg.read().await.banks {
         fetch::fix_env_perms(&b.dir);
@@ -245,6 +248,10 @@ fn routes(app: Shared) -> Router {
         .nest("/dev", dev_routes(app.clone()))
         .route("/logout", post(logout))
         .route("/calendar", get(calendar_get).post(calendar_set))
+        .route("/reauth", post(reauth))
+        .route("/password", post(password_set))
+        .route("/sign-out-all", post(sign_out_all))
+        .route("/cashew/accounts", get(cashew_accounts))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
         .layer(middleware::from_fn(same_origin))
         .route("/calendar.ics", get(calendar_feed))
@@ -267,10 +274,13 @@ fn dev_routes(app: Shared) -> Router<Shared> {
 
 // ---- calendar feed (BC8) --------------------------------------------------
 
+/// The calendar link holds a secret token: it is sent once, when it is made or replaced, and only its last
+/// 4 letters after that.
 async fn calendar_get(State(app): State<Shared>) -> Json<Value> {
     let cfg = app.cfg.read().await;
     let on = !cfg.calendar_token.is_empty();
-    Json(json!({ "enabled": on, "token": if on { json!(cfg.calendar_token) } else { Value::Null }, "amounts": cfg.calendar_amounts }))
+    let hint = if on { cfg.calendar_token.chars().rev().take(4).collect::<String>().chars().rev().collect::<String>() } else { String::new() };
+    Json(json!({ "enabled": on, "token": Value::Null, "tokenHint": hint, "amounts": cfg.calendar_amounts }))
 }
 
 #[derive(Deserialize)]
@@ -283,10 +293,16 @@ struct CalendarBody {
 async fn calendar_set(
     State(app): State<Shared>,
     plain: Option<axum::Extension<PlainHttp>>,
+    headers: HeaderMap,
     Json(body): Json<CalendarBody>,
 ) -> ApiResult<Json<Value>> {
-    if plain.is_some() && (body.enabled == Some(true) || body.rotate == Some(true)) {
+    let makes = body.enabled == Some(true) || body.rotate == Some(true);
+    if plain.is_some() && makes {
         return Err(ApiError(StatusCode::FORBIDDEN, "Open pennywise over https to make a calendar link.".into()));
+    }
+    if makes {
+        need_elevated(&app, &headers).await?;
+        audit("calendar link made", "calendar_token");
     }
     {
         let mut cfg = app.cfg.write().await;
@@ -301,7 +317,11 @@ async fn calendar_set(
         }
         cfg.save(&app.cfg_path).map_err(bad)?;
     }
-    Ok(calendar_get(State(app)).await)
+    let mut v = calendar_get(State(app.clone())).await.0;
+    if makes {
+        v["token"] = json!(app.cfg.read().await.calendar_token);   // this once
+    }
+    Ok(Json(v))
 }
 
 #[derive(Deserialize)]
@@ -357,6 +377,130 @@ fn chrono_stamp_at(offset_secs: i64) -> String {
 }
 
 // ---- auth -----------------------------------------------------------------
+
+// ---- security: password again before secrets, audit log -----------------------------------
+
+const ELEVATED_FOR: Duration = Duration::from_secs(300);
+
+/// A secret change needs the password typed again in the last 5 minutes (POST /api/reauth).
+async fn need_elevated(app: &Shared, headers: &HeaderMap) -> ApiResult<()> {
+    let tok = auth::cookie_from(headers).unwrap_or_default();
+    let mut el = app.elevated.lock().await;
+    el.retain(|_, t| t.elapsed() < ELEVATED_FOR);
+    if el.contains_key(&tok) {
+        Ok(())
+    } else {
+        Err(ApiError(StatusCode::FORBIDDEN, "reauth: type your password again to change this".into()))
+    }
+}
+
+/// One line per security event (time, action, which setting): never a value. ~/.local/state/penniwise/audit.log, 0600.
+fn audit(action: &str, what: &str) {
+    use std::io::Write;
+    let Some(home) = std::env::var_os("HOME") else { return };
+    let dir = PathBuf::from(home).join(".local/state/penniwise");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("audit.log");
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    if let Ok(mut f) = o.open(&path) {
+        let t = chrono_now();
+        let _ = writeln!(f, "{t}  {action}  {what}");
+    }
+}
+
+fn chrono_now() -> String {
+    let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    format!("unix:{s}")
+}
+
+#[derive(Deserialize)]
+struct ReauthBody {
+    password: String,
+}
+
+async fn reauth(
+    State(app): State<Shared>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<ReauthBody>,
+) -> ApiResult<Json<Value>> {
+    let addr = peer.ip().to_string();
+    let mut throttle = app.throttle.lock().await;
+    if let Some(wait) = throttle.wait_left(&addr) {
+        return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
+    }
+    let hash = app.cfg.read().await.password_hash.clone();
+    let pw = body.password;
+    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &pw)).await.unwrap_or(false);
+    if !ok {
+        throttle.fail(&addr);
+        audit("password check failed", &addr);
+        return Err(ApiError(StatusCode::UNAUTHORIZED, "Wrong password.".into()));
+    }
+    throttle.ok(&addr);
+    let tok = auth::cookie_from(&headers).unwrap_or_default();
+    app.elevated.lock().await.insert(tok, std::time::Instant::now());
+    audit("password checked", &addr);
+    Ok(Json(json!({ "ok": true, "seconds": ELEVATED_FOR.as_secs() })))
+}
+
+#[derive(Deserialize)]
+struct PasswordBody {
+    password: String,
+}
+
+/// A new password. The session secret changes too, so every other browser is signed out.
+async fn password_set(
+    State(app): State<Shared>,
+    plain: Option<axum::Extension<PlainHttp>>,
+    headers: HeaderMap,
+    Json(body): Json<PasswordBody>,
+) -> ApiResult<Response> {
+    if plain.is_some() {
+        return Err(ApiError(StatusCode::FORBIDDEN, "Open pennywise over https to change the password.".into()));
+    }
+    need_elevated(&app, &headers).await?;
+    if body.password.chars().count() < 8 {
+        return Err(bad("Use at least 8 characters."));
+    }
+    let pw = body.password;
+    let hash = tokio::task::spawn_blocking(move || auth::hash_password(&pw)).await.map_err(|e| bad(e.to_string()))?;
+    let mut cfg = app.cfg.write().await;
+    cfg.password_hash = hash;
+    cfg.session_secret = auth::new_secret();
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    app.elevated.lock().await.clear();
+    audit("password changed", "password_hash, session_secret");
+    let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
+    Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
+}
+
+/// Sign out every browser and phone: a new session secret; this browser gets a new cookie.
+async fn sign_out_all(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Response> {
+    need_elevated(&app, &headers).await?;
+    let mut cfg = app.cfg.write().await;
+    cfg.session_secret = auth::new_secret();
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    app.elevated.lock().await.clear();
+    audit("signed out everywhere", "session_secret");
+    let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
+    Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
+}
+
+/// Each bank account and the Cashew account its rows go to (txdb cashew-accounts).
+async fn cashew_accounts(State(app): State<Shared>) -> ApiResult<Json<Value>> {
+    if !app.cfg.read().await.module_on("cashew") {
+        return Err(bad("Cashew is not turned on in Settings (developer mode)."));
+    }
+    let out = app.txdb.run(&["cashew-accounts".to_string()]).await.map_err(bad)?;
+    serde_json::from_slice::<Value>(&out).map(Json).map_err(|e| bad(e.to_string()))
+}
 
 /// Set on requests that came in on the plain-HTTP listener while HTTPS also runs.
 #[derive(Clone, Copy)]
@@ -684,9 +828,11 @@ struct EnvBody {
 async fn bank_env(
     State(app): State<Shared>,
     plain: Option<axum::Extension<PlainHttp>>,
+    headers: HeaderMap,
     Path(id): Path<String>,
     Json(body): Json<EnvBody>,
 ) -> ApiResult<Json<Value>> {
+    need_elevated(&app, &headers).await?;
     let cfg = app.cfg.read().await;
     let bank = cfg.bank(&id).ok_or_else(|| bad("add the bank first"))?;
     let kind = bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
@@ -694,6 +840,7 @@ async fn bank_env(
         return Err(ApiError(StatusCode::FORBIDDEN, "Open pennywise over https (port of tls_listen) to change bank passwords.".into()));
     }
     fetch::write_env(bank, kind, &body.values).map_err(bad)?;
+    audit("bank settings saved", &format!("{id}: {}", body.values.keys().cloned().collect::<Vec<_>>().join(", ")));
     let view = fetch::env_view(bank, kind);
     drop(cfg);
     app.reload_secrets().await;
