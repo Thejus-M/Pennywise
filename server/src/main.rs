@@ -171,7 +171,7 @@ async fn serve(cfg_path: PathBuf) {
     let (events, _) = broadcast::channel(2048);
     let app = Arc::new(App {
         cfg_path,
-        secure: tls.is_some() && tls_listen.is_none(),
+        secure: tls.is_some(),
         cfg: RwLock::new(cfg),
         txdb,
         snap: RwLock::new(None),
@@ -209,16 +209,19 @@ async fn serve(cfg_path: PathBuf) {
         let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
         axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();
     };
-    match (tls, tls_listen) {
-        // plain HTTP on `listen` and HTTPS on `tls_listen` (the phone PWA needs HTTPS)
-        (Some((cert, key)), Some(tl)) => {
-            let taddr: std::net::SocketAddr = tl.parse().expect("tls_listen address like 0.0.0.0:8788");
-            // the plain listener is marked: secret changes (bank passwords, calendar link) are refused there
-            let plain = router.clone().layer(axum::Extension(PlainHttp));
-            tokio::join!(serve_http(addr, plain), serve_tls(taddr, cert, key, router));
+    // With a certificate: HTTPS only, on `listen`. No plain-HTTP port (`tls_listen` is no longer used).
+    match tls {
+        Some((cert, key)) => {
+            if let Some(tl) = tls_listen {
+                println!("tls_listen ({tl}) is not used any more: HTTPS runs on {addr}");
+            }
+            let router = router.layer(axum::middleware::map_response(|mut r: Response| async move {
+                r.headers_mut().insert("strict-transport-security", HeaderValue::from_static("max-age=31536000"));
+                r
+            }));
+            serve_tls(addr, cert, key, router).await
         }
-        (Some((cert, key)), None) => serve_tls(addr, cert, key, router).await,
-        (None, _) => serve_http(addr, router).await,
+        None => serve_http(addr, router.layer(axum::Extension(PlainHttp))).await,
     }
 }
 

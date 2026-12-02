@@ -26,7 +26,8 @@ pub struct Config {
     pub tls_cert: Option<PathBuf>,
     #[serde(default)]
     pub tls_key: Option<PathBuf>,
-    /// With `tls_cert`/`tls_key`: also serve HTTPS on this address (e.g. `0.0.0.0:8788`) while `listen`
+    /// Not used any more: with `tls_cert`/`tls_key`, HTTPS runs on `listen` only. Kept so old configs load.
+    /// (Was: also serve HTTPS on this address (e.g. `0.0.0.0:8788`) while `listen`
     /// stays plain HTTP. Without it, `listen` itself is HTTPS.
     #[serde(default)]
     pub tls_listen: Option<String>,
