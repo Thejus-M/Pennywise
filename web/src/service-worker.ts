@@ -5,7 +5,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // The app shell and the files the page loads first are stored at install,
 // so a cold start on the phone opens from the cache. Hashed build files
 // change names on each build, so old ones are simply never asked for.
-const CACHE = 'pw-shell-v4';
+const CACHE = 'pw-shell-v5';
 const IMG = 'pw-img-v1';
 
 /** The page and every /_app/ file it names (scripts, styles, preloads). */
@@ -75,8 +75,11 @@ sw.addEventListener('fetch', (event) => {
 			caches.match('/').then((hit) => {
 				const net = fetch(req).then(put);
 				if (hit) {
+					// The new page when the PC answers within 1.5 s (a saved page from an older build names
+					// script files the new build no longer has); else the saved page at once.
 					event.waitUntil(net.catch(() => undefined));
-					return hit;
+					const late = new Promise<Response>((ok) => setTimeout(() => ok(hit), 1500));
+					return Promise.race([net.then((r) => (r.ok ? r : hit)).catch(() => hit), late]);
 				}
 				return net.catch(() => Response.error());
 			})

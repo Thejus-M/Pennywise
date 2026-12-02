@@ -104,8 +104,37 @@
 		}
 	}
 
+	// A page saved by the service worker from an older build asks for script files the new build no
+	// longer has (a route then fails to open, and the page looked offline). Drop the saved page and load
+	// the new one, once per tab.
+	function staleBuild() {
+		try {
+			if (sessionStorage.getItem('pw:staleReload')) return;
+			sessionStorage.setItem('pw:staleReload', '1');
+		} catch {
+			/* no storage: reload anyway */
+		}
+		const done = () => location.reload();
+		if ('caches' in window) caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pw-shell')).map((k) => caches.delete(k)))).then(done, done);
+		else done();
+	}
+	const STALE = /dynamically imported module|Importing a module script failed|Unable to preload CSS|error loading dynamically/i;
 	onMount(async () => {
 		applyPrefs();
+		window.addEventListener('vite:preloadError', (e) => {
+			e.preventDefault();
+			staleBuild();
+		});
+		window.addEventListener('unhandledrejection', (e) => {
+			if (STALE.test(String((e.reason as Error)?.message ?? e.reason))) staleBuild();
+		});
+		setTimeout(() => {
+			try {
+				sessionStorage.removeItem('pw:staleReload');
+			} catch {
+				/* ignore */
+			}
+		}, 15_000);
 		setUnauthorizedHandler(() => (auth = L.hasLock() && !L.unlocked() ? 'locked' : 'out'));
 		if (L.hasLock() && !L.unlocked()) {
 			auth = 'locked';
