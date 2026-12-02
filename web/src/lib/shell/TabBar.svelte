@@ -13,6 +13,7 @@
 		{ href: '/bills', label: 'Bills', icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4' }
 	];
 	const more = [
+		{ href: '/plan', label: 'Plan', icon: 'M4 6h16v12H4zM4 10h16M9 14h6' },
 		{ href: '/accounts', label: 'Accounts', icon: 'M3 10 12 4l9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18' },
 		{ href: '/items', label: 'Items', icon: 'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10' },
 		{ href: '/receipts', label: 'Receipts', icon: 'M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21z M9.5 8h5 M9.5 11.5h5 M9.5 15h3' },

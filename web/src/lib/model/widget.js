@@ -1005,6 +1005,91 @@ function spendSummary(rows, keep) {
   return { spent: r(spent), income: r(income), refunded: r(back), trips: r(trips), net: r(income - spent - trips) }
 }
 
+// ---- The money plan: envelope budgeting (txdb/budget.py stores envelopes and what each month assigns).
+// One place for the maths, so the widget and pennywise show the same figures.
+
+// The envelope a category's spending comes out of ("" when none holds it).
+function envelopeFor(budget, category) {
+  var envs = (budget && budget.envelopes) || []
+  for (var i = 0; i < envs.length; i++) if ((envs[i].categories || []).indexOf(category) >= 0) return envs[i].name
+  return ""
+}
+
+function _daysInMonth(ym) {
+  var p = String(ym).split("-")
+  return new Date(Number(p[0]), Number(p[1]), 0).getDate()
+}
+
+// What each envelope spent in `month` (YYYY-MM): the same rules as spendSummary (my share of a split,
+// refunds off, transfers out except their fee). A category no envelope holds is "unplanned".
+function envelopeSpending(budget, rows, month) {
+  var refunded = refundedById(rows)
+  var out = {}, unplanned = 0
+  ;(rows || []).forEach(function (t) {
+    if (String(t.date || "").slice(0, 7) !== month) return
+    var v = isTransferRow(t) ? transferFeeOf(t) : rowCost(t, refunded)
+    if (!(v > 0)) return
+    var cat = isTransferRow(t) ? "Bank & Card Fees" : (t.category || "Uncategorized")
+    var env = envelopeFor(budget, cat)
+    if (env) out[env] = (out[env] || 0) + v
+    else unplanned += v
+  })
+  return { byEnvelope: out, unplanned: Math.round(unplanned * 100) / 100 }
+}
+
+// The plan for `month`: money in, what is assigned, what is still to give a job, each envelope's
+// assigned / spent / left / where it should be by today, and "safe to spend today" (what the
+// lifestyle envelopes still hold, over the days left). todayIso decides the pace and the days left.
+function budgetView(budget, rows, month, todayIso) {
+  var r2 = function (x) { return Math.round(x * 100) / 100 }
+  var assigned = ((budget && budget.months) || {})[month] || {}
+  var spentBy = envelopeSpending(budget, rows, month)
+  var income = spendSummary(rows, function (d) { return String(d || "").slice(0, 7) === month }).income
+  var days = _daysInMonth(month)
+  var today = String(todayIso || todayIso === "" ? todayIso : "").slice(0, 10)
+  var current = today.slice(0, 7) === month
+  var past = !current && today.slice(0, 7) > month
+  var elapsed = current ? Number(today.slice(8, 10)) / days : (past ? 1 : 0)
+  var daysLeft = current ? days - Number(today.slice(8, 10)) + 1 : 0
+  var envs = ((budget && budget.envelopes) || []).map(function (e) {
+    var a = Number(assigned[e.name]) || 0
+    var sp = r2(spentBy.byEnvelope[e.name] || 0)
+    return { name: e.name, group: e.group, categories: e.categories || [], assigned: a, spent: sp,
+             left: r2(a - sp), pace: r2(a * elapsed), over: sp > a + 0.5 }
+  })
+  var assignedTotal = r2(envs.reduce(function (s2, e) { return s2 + e.assigned }, 0))
+  var lifestyleLeft = envs.filter(function (e) { return e.group === "lifestyle" })
+    .reduce(function (s2, e) { return s2 + Math.max(0, e.left) }, 0)
+  return {
+    month: month, income: r2(income), assigned: assignedTotal, toAssign: r2(income - assignedTotal),
+    envelopes: envs, unplanned: spentBy.unplanned, daysLeft: daysLeft,
+    safeToday: current && daysLeft > 0 ? Math.floor(lifestyleLeft / daysLeft) : null,
+    overspent: envs.filter(function (e) { return e.over })
+  }
+}
+
+// What each envelope would get from the user's own past: the median of what it spent in the three
+// whole months before `month` (a month with nothing spent counts as 0; for a fixed envelope the highest
+// of the three), rounded up to ₹100.
+function budgetSuggest(budget, rows, month) {
+  var p = String(month).split("-"), y = Number(p[0]), m = Number(p[1])
+  var prev = []
+  for (var k = 1; k <= 3; k++) {
+    var mm = m - k, yy = y
+    while (mm < 1) { mm += 12; yy -= 1 }
+    prev.push(yy + "-" + (mm < 10 ? "0" : "") + mm)
+  }
+  var spends = prev.map(function (ym) { return envelopeSpending(budget, rows, ym).byEnvelope })
+  var out = {}
+  ;((budget && budget.envelopes) || []).forEach(function (e) {
+    var xs = spends.map(function (s2) { return s2[e.name] || 0 }).sort(function (a, b) { return a - b })
+    // a fixed cost (rent, bills) is what it last was at its highest, not a middle: it does not shrink
+    var base = e.group === "fixed" ? xs[2] : xs[1]
+    out[e.name] = Math.ceil(base / 100) * 100
+  })
+  return out
+}
+
 // The month of `referenceDateIso` (defaults to today): spendSummary for that calendar month, plus its
 // currency and name. Reads the full, unfiltered list: a "whole picture" figure, not scoped to a chip.
 function monthSummary(transactions, referenceDateIso) {
@@ -1689,7 +1774,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1703,6 +1788,8 @@ export const billSplitStandIn = M.billSplitStandIn;
 export const billSplitTarget = M.billSplitTarget;
 export const billsDueTotal = M.billsDueTotal;
 export const billsNextTotal = M.billsNextTotal;
+export const budgetSuggest = M.budgetSuggest;
+export const budgetView = M.budgetView;
 export const calendarCells = M.calendarCells;
 export const calendarMove = M.calendarMove;
 export const cardNetwork = M.cardNetwork;

@@ -58,6 +58,12 @@ pub const WRITE_COMMANDS: &[&str] = &[
     "refund-verify",
     "goods-set-category",
     "goods-merge",
+    // the money plan (txdb/budget.py)
+    "budget-seed",
+    "envelope-set",
+    "envelope-delete",
+    "budget-assign",
+    "budget-move",
     "receipt-use-computed",
     "receipt-recalc",
     "receipt-edit",

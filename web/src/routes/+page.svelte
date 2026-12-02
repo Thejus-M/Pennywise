@@ -9,6 +9,7 @@
 	import Recent from '#lib/sections/Recent.svelte';
 	import PhoneBills from '#lib/sections/PhoneBills.svelte';
 	import KpiStrip from '#lib/home/KpiStrip.svelte';
+	import PlanCard from '#lib/home/PlanCard.svelte';
 	import SpendingCard from '#lib/home/SpendingCard.svelte';
 	import BillsCard from '#lib/home/BillsCard.svelte';
 	import DeliveriesCard from '#lib/home/DeliveriesCard.svelte';
@@ -57,6 +58,7 @@
 {:else if store.wide}
 	<main class="home">
 		<KpiStrip />
+		<PlanCard />
 		<div class="tb"><TripBanner /></div>
 		<div class="grid">
 			<div class="spend" class:stagger-in={intro} style="--i: 1"><SpendingCard /></div>
@@ -74,6 +76,7 @@
 	<main class="feed">
 		<Header />
 		<div class:stagger-in={intro} style="--i: 0"><Top /></div>
+		<PlanCard />
 		<TripBanner always />
 		<div class:stagger-in={intro} style="--i: 1"><PhoneBills /></div>
 		<DeliveriesCard limit={3} />
