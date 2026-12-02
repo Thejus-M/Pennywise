@@ -143,7 +143,7 @@
 				</div>
 				<BillEditor bind:rows {receipt} target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
 			{:else if slip}
-				<BillSlip {receipt} split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
+				<BillSlip {receipt} noOriginal split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
 			{:else}
 				<p class="sub">No items on this bill yet. Use Edit bill to type them.</p>
 				{#if receipt.split}

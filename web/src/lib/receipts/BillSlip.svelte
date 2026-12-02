@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ItemPhoto from './ItemPhoto.svelte';
 	import { productItems } from './photo.ts';
+	import OriginalBill from './OriginalBill.svelte';
 	// The bill slip: a torn top edge, every item (names wrap), then the bill's own lines (discount, charges, GST, round off)
 	// and the total. Lines pennywise worked out so the bill adds up carry a
 	// small mark. When the lines still do not add up, the gap shows, with a
@@ -16,7 +17,7 @@
 	// readonly: the slip only shows the bill (the row panel). Edits happen in the view-bill page.
 	// split (the bill view): who had each item, printed under it, and who owes what under the total.
 	// `sid` is what the split is saved against (the payment, or the bill until it is linked).
-	let { receipt, readonly = false, split = null, sid = '', day = '' }: { receipt: any; readonly?: boolean; split?: any; sid?: string; day?: string } = $props();
+	let { receipt, readonly = false, split = null, sid = '', day = '', noOriginal = false }: { receipt: any; readonly?: boolean; split?: any; sid?: string; day?: string; noOriginal?: boolean } = $props();
 	const order = $derived<string[]>(['You', ...((split?.detail?.people as string[]) ?? (split?.people ?? []).map((p: any) => p.person))]);
 	// A person picked (an avatar on a line or in the list): their lines light up with their part.
 	let focus = $state<string | null>(null);
@@ -146,6 +147,7 @@
 			{#if !readonly}<button type="button" class="fix" onclick={(e) => { e.preventDefault(); e.stopPropagation(); balance(); }}>Make it add up</button>{/if}
 		</div>
 	{/if}
+	{#if !noOriginal}<OriginalBill {receipt} />{/if}
 </div>
 
 <style>

@@ -11,6 +11,7 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
 	import ItemPhoto from '#lib/receipts/ItemPhoto.svelte';
+	import OriginalBill from '#lib/receipts/OriginalBill.svelte';
 	import { api as photoApi } from '#lib/api.ts';
 	import Header from '#lib/sections/Header.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
@@ -442,6 +443,7 @@
 					<li class="quiet total"><span>Paid</span><span>{r(paid)}</span></li>
 				</ul>
 			</section>
+			{#if receipt}<OriginalBill {receipt} />{/if}
 			{/if}
 
 			<aside class="card summary" aria-label="Summary">

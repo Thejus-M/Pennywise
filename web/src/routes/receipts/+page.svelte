@@ -164,7 +164,7 @@
 							<button class:current={!clubbing && sel?.id === r.id} class:picked={clubbing && picked.includes(r.id)} aria-pressed={clubbing ? picked.includes(r.id) : undefined} onclick={() => (clubbing ? togglePick(r.id) : open(r.id))}>
 								{#if clubbing}<span class="tick" aria-hidden="true">{picked.includes(r.id) ? '✓' : ''}</span>{/if}
 								{#if r.thumbPath || r.storedPath}
-									<img class="thumb" class:product={!!productLine(r)} src={billThumb(r)} alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />
+									<span class="tw"><img class="thumb" class:product={!!productLine(r)} src={billThumb(r)} alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />{#if productLine(r)}<img class="billb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" title="The original bill" />{/if}</span>
 								{:else}
 									<CatAvatar category={r.category?.category} amount={-1} size={40} />
 								{/if}
@@ -488,6 +488,8 @@
 			filter var(--t-xslow) var(--ease-out),
 			transform var(--t-xslow) var(--ease-out);
 	}
+	.tw { position: relative; flex: none; display: inline-flex; }
+	.billb { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 20px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 2px var(--surface, #111); background: #fff; }
 	.thumb:global(.loaded) {
 		opacity: 1;
 		filter: none;
