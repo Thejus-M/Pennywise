@@ -310,6 +310,7 @@ fn routes(app: Shared) -> Router {
         .layer(middleware::from_fn(same_origin))
         .route("/calendar.ics", get(calendar_feed))
         .route("/session", get(session))
+        .route("/client-log", post(client_log).layer(axum::extract::DefaultBodyLimit::max(8 * 1024)))
         .route("/login", post(login))
         .route("/passkey/login/start", post(pk_login_start))
         .route("/passkey/login/finish", post(pk_login_finish));
@@ -463,6 +464,34 @@ async fn need_elevated(app: &Shared, headers: &HeaderMap) -> ApiResult<()> {
 }
 
 /// One line per security event (time, action, which setting): never a value. ~/.local/state/penniwise/audit.log, 0600.
+/// An error a page hit (the phone's browser), so it can be read on the PC:
+/// ~/.local/state/penniwise/client-errors.log, 0600, at most 1 MB (then it stops growing).
+async fn client_log(headers: HeaderMap, body: axum::body::Bytes) -> StatusCode {
+    use std::io::Write;
+    let Some(home) = std::env::var_os("HOME") else { return StatusCode::NO_CONTENT };
+    let path = PathBuf::from(home).join(".local/state/penniwise/client-errors.log");
+    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+        return StatusCode::NO_CONTENT;
+    }
+    let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").chars().take(160).collect::<String>();
+    let text = String::from_utf8_lossy(&body).replace(['\n', '\r'], " ");
+    let when = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(mut f) = o.open(&path) {
+        let _ = writeln!(f, "unix:{when}  {ua}  {text}");
+    }
+    StatusCode::NO_CONTENT
+}
+
 fn audit(action: &str, what: &str) {
     use std::io::Write;
     let path = match std::env::var_os("PENNIWISE_AUDIT") {

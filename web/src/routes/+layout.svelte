@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '#lib/tokens.css';
 	import { onMount } from 'svelte';
+	import { version } from '$app/env';
+	import { clientLog } from '#lib/clientlog.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
@@ -118,6 +120,22 @@
 		if ('caches' in window) caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pw-shell')).map((k) => caches.delete(k)))).then(done, done);
 		else done();
 	}
+	// The build this page is from against the server's: different (a saved page from an older build) →
+	// drop the service worker and its saved files, load the new page once.
+	async function checkBuild() {
+		try {
+			const res = await fetch('/_app/version.json', { cache: 'no-store' });
+			if (!res.ok) return;
+			const v = (await res.json()).version;
+			if (v && v !== version) {
+				const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+				await Promise.all(regs.map((r) => r.unregister()));
+				staleBuild();
+			}
+		} catch {
+			/* offline: keep the saved page */
+		}
+	}
 	const STALE = /dynamically imported module|Importing a module script failed|Unable to preload CSS|error loading dynamically/i;
 	onMount(async () => {
 		applyPrefs();
@@ -127,7 +145,10 @@
 		});
 		window.addEventListener('unhandledrejection', (e) => {
 			if (STALE.test(String((e.reason as Error)?.message ?? e.reason))) staleBuild();
+			else clientLog('promise', e.reason);
 		});
+		window.addEventListener('error', (e) => clientLog('error', e.error ?? e.message));
+		checkBuild();
 		setTimeout(() => {
 			try {
 				sessionStorage.removeItem('pw:staleReload');

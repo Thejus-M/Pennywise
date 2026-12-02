@@ -12,6 +12,7 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type Toast = { id: number; text: string; tone?: 'debit' | 'credit' | ''; retry?: () => void; key?: string };
 
+import { clientLog, isNetworkError } from './clientlog.ts';
 const SNAP_KEY = 'pw.snapshot';
 const ETAG_KEY = 'pw.etag';
 const FILTER_KEY = 'pw.filter';
@@ -349,8 +350,12 @@ class Store {
 		} catch (e) {
 			if (e instanceof ApiError) {
 				if (e.status !== 401) this.refreshError = e.message;
-			} else {
+			} else if (isNetworkError(e)) {
 				this.offline = true;
+			} else {
+				// a code error (often old data saved on this device), not "offline": show it and send it to the PC
+				clientLog('refresh', e);
+				this.refreshError = e instanceof Error ? e.message : String(e);
 			}
 		} finally {
 			this.loading = false;

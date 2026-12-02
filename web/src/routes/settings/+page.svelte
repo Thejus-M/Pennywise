@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cacheSet } from '#lib/cache.ts';
 	import { slide } from 'svelte/transition';
 	import { glide, quintOut } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -261,6 +262,18 @@
 		await api.post('/logout').catch(() => null);
 		location.href = '/';
 	}
+	async function resetDevice() {
+		try {
+			const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+			await Promise.all(regs.map((r) => r.unregister()));
+			if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+			await cacheSet('pw.snapshot', null);
+			for (const k of ['pw.etag', 'pw.cachedAt']) localStorage.removeItem(k);
+		} catch {
+			/* reload anyway */
+		}
+		location.reload();
+	}
 </script>
 
 {#snippet chips(list: (string | number)[][], cur: string | number, pick: (v: any, e: MouseEvent) => void, label: string)}
@@ -507,6 +520,10 @@
 				<div class="set top-rule">
 					<div class="what"><span class="name">Sign out everywhere</span><span class="hint">Every other browser and phone must log in again. Use it if a phone is lost.</span></div>
 					<button class="btn quiet" onclick={signOutAll}>Sign out all</button>
+				</div>
+				<div class="set top-rule">
+					<div class="what"><span class="name">Reset the app on this device</span><span class="hint">Use it when this phone shows "offline" or an old page while the PC is on. Drops the saved page and the saved copy of the data; the login, passcode and passkeys stay.</span></div>
+					<button class="btn quiet" onclick={resetDevice}>Reset</button>
 				</div>
 				<p class="hint">Log: ~/.local/state/penniwise/audit.log</p>
 			</section>
