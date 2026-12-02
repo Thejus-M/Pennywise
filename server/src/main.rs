@@ -8,6 +8,7 @@ mod auth;
 mod calendar;
 mod config;
 mod fetch;
+mod secrets;
 mod txdb;
 
 use axum::body::Body;
@@ -120,6 +121,9 @@ async fn main() {
     let cfg_path = config::config_path();
     match args.first().map(String::as_str) {
         Some("setup") => setup(&cfg_path),
+        // penniwise with-secrets <bank> <command…>: run a fetcher with its bank's saved secrets in its
+        // environment (the widget starts fetchers this way)
+        Some("with-secrets") => with_secrets(&args[1..]),
         None | Some("serve") => serve(cfg_path).await,
         Some("--version") => println!("penniwise {VERSION}"),
         Some(other) => {
@@ -127,6 +131,27 @@ async fn main() {
             std::process::exit(2);
         }
     }
+}
+
+fn with_secrets(args: &[String]) {
+    use std::os::unix::process::CommandExt;
+    if args.len() < 2 {
+        eprintln!("usage: penniwise with-secrets <bank> <command> [args…]");
+        std::process::exit(2);
+    }
+    let mut c = std::process::Command::new(&args[1]);
+    c.args(&args[2..]);
+    match secrets::load() {
+        Ok(mut s) => {
+            for (k, v) in s.remove(&args[0]).unwrap_or_default() {
+                c.env(k, v);
+            }
+        }
+        Err(e) => eprintln!("pennywise: the saved bank secrets could not be read ({e}); starting without them"),
+    }
+    let e = c.exec();
+    eprintln!("could not start {}: {e}", args[1]);
+    std::process::exit(127);
 }
 
 fn setup(path: &std::path::Path) {
@@ -186,6 +211,11 @@ async fn serve(cfg_path: PathBuf) {
     });
     for b in &app.cfg.read().await.banks {
         fetch::fix_env_perms(&b.dir);
+        match fetch::migrate_secrets(b) {
+            Ok(0) => {}
+            Ok(n) => println!("{}: {n} secret(s) moved from .env into the encrypted store", b.id),
+            Err(e) => eprintln!("{}: secrets not moved: {e}", b.id),
+        }
     }
     app.reload_secrets().await;
 
@@ -774,7 +804,8 @@ async fn banks(State(app): State<Shared>) -> Json<Value> {
             })
         })
         .collect();
-    Json(json!({ "banks": list, "running": running }))
+    // where the key of the encrypted bank passwords is kept: "keyring" (the desktop keyring) or "file"
+    Json(json!({ "banks": list, "running": running, "secretsKey": secrets::key_place() }))
 }
 
 #[derive(Deserialize)]
