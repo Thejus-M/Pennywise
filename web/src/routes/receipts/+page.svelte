@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { billThumb, productLine } from '#lib/receipts/photo.ts';
 	// Receipts (shop bills): add a photo, see what was read, and link each
 	// one to the payment it was for. Big screens: list | viewer.
 	import { onMount } from 'svelte';
@@ -13,7 +14,7 @@
 	import WaitingPhotos from '#lib/receipts/WaitingPhotos.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
-	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'all';
+	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'photos' | 'all';
 	let tab = $state<Tab>(store.toLink > 0 ? 'unmatched' : 'all');
 	// The first tab once the data is in, so a cold load and an in-app visit
 	// open the same tab (QA R1-18). A tab the user picked stays.
@@ -27,11 +28,14 @@
 		['unmatched', 'To link'],
 		['linked', 'Linked'],
 		['cash', 'Cash'],
+		['photos', 'With photos'],
 		['ignored', 'Not bills'],
 		['all', 'All']
 	];
-	const count = (t: Tab) => (t === 'all' ? store.receipts.length : store.receipts.filter((r: any) => r.state === t).length);
-	const list = $derived(tab === 'all' ? store.receipts : store.receipts.filter((r: any) => r.state === tab));
+	// photos: bills with a product photo on a line (txdb item-photos)
+	const inTab = (r: any, t: Tab) => (t === 'all' ? true : t === 'photos' ? !!productLine(r) : r.state === t);
+	const count = (t: Tab) => store.receipts.filter((r: any) => inTab(r, t)).length;
+	const list = $derived(store.receipts.filter((r: any) => inTab(r, tab)));
 	const selId = $derived(page.url.searchParams.get('id'));
 	const sel = $derived(selId ? store.receipts.find((r: any) => r.id === selId) : store.wide ? list[0] : null);
 	// Phone: opening a receipt adds a history entry, so Back closes it and
@@ -124,7 +128,7 @@
 				<div class="pair">
 					{#each [a, b] as r (r.id)}
 						<button class="half" onclick={() => open(r.id)} title="Open this bill">
-							{#if r.thumbPath || r.storedPath}<img class="pthumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" />{/if}
+							{#if r.thumbPath || r.storedPath || productLine(r)}<img class="pthumb" class:product={!!productLine(r)} src={billThumb(r)} alt="" loading="lazy" />{/if}
 							<span class="info">
 								<span class="name">{r.merchant || r.platform || 'Receipt'}</span>
 								<span class="sub">{when(r)}{r.total != null ? ' · ' + r2(r.total) : ''}{(r.items ?? []).length ? ` · ${r.items.length} item${r.items.length === 1 ? '' : 's'}` : ''}</span>
@@ -160,7 +164,7 @@
 							<button class:current={!clubbing && sel?.id === r.id} class:picked={clubbing && picked.includes(r.id)} aria-pressed={clubbing ? picked.includes(r.id) : undefined} onclick={() => (clubbing ? togglePick(r.id) : open(r.id))}>
 								{#if clubbing}<span class="tick" aria-hidden="true">{picked.includes(r.id) ? '✓' : ''}</span>{/if}
 								{#if r.thumbPath || r.storedPath}
-									<img class="thumb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />
+									<img class="thumb" class:product={!!productLine(r)} src={billThumb(r)} alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />
 								{:else}
 									<CatAvatar category={r.category?.category} amount={-1} size={40} />
 								{/if}

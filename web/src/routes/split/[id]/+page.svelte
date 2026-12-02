@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { billThumb, productLine } from '#lib/receipts/photo.ts';
 	// The bill splitter for one payment, laid out like Cashew's Bill Splitter: a row of the people in the
 	// split, the bill's lines with only the people who had each, and a summary. Choosing who had a line,
 	// who is in the split, and importing from Cashew happen in pop-ups (lib/split/Sheet).
@@ -318,7 +319,7 @@
 			</div>
 			{#if receipt && (receipt.storedPath || receipt.imageSaved)}
 				<button class="thumb" class:on={photo} onclick={() => (photo = !photo)} aria-pressed={photo} aria-label={photo ? 'Hide the bill photo' : 'Show the bill photo'} title="Check the lines against the photo">
-					<img src="/api/receipts/{receipt.id}/image?thumb=1" alt="" loading="lazy" />
+					<img class:product={!!productLine(receipt)} src={billThumb(receipt)} alt="" loading="lazy" />
 				</button>
 			{/if}
 			<span class="fig">{r(paid)}</span>

@@ -784,3 +784,6 @@ a {
 		scale: 0.995;
 	}
 }
+
+/* a product photo used as a bill's thumbnail (cropped from the bill's screenshot): show it whole on white */
+img.product { background: #fff; object-fit: contain !important; padding: 3px; box-sizing: border-box; }

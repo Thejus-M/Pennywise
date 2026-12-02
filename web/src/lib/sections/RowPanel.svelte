@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { billThumb, productLine } from '#lib/receipts/photo.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	// What opens for one transaction: the details, the "Explain" card, or the
 	// edit panel (name, category, note). Under the row on narrow screens, in
@@ -309,7 +310,7 @@
 							{#each nearby as c (c.r.id)}
 								<li>
 									<button class:exact={c.diff < 0.5} onclick={() => { store.linkReceipt(c.r.id, t.id); billMode = ''; }}>
-										{#if c.r.thumbPath || c.r.storedPath}<img src="/api/receipts/{c.r.id}/image?thumb=1" alt="" loading="lazy" />{/if}
+										{#if c.r.thumbPath || c.r.storedPath || productLine(c.r)}<img class:product={!!productLine(c.r)} src={billThumb(c.r)} alt="" loading="lazy" />{/if}
 										<span class="mi"><b>{c.r.merchant || 'Receipt'}</b><span class="dim3">{c.r.date ? M.formatDate(c.r.date) : 'No date'}{c.diff < 0.5 ? ' · same amount' : ''}</span></span>
 										<span class="num">₹{M.formatGrouped(Math.abs(Number(c.r.total) || 0))}</span>
 									</button>

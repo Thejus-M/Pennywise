@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ItemPhoto from './ItemPhoto.svelte';
+	import { productItems } from './photo.ts';
 	// The bill slip: a torn top edge, every item (names wrap), then the bill's own lines (discount, charges, GST, round off)
 	// and the total. Lines pennywise worked out so the bill adds up carry a
 	// small mark. When the lines still do not add up, the gap shows, with a
@@ -24,6 +25,11 @@
 	const whoOf = (it: any) => (split?.detail && Number(it.amount) > 0 ? lineShares(split.detail, it.line, Number(it.amount)) : []);
 	const items = $derived(receipt.items ?? []);
 	const itemsSaved = $derived(M.itemsSaved(items));
+	// one item: the bill reads like an online order, not a printed slip
+	const products = $derived(productItems(receipt));
+	const orderLook = $derived(products.length === 1);
+	// the slip rows: every line, less the product the order card shows
+	const rowItems = $derived(orderLook ? items.filter((i: any) => i !== products[0]) : items);
 	const s = $derived(slipLines(receipt));
 	// Hero: the first time a bill is opened in this visit, it prints out:
 	// the paper unrolls from the torn edge, the lines tick in one by one
@@ -50,8 +56,29 @@
 		</span>
 	</div>
 	<div class="rule"></div>
+	{#if orderLook}
+		{@const it = products[0]}
+		{@const disc = M.itemDiscount(it)}
+		{@const q = Number(it.qty)}
+		<!-- one item: an online-order card (the product, its price, the order facts) in place of the slip rows -->
+		<div class="order">
+			<span class="op" class:empty={!it.photo}>{#if it.photo}<ItemPhoto receiptId={receipt.id} line={it.line} alt={it.description} zoom />{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" /></svg>{/if}</span>
+			<span class="oi">
+				<b class="on">{it.description || it.name || 'Item'}</b>
+				{#if q && q !== 1}<span class="oq">Qty {qtyText(q)}{#if it.rate != null} · {r(it.rate)} each{/if}</span>{/if}
+				<span class="opr">{disc?.free ? 'Free' : r(it.amount)}{#if disc}<s>{r(disc.original)}</s>{/if}</span>
+				<span class="ochips">
+					{#if receipt.platform}<span class="oc">{receipt.platform}</span>{/if}
+					{#if receipt.date}<span class="oc">Ordered {M.formatDate(receipt.date)}</span>{/if}
+					{#if receipt.deliveryDate}<span class="oc">Delivered {M.formatDate(receipt.deliveryDate)}</span>{/if}
+					{#if receipt.orderId}<span class="oc">#{receipt.orderId}</span>{/if}
+					<span class="oc" class:paid={receipt.state === 'linked'}>{receipt.state === 'linked' ? 'Paid' : 'Not linked'}</span>
+				</span>
+			</span>
+		</div>
+	{/if}
 	<div class="rows">
-		{#each items as it, i (i)}
+		{#each rowItems as it, i (i)}
 			{@const q = Number(it.qty)}
 			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
 			{@const disc = M.itemDiscount(it)}
@@ -122,6 +149,20 @@
 </div>
 
 <style>
+	.order { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 6px 0 10px; }
+	.op { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 14px; background: #fff; overflow: hidden; }
+	.op :global(.ph) { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+	.op.empty { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim-2); }
+	.op svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+	.oi { display: grid; gap: 6px; min-width: 0; }
+	.on { font-family: var(--sans, inherit); font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+	.oq { color: var(--dim-2); font-size: 12px; }
+	.opr { font-family: var(--mono); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+	.opr s { margin-left: 8px; color: var(--dim-3); font-size: 12px; font-weight: 500; }
+	.ochips { display: flex; flex-wrap: wrap; gap: 6px; }
+	.oc { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim-1, var(--fg)); font-size: 11px; line-height: 18px; }
+	.oc.paid { background: color-mix(in srgb, var(--credit) 18%, transparent); color: var(--credit); }
+	@media (max-width: 420px) { .order { grid-template-columns: 1fr; } .op { width: 100%; height: 180px; } }
 	/* A paper bill: torn top edge, the shop centred, items whose names wrap
 	   (never cut off), figures in one right-hand column, a dashed rule and
 	   the total. It never grows wider than its container. */

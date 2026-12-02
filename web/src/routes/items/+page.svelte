@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ItemPhoto from '#lib/receipts/ItemPhoto.svelte';
 	// Items: every item name bought on a bill, what each shop charged (per kg, l or each), its category,
 	// and its price history. Data: snapshot.goods (txdb/goods.py). Filters and the open item live in the URL.
 	// Wide: one dense table; a row opens in place with its shops, latest purchases and price history.
@@ -56,6 +57,14 @@
 		const r: any = last ? receiptsById.get(last.receipt) : null;
 		const item = r?.items?.find((i: any) => i.line === last.line);
 		return item?.category?.category || r?.category?.category || UNCATEGORIZED;
+	}
+	// the item's product photo: from its newest bill line that has one (txdb item-photos)
+	function photoOf(g: Good): { receipt: string; line: number } | null {
+		for (const h of [...g.history].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))) {
+			const it = (receiptsById.get(h.receipt) as any)?.items?.find((i: any) => i.line === h.line);
+			if (it?.photo) return { receipt: h.receipt, line: h.line };
+		}
+		return null;
 	}
 	// by category, biggest spend first; Uncategorized last
 	const groups = $derived.by(() => {
@@ -418,7 +427,7 @@
 								{@const on = g.key === selectedKey}
 								<tr class="click" class:on onclick={() => toggle(g.key)}>
 									<td class="grow">
-										<button class="name" data-key={g.key} aria-expanded={on} onclick={(e) => { e.stopPropagation(); toggle(g.key); }}>{g.name}</button>
+										<button class="name" data-key={g.key} aria-expanded={on} onclick={(e) => { e.stopPropagation(); toggle(g.key); }}>{#if photoOf(g)}{@const ph = photoOf(g)}<ItemPhoto receiptId={ph!.receipt} line={ph!.line} alt={g.name} />{/if}{g.name}</button>
 									</td>
 									<td class="c-cat sub" class:unset={!g.category}>{goodCategory(g)}</td>
 									<td class="r num strong">{perUnit(g, g.lastPrice)}</td>
@@ -519,7 +528,7 @@
 				<li>
 					<button class="irow2" onclick={() => open(g.key)}>
 						<span class="l1">
-							<span class="iname">{g.name}</span>
+							<span class="iname">{#if photoOf(g)}{@const ph = photoOf(g)}<ItemPhoto receiptId={ph!.receipt} line={ph!.line} alt={g.name} />{/if}{g.name}</span>
 							<span class="iprice num">{perUnit(g, g.lastPrice)}{#if s.change != null && s.change !== 0}<span class="dl">{@render delta(s.change)}</span>{/if}</span>
 						</span>
 						<span class="l2">
