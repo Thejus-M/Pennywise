@@ -141,7 +141,7 @@
 					<label><span>Date</span><input type="date" bind:value={head.date} /></label>
 					<label><span>Total</span><input class="num" bind:value={head.total} inputmode="decimal" /></label>
 				</div>
-				<BillEditor bind:rows target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
+				<BillEditor bind:rows {receipt} target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
 			{:else if slip}
 				<BillSlip {receipt} split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
 			{:else}

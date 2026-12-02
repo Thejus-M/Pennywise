@@ -4,15 +4,19 @@
 	import { M } from '#lib/store.svelte.ts';
 	import { billSum, billValid, parseAmount, type BillRow } from './bill-lines';
 	import Icon from '#lib/ui/Icon.svelte';
+	import ItemPhoto from './ItemPhoto.svelte';
 
 	let {
 		rows = $bindable(),
 		target = null,
 		saveLabel = 'Save bill',
 		onsave,
-		oncancel
-	}: { rows: BillRow[]; target?: number | null; saveLabel?: string; onsave: () => void; oncancel: () => void } = $props();
+		oncancel,
+		receipt = null
+	}: { receipt?: any; rows: BillRow[]; target?: number | null; saveLabel?: string; onsave: () => void; oncancel: () => void } = $props();
 
+	// the lines with a product photo (txdb item-photos), shown beside their name
+	const withPhoto = $derived(new Set<number>((receipt?.items ?? []).filter((i: any) => i.photo).map((i: any) => i.line)));
 	const sum = $derived(billSum(rows));
 	const valid = $derived(billValid(rows));
 	const diff = $derived(target == null ? null : Math.round((sum - Math.abs(target)) * 100) / 100);
@@ -36,7 +40,7 @@
 		<span class="h">Item</span><span class="h r">Qty</span><span class="h r">Price</span><span></span>
 		{#each rows as row, i (i)}
 			<div class="row">
-				<input value={row.d} placeholder="Item" aria-label="Item {i + 1}" oninput={(e) => set(i, 'd', (e.currentTarget as HTMLInputElement).value)} />
+				<span class="nm">{#if receipt && row.line != null && withPhoto.has(row.line)}<ItemPhoto receiptId={receipt.id} line={row.line} alt={row.d} zoom />{/if}<input value={row.d} placeholder="Item" aria-label="Item {i + 1}" oninput={(e) => set(i, 'd', (e.currentTarget as HTMLInputElement).value)} /></span>
 				<input class="r" value={row.q} placeholder="1" inputmode="decimal" aria-label="Quantity {i + 1}" oninput={(e) => set(i, 'q', (e.currentTarget as HTMLInputElement).value)} />
 				<input
 					class="r"
@@ -82,6 +86,14 @@
 	}
 	.row {
 		display: contents;
+	}
+	.nm {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+	}
+	.nm input {
+		flex: 1;
 	}
 	.h {
 		font-size: 11px;
