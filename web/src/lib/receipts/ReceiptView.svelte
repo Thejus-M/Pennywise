@@ -66,6 +66,7 @@
 		store.removeReceipt(receipt.id);
 		onclose?.();
 	}
+	const kindOf = (id: string) => ((receipt.pages ?? []).find((p: any) => p.id === id)?.kind ?? 'page') as 'page' | 'view';
 	// Crop each line's product photo again from the bill's screenshot (txdb item-photos <id>)
 	let cropping = $state(false);
 	async function recrop() {
@@ -108,6 +109,7 @@
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
 			{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="btn" disabled={cropping} title="Crop each product's photo from the bill's screenshot again" onclick={recrop}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>{cropping ? 'Cropping…' : 'Re-crop photos'}</button>{/if}
+			<a class="btn" style="text-decoration: none" href="/receipts?club={encodeURIComponent(receipt.id)}" title="Join this bill with another bill of the same order: as a page of it, or as another view of it">Join another bill</a>
 			{#if canSplit && !receipt.split}
 				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>Split</a>
 				{#if store.cashewTracks}<a class="btn split" href="/split/{splitId}?import=1" title="Paste the Summary from Cashew's Bill Splitter">Import from Cashew</a>{/if}
@@ -142,10 +144,11 @@
 			{#if images.length > 1}
 				<div class="pages" role="group" aria-label="Images of this bill">
 					{#each images as id, i (id)}
-						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" onclick={() => (shown = i)}>
+						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" title={i === 0 ? 'The main bill' : kindOf(id) === 'view' ? 'Another view of this order (its items are not counted)' : 'A page of this bill'} onclick={() => (shown = i)}>
 							<img src="/api/receipts/{id}/image?thumb=1" alt="" loading="lazy" />
 						</button>
 					{/each}
+					{#if imageId !== receipt.id}<span class="kind">{kindOf(imageId) === 'view' ? 'Another view of this order' : 'Page of this bill'}</span>{/if}
 					{#if imageId !== receipt.id}<button class="link-sm" title="This screenshot is a different order" onclick={() => { store.unclubReceipt(receipt.id, imageId); shown = 0; }}>Take this one out</button>{/if}
 				</div>
 			{/if}
@@ -188,6 +191,7 @@
 </article>
 
 <style>
+	.kind { font-size: 12px; color: var(--dim-2); padding: 0 6px; }
 	.ic { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.view {
 		display: grid;

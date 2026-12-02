@@ -903,9 +903,10 @@ class Store {
 		const rank = (r: Any) => (r.state === 'linked' ? 4 : 0) + (r.total != null ? 2 : 0) + Math.min(1, (r.items ?? []).length);
 		return rs.reduce((best: Any, r: Any) => (rank(r) > rank(best) ? r : best), rs[0])?.id ?? ids[0];
 	}
-	clubReceipts(mainId: string, pageIds: string[]) {
+	/** kind 'page': part of the same bill (items add up); 'view': the same order seen another way (more info only). */
+	clubReceipts(mainId: string, pageIds: string[], kind: 'page' | 'view' = 'page') {
 		const gone = new Set(pageIds);
-		this.write(['receipt-club', mainId, ...pageIds], (s: Any) => ({
+		this.write(['receipt-club', ...(kind === 'view' ? ['--view'] : []), mainId, ...pageIds], (s: Any) => ({
 			...s,
 			receipts: (s.receipts ?? []).filter((r: Any) => !gone.has(r.id)),
 			clubSuggestions: (s.clubSuggestions ?? []).filter((c: Any) => !gone.has(c.pageId) && !gone.has(c.mainId))

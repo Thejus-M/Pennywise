@@ -2,7 +2,7 @@
 	import { billThumb, productLine } from '#lib/receipts/photo.ts';
 	// Receipts (shop bills): add a photo, see what was read, and link each
 	// one to the payment it was for. Big screens: list | viewer.
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
@@ -76,14 +76,19 @@
 	let clubbing = $state(false);
 	let picked = $state<string[]>([]);
 	const togglePick = (id: string) => (picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
-	function clubPicked() {
+	function clubPicked(kind: 'page' | 'view' = 'page') {
 		if (picked.length < 2) return;
 		const main = store.clubMain(picked);
-		store.clubReceipts(main, picked.filter((id) => id !== main));
+		store.clubReceipts(main, picked.filter((id) => id !== main), kind);
 		clubbing = false;
 		picked = [];
 		open(main);
 	}
+	// "Join another bill" in a bill's view opens this page with that bill already picked
+	$effect(() => {
+		const id = page.url.searchParams.get('club');
+		if (id) untrack(() => { clubbing = true; picked = [id]; tab = 'all'; });
+	});
 	const byRid = (id: string) => store.receipts.find((r: any) => r.id === id);
 	const when = (r: any) => (r?.date ? M.formatDate(r.date) : 'No date') + (r?.time ? ' · ' + M.formatClock(r.time) : '');
 	const txnName = (r: any) => {
@@ -117,8 +122,11 @@
 
 	{#if clubbing}
 		<div class="clubbar" role="status">
-			<span>Pick the screenshots of one order. The one with the total or the link keeps them.</span>
-			<button class="btn primary" disabled={picked.length < 2} onclick={clubPicked}>Club {picked.length || ''} bills</button>
+			<span>Pick the bills of one order ({picked.length} picked). The one with the total or the link keeps them. Then say how they belong together:</span>
+			<span class="acts">
+				<button class="btn primary" disabled={picked.length < 2} title="Pages of one bill: the items of all of them count" onclick={() => clubPicked('page')}>Part of the same bill</button>
+				<button class="btn" disabled={picked.length < 2} title="The same order seen another way (e.g. the shop's invoice and the app's order screen): more details and photos, the items count once" onclick={() => clubPicked('view')}>Another view of it</button>
+			</span>
 		</div>
 	{:else}
 		{#each store.clubSuggestions.slice(0, 3) as c (c.mainId + c.pageId)}
@@ -139,7 +147,8 @@
 				<div class="ask">
 					<span><b>Same order?</b> <span class="sub">{c.why === 'same order id' ? 'Both show the same order id.' : 'Taken minutes apart, and one is not complete.'}</span></span>
 					<span class="acts">
-						<button class="btn primary" onclick={() => { store.clubReceipts(c.mainId, [c.pageId]); open(c.mainId); }}>Club into one bill</button>
+						<button class="btn primary" title="Pages of one bill: the items of both count" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'page'); open(c.mainId); }}>Part of the same bill</button>
+						<button class="btn" title="The same order seen another way (e.g. the app's order screen): more details, items counted once" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'view'); open(c.mainId); }}>Another view of it</button>
 						<button class="btn" onclick={() => store.notSameOrder(c.mainId, c.pageId)}>Not the same</button>
 					</span>
 				</div>
