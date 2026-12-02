@@ -1556,10 +1556,11 @@ async fn start_scan(app: Shared) -> bool {
             if let Err(e) = app.txdb.write(&["receipt-balance".to_string(), "--all".to_string()]).await {
                 eprintln!("receipt-balance after scan failed: {e}");
             }
-            // New bills: crop each line's product photo (txdb item-photos; skipped when prodcrop is missing).
-            if let Err(e) = app.txdb.write(&["item-photos".to_string(), "--all".to_string()]).await {
-                eprintln!("item-photos after scan failed: {e}");
-            }
+        }
+        // New bills, also after a failed step (bills read before it are stored): crop each line's product
+        // photo (txdb item-photos; skipped when prodcrop is missing).
+        if let Err(e) = app.txdb.write(&["item-photos".to_string(), "--all".to_string()]).await {
+            eprintln!("item-photos after scan failed: {e}");
         }
         app.jobs.lock().await.remove("scan");
         app.snap_wanted.notify_one();

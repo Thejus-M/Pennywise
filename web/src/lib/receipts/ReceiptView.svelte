@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { api } from '#lib/api.ts';
 	// One receipt: the photo (click to zoom), what was read from it, the
 	// payment it is linked to, and what to do with it.
 	import { store, M } from '#lib/store.svelte.ts';
@@ -65,6 +66,21 @@
 		store.removeReceipt(receipt.id);
 		onclose?.();
 	}
+	// Crop each line's product photo again from the bill's screenshot (txdb item-photos <id>)
+	let cropping = $state(false);
+	async function recrop() {
+		if (cropping) return;
+		cropping = true;
+		try {
+			const res = await api.post<{ found: number; skipped?: string }>(`/receipts/${encodeURIComponent(receipt.id)}/item-photos`);
+			store.toast(res.skipped ? res.skipped : res.found ? `${res.found} product photo${res.found === 1 ? '' : 's'} found` : 'No product photos on this bill');
+			await store.refresh(true);
+		} catch (e) {
+			store.toast(e instanceof Error ? e.message : 'Could not crop the photos');
+		} finally {
+			cropping = false;
+		}
+	}
 </script>
 
 <article class="view">
@@ -91,6 +107,7 @@
 				<button class="btn primary" onclick={() => (linking = true)}>Link to a payment</button>
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
+			{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="btn" disabled={cropping} title="Crop each product's photo from the bill's screenshot again" onclick={recrop}>{cropping ? 'Cropping…' : 'Re-crop photos'}</button>{/if}
 			{#if canSplit && !receipt.split}
 				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>Split</a>
 				{#if store.cashewTracks}<a class="btn split" href="/split/{splitId}?import=1" title="Paste the Summary from Cashew's Bill Splitter">Import from Cashew</a>{/if}
