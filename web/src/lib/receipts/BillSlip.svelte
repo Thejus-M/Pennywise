@@ -28,7 +28,7 @@
 	const itemsSaved = $derived(M.itemsSaved(items));
 	// one item: the bill reads like an online order, not a printed slip
 	const products = $derived(productItems(receipt));
-	const orderLook = $derived(products.length === 1);
+	const orderLook = $derived(products.length === 1 && !!products[0].photo);
 	// the slip rows: every line, less the product the order card shows
 	const rowItems = $derived(orderLook ? items.filter((i: any) => i !== products[0]) : items);
 	const s = $derived(slipLines(receipt));
