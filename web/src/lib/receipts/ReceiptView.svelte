@@ -93,6 +93,7 @@
 			<button class="btn" onclick={startEdit}>Edit bill</button>
 			{#if canSplit && !receipt.split}
 				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>Split</a>
+				<a class="btn" href="/split/{splitId}?import=1" title="Paste the Summary from Cashew's Bill Splitter">Import from Cashew</a>
 			{/if}
 			{#if receipt.pages?.length}<button class="btn" title="Make the screenshots separate bills again" onclick={() => store.unclubReceipt(receipt.id)}>Unclub</button>{/if}
 			{#if receipt.state !== 'cash'}<button class="btn" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}

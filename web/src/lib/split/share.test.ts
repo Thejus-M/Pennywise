@@ -38,3 +38,20 @@ describe('share', () => {
 		);
 	});
 });
+
+describe('share before saving', () => {
+	it('builds the model from an unsaved draft on a bill not linked yet', async () => {
+		const S = await import('./state');
+		const lines = S.billLines(receipt, 110);
+		let d = S.load(null, lines);
+		d = S.addPerson(d, 'MEERA V');
+		d = S.setAll(d, 'everyone');
+		const res: any = S.work(d, lines, 110);
+		const pay: any = S.savePayload(d, lines, 110);
+		expect(res.ok).toBe(true);
+		const live = { paid: 110, myShare: res.mine, people: pay.people.map((p: any) => ({ person: p.person, share: p.amount, settled: false })), detail: d };
+		const m = shareModel('Pant Project', 'Sun, 29-Nov', live, receipt);
+		expect(m.people.map((p) => p.total)).toEqual([55, 55]);
+		expect(shareText(m, 'MEERA V')).toContain('Total: ₹55');
+	});
+});

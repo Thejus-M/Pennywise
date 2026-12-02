@@ -188,8 +188,21 @@
 	});
 	const MODES: [S.Mode, string][] = [['even', 'Even'], ['percent', '%'], ['amount', '₹'], ['shares', 'Shares']];
 	const curLine = $derived(lines[lineIx]);
-	// Sharing uses the saved split (what friends will be asked for), not unsaved edits.
-	const sm = $derived(t?.split ? shareModel(M.transactionDisplayName(t, store.merchantNames), M.formatFullDate(t.date), t.split, receipt) : null);
+	// Sharing uses what is on screen now, also before Save; it falls back to the saved split while the
+	// edits do not add up.
+	const liveSplit = $derived.by<any>(() => {
+		if (!res?.ok || !payload || 'unsplit' in payload) return null;
+		const people = payload.people.map((p) => ({ person: p.person, share: p.amount, settled: !!saved[p.person]?.settled }));
+		const owed = people.reduce((a, p) => a + (p.settled ? 0 : p.share), 0);
+		return { paid, myShare: res.mine, owed, people, detail: draft };
+	});
+	const shareSplit = $derived<any>(liveSplit ?? t?.split ?? null);
+	const unsaved = $derived.by(() => {
+		if (!liveSplit) return false;
+		const key = (x: any) => JSON.stringify([x?.detail ?? null, (x?.people ?? []).map((p: any) => [p.person, Math.round(Number(p.share) * 100)])]);
+		return !t?.split || key(liveSplit) !== key(t.split);
+	});
+	const sm = $derived(shareSplit ? shareModel(M.transactionDisplayName(t, store.merchantNames), M.formatFullDate(t.date), shareSplit, receipt) : null);
 	let shareWho = $state('');
 	const curTick = $derived(draft.items[lineIx]);
 </script>
@@ -225,7 +238,7 @@
 				{#if menu}
 					<div class="menu" role="menu">
 						{#if sm}<button role="menuitem" onclick={() => { shareWho = ''; open('share'); }}>Share the split</button>{/if}
-						{#if !t.onBill}<button role="menuitem" onclick={() => open('import')}>Import from Cashew</button>{/if}
+						<button role="menuitem" onclick={() => open('import')}>Import from Cashew</button>
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'everyone'); }}>Share every line with everyone</button>
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'mine'); }}>Make every line mine</button>
 						{#if Object.keys(draft.overrides).length}<button role="menuitem" onclick={() => { menu = false; draft = S.resetOverrides(draft); }}>Reset typed totals</button>{/if}
@@ -248,6 +261,10 @@
 				<span class="av lg plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
 				<span class="pn">People</span>
 			</button>
+		</div>
+		<div class="quick" role="group" aria-label="Split actions">
+			<button class="chip-btn" onclick={() => open('import')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>
+			<button class="chip-btn" disabled={!sm || !draft.people.length} title={sm && draft.people.length ? 'Send the split as text or an image' : 'Add people first'} onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg>Share</button>
 		</div>
 		{#if importNote}<p class="note">{importNote}</p>{/if}
 
@@ -318,6 +335,7 @@
 		{#if res && !store.wide}
 			<div class="dock">
 				<span class="dock-fig"><span class="hint">Mine</span>{r(res.mine)}</span>
+				<button class="icon-btn" disabled={!sm || !draft.people.length} aria-label="Share the split" onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg></button>
 				<button class="btn primary" disabled={!payload} onclick={save}>Save split</button>
 			</div>
 		{/if}
@@ -426,7 +444,7 @@
 				</ul>
 				{#snippet foot()}
 					<button class="btn danger" onclick={() => { draft = S.removePerson(draft, personSel); close(); }}>Remove</button>
-					{#if sm && sv}<button class="btn" onclick={() => { shareWho = personSel; sheet = 'share'; }}>Share</button>{/if}
+					{#if sm && totalOf(personSel) > 0}<button class="btn" onclick={() => { shareWho = personSel; sheet = 'share'; }}>Share</button>{/if}
 					<span class="grow"></span>
 					{#if sv}
 						{#if sv.settled}<button class="btn" onclick={() => store.unsettleSplit(t.id, personSel)}>Undo paid back</button>
@@ -436,7 +454,7 @@
 			</Sheet>
 		{/if}
 
-		{#if sheet === 'share' && sm}<ShareSheet m={sm} person={shareWho} onclose={close} />{/if}
+		{#if sheet === 'share' && sm}<ShareSheet m={sm} person={shareWho} {unsaved} onclose={close} />{/if}
 
 		{#if sheet === 'import'}
 			<Sheet title="Import from Cashew" sub="Paste the Summary from Cashew's Bill Splitter" onclose={close}>
@@ -471,6 +489,11 @@
 	button, label, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 	svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+	.quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+	.chip-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; transition: background 120ms; }
+	.chip-btn svg { width: 15px; height: 15px; }
+	.chip-btn:disabled { opacity: 0.45; cursor: default; }
+	.icon-btn:disabled { opacity: 0.45; cursor: default; }
 	.top { display: flex; align-items: center; gap: 12px; padding-top: 16px; }
 	.ttl { flex: 1; min-width: 0; }
 	h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -575,7 +598,7 @@
 	.grow { flex: 1; }
 
 	.dock { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 18px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .45), 0 2px 8px rgb(0 0 0 / .3); }
-	.dock-fig { display: grid; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+	.dock-fig { flex: 1; display: grid; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 	.dock-fig .hint { font-size: 11px; letter-spacing: 0; }
 
 	/* pop-up contents */

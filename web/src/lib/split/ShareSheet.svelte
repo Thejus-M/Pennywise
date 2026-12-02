@@ -5,7 +5,7 @@
 	import { personInitials, splitColor } from './maths';
 	import { money, personPart, shareImage, shareText, type ShareModel } from './share';
 
-	let { m, onclose, person = '' }: { m: ShareModel; onclose: () => void; person?: string } = $props();
+	let { m, onclose, person = '', unsaved = false }: { m: ShareModel; onclose: () => void; person?: string; unsaved?: boolean } = $props();
 	let who = $state(untrack(() => (person === 'You' ? '' : person)));
 	let as = $state<'image' | 'text'>('image');
 	let url = $state('');
@@ -58,7 +58,7 @@
 	const ini = (n: string) => (n === 'You' ? 'Me' : personInitials(n));
 </script>
 
-<Sheet title="Share split" sub={who ? `${who}'s part · ${money(personPart(m, who).total)}` : `Everyone · ${money(m.paid)}`} {onclose}>
+<Sheet title="Share split" sub={(who ? `${who}'s part · ${money(personPart(m, who).total)}` : `Everyone · ${money(m.paid)}`) + (unsaved ? ' · not saved yet' : '')} {onclose}>
 	<div class="who" role="group" aria-label="Whose part">
 		<button class="w" class:on={!who} onclick={() => (who = '')}><span class="av all">All</span><span>Everyone</span></button>
 		{#each m.people.filter((p) => !p.you) as p (p.name)}
