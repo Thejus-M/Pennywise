@@ -9,6 +9,7 @@
 	import { goto, pushState } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
+	import ItemPhoto from '#lib/receipts/ItemPhoto.svelte';
 	import Header from '#lib/sections/Header.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
 	import ShareSheet from '#lib/split/ShareSheet.svelte';
@@ -394,7 +395,7 @@
 							{@const mine = focusP ? lineShare(tk, l, focusP) : 0}
 							<li class:off={focusP && !tk.people.includes(focusP)} class:bad={res?.lineErrors?.[l.line]}>
 								<button class="line" onclick={() => openLine(i)}>
-									<span class="ln">{l.description}{#if l.qty && l.qty !== 1}<span class="q"> × {l.qty}</span>{/if}</span>
+									<span class="ln">{#if l.photo && receipt}<ItemPhoto receiptId={receipt.id} line={l.line} alt={l.description} />{/if}{l.description}{#if l.qty && l.qty !== 1}<span class="q"> × {l.qty}</span>{/if}</span>
 									<span class="la">{#if focusP && mine > 0}<b>{r(mine)}</b><span class="of">&nbsp;of&nbsp;</span>{/if}{r(l.amount)}</span>
 									<span class="lw">
 										{#if tk.people.length === 0 || (tk.people.length === 1 && tk.people[0] === 'You')}<span class="yours">Yours</span>

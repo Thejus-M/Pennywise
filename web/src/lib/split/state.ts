@@ -5,7 +5,7 @@
 import { balanceLine, cashewSplitToDetail, convertLine, lineRest, splitShares, unlockLine } from './maths';
 
 export type Mode = 'even' | 'percent' | 'amount' | 'shares';
-export type Line = { line: number; description: string; amount: number; qty?: number | null; rate?: number | null };
+export type Line = { line: number; description: string; amount: number; qty?: number | null; rate?: number | null; photo?: boolean };
 // locked: the people whose value was set by hand on this line (the others follow, see maths.balanceLine).
 export type Tick = { line: number; people: string[]; mode: Mode; values: Record<string, number>; locked?: string[] };
 export type Draft = { people: string[]; items: Tick[]; overrides: Record<string, number> };
@@ -17,7 +17,7 @@ const everyone = (d: Draft) => ['You', ...d.people];
 export function billLines(receipt: any, paid: number): Line[] {
 	const items = (receipt?.items ?? []).filter((i: any) => Number(i.amount) > 0);
 	if (items.length)
-		return items.map((i: any) => ({ line: i.line, description: i.description || 'Item', amount: Number(i.amount), qty: i.qty, rate: i.rate }));
+		return items.map((i: any) => ({ line: i.line, description: i.description || 'Item', amount: Number(i.amount), qty: i.qty, rate: i.rate, photo: !!i.photo }));
 	return [{ line: 1, description: 'Whole bill', amount: Math.abs(paid) }];
 }
 

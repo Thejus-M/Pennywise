@@ -324,3 +324,19 @@ Brand colours are kept from the widget logos: HDFC `#FE0000` / `#003397`, Axis `
 - A fetch with a QR (HDFC) and with an OTP (Axis or SBI) works from the page, and Cancel stops it.
 - The developer gesture turns developer mode on, and `/api/dev/*` answers 404 while it is off.
 - Screenshots of the page and the widget side by side look like the same design.
+
+## 9. Product photos on bill lines
+
+Done: `txdb item-photos` crops each bill line's product photo from the bill's screenshot with
+prodcrop (receipt-ledger-stitcher/prodcrop) into `receipt_item_photos`. It runs after every scan.
+The split page and the bill slip show the photo before the line's name.
+
+Later:
+- Upscale the crops (the stored screenshots are compressed to 1600 px, so photos are small).
+- Better accuracy: Mirage object boxes, brand logos rejected (a logo was cropped for one bill),
+  photos cut off at the screen's edge.
+
+Todo:
+- Discounts as values on a bill line: "buy one get one" and free items. Keep the line with
+  amount 0 and its MRP in `original_paise`, and show them on the split page (today a line with
+  amount 0 is left out of the split).

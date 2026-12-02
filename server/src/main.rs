@@ -284,6 +284,8 @@ fn routes(app: Shared) -> Router {
         .route("/fetch/{id}", post(fetch_start))
         .route("/fetch/{id}/qr", get(fetch_qr))
         .route("/receipts/{id}/image", get(receipt_image))
+        .route("/receipts/{id}/items/{line}/photo", get(item_photo))
+        .route("/receipts/{id}/item-photos", post(item_photos_find))
         .route("/receipts/upload", post(receipt_upload).layer(axum::extract::DefaultBodyLimit::max(25 * 1024 * 1024)))
         .route("/receipts/scan", post(receipt_scan))
         .route("/cashew/sync", post(cashew_sync))
@@ -1341,6 +1343,27 @@ async fn receipt_image(
     Ok(([(header::CONTENT_TYPE, mime.to_string()), (header::CACHE_CONTROL, "private, max-age=86400".into())], bytes).into_response())
 }
 
+/// One bill line's product photo (PNG), cropped from the bill's screenshot.
+async fn item_photo(State(app): State<Shared>, Path((id, line)): Path<(String, i64)>) -> ApiResult<Response> {
+    if !valid_receipt_id(&id) {
+        return Err(bad("bad receipt id"));
+    }
+    let png = app.txdb.item_photo(&id, line).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "no photo for this line".into()))?;
+    Ok(([(header::CONTENT_TYPE, "image/png".to_string()), (header::CACHE_CONTROL, "private, max-age=86400".into())], png).into_response())
+}
+
+/// Looks for the product photos of one bill again (txdb item-photos <id>).
+async fn item_photos_find(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    if !valid_receipt_id(&id) {
+        return Err(bad("bad receipt id"));
+    }
+    let out = app.txdb.run(&["item-photos".into(), id]).await.map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    app.snap_wanted.notify_one();
+    let v: Value = serde_json::from_slice(&out).unwrap_or(Value::Null);
+    let found = v.as_array().and_then(|a| a.first()).and_then(|r| r["found"].as_u64()).unwrap_or(0);
+    Ok(Json(json!({ "found": found, "skipped": v.get("skipped") })))
+}
+
 async fn receipt_reader(State(app): State<Shared>) -> Json<Value> {
     let cfg = app.cfg.read().await;
     let jobs = app.jobs.lock().await;
@@ -1503,6 +1526,10 @@ async fn start_scan(app: Shared) -> bool {
             // New bills: fill in what the reader missed so each adds up (txdb receipt-balance).
             if let Err(e) = app.txdb.write(&["receipt-balance".to_string(), "--all".to_string()]).await {
                 eprintln!("receipt-balance after scan failed: {e}");
+            }
+            // New bills: crop each line's product photo (txdb item-photos; skipped when prodcrop is missing).
+            if let Err(e) = app.txdb.write(&["item-photos".to_string(), "--all".to_string()]).await {
+                eprintln!("item-photos after scan failed: {e}");
             }
         }
         app.jobs.lock().await.remove("scan");

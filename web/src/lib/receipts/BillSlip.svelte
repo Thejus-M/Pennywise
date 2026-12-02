@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ItemPhoto from './ItemPhoto.svelte';
 	// The bill slip: a torn top edge, every item (names wrap), then the bill's own lines (discount, charges, GST, round off)
 	// and the total. Lines pennywise worked out so the bill adds up carry a
 	// small mark. When the lines still do not add up, the gap shows, with a
@@ -57,7 +58,7 @@
 			{@const who = whoOf(it)}
 			{@const mine = focus ? who.find((x: any) => x.name === focus) : null}
 			<span class="d" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
-				<span class="name">{it.description || it.name || 'Item'}</span>
+				<span class="name">{#if it.photo && receipt.id}<ItemPhoto receiptId={receipt.id} line={it.line} alt={it.description} zoom />{/if}{it.description || it.name || 'Item'}</span>
 				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
 				{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
 			</span>

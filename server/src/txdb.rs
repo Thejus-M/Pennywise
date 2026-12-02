@@ -182,6 +182,13 @@ impl Txdb {
         .ok()
     }
 
+    /// The product photo (PNG) of one bill line, cropped by `txdb item-photos`.
+    pub fn item_photo(&self, id: &str, line: i64) -> Option<Vec<u8>> {
+        let conn = rusqlite::Connection::open_with_flags(self.db_path(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+        conn.query_row("SELECT png FROM receipt_item_photos WHERE receipt_id = ? AND line_no = ?", rusqlite::params![id, line], |r| r.get(0))
+            .ok()
+    }
+
     /// `PRAGMA user_version` of the database, read-only.
     pub fn schema_version(&self) -> Option<i64> {
         schema_version(&self.db_path())
