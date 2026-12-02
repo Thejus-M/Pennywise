@@ -107,7 +107,7 @@
 				<button class="btn primary" onclick={() => (linking = true)}>Link to a payment</button>
 			{/if}
 			<button class="btn" onclick={startEdit}>Edit bill</button>
-			{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="btn" disabled={cropping} title="Crop each product's photo from the bill's screenshot again" onclick={recrop}>{cropping ? 'Cropping…' : 'Re-crop photos'}</button>{/if}
+			{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="btn" disabled={cropping} title="Crop each product's photo from the bill's screenshot again" onclick={recrop}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>{cropping ? 'Cropping…' : 'Re-crop photos'}</button>{/if}
 			{#if canSplit && !receipt.split}
 				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>Split</a>
 				{#if store.cashewTracks}<a class="btn split" href="/split/{splitId}?import=1" title="Paste the Summary from Cashew's Bill Splitter">Import from Cashew</a>{/if}
@@ -188,6 +188,7 @@
 </article>
 
 <style>
+	.ic { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.view {
 		display: grid;
 		gap: 12px;
