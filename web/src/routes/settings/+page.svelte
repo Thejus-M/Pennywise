@@ -72,13 +72,37 @@
 		await guarded(async () => {
 			await api.post('/passcode', { passcode: newCode });
 			const L = await import('#lib/lock.ts');
-			await L.setup(newCode);                  // this device locks with it at once
+			const { deviceKey } = await import('#lib/passkey.ts');
+			await L.setup(newCode, await deviceKey().catch(() => ''));   // this device locks with it at once
 			store.resaveCache();
 			newCode = '';
 			store.toast('Passcode set. Log in with it, and it opens this device after 5 minutes away. Other devices ask for it once.', 'credit');
 		});
 	}
 	let newPw = $state('');
+
+	// passkeys (fingerprint, face, device PIN)
+	let pk = $state<{ host: string; passkeys: { id: string; name: string; added: string }[] } | null>(null);
+	let pkHere = $state(false);
+	let pkName = $state('');
+	async function loadPk() {
+		pk = await api.get<any>('/passkeys').catch(() => null);
+		pkHere = !!(await api.get<any>('/session').catch(() => ({})))?.passkeyHere;
+	}
+	$effect(() => { loadPk(); });
+	async function addPk() {
+		await guarded(async () => {
+			const { passkeyAdd } = await import('#lib/passkey.ts');
+			await passkeyAdd(pkName || 'This device');
+			pkName = '';
+			await loadPk();
+			store.toast('Passkey added. Log in and unlock with it on this device.', 'credit');
+		});
+	}
+	async function removePk(id: string) {
+		if (!confirm('Remove this passkey?')) return;
+		await guarded(async () => { await api.del(`/passkeys/${id}`); await loadPk(); });
+	}
 	let newPw2 = $state('');
 
 	let theme = $state(getPref('theme'));
@@ -454,6 +478,24 @@
 					<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digits" bind:value={newCode} aria-label="New passcode" />
 					<button class="btn" disabled={newCode.length !== 6} onclick={setPasscode}>Set passcode</button>
 				</div>
+				<div class="set top-rule">
+					<div class="what"><span class="name">Passkeys</span><span class="hint">Log in and unlock with this device's fingerprint, face or screen lock. The passcode still opens the data saved for offline use.</span></div>
+				</div>
+				{#if pk?.passkeys.length}
+					<ul class="cmap">
+						{#each pk.passkeys as k (k.id)}<li><span class="cm-bank"><b>{k.name}</b></span><span></span><span></span><button class="link" onclick={() => removePk(k.id)}>Remove</button></li>{/each}
+					</ul>
+				{/if}
+				{#if !pk?.host}
+					<p class="hint">Passkeys are off. Set <code>passkey_host</code> (for example <code>omarchy.local</code>) in the config on the PC.</p>
+				{:else if !pkHere}
+					<p class="hint">Browsers allow passkeys only on a name, not an IP address. Open <a class="inline" href="https://{pk.host}:{location.port}">https://{pk.host}:{location.port}</a> to add or use one.</p>
+				{:else}
+					<div class="pw-row">
+						<input placeholder="Name, e.g. Phone" bind:value={pkName} aria-label="Passkey name" />
+						<button class="btn" onclick={addPk}>Add a passkey</button>
+					</div>
+				{/if}
 				<div class="set top-rule">
 					<div class="what"><span class="name">Change the pennywise password</span><span class="hint">Other browsers and phones then log in again.</span></div>
 				</div>

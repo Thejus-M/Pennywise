@@ -24,6 +24,9 @@ pub struct Config {
     /// argon2 hash of the 6-digit passcode: logs in like the password, and unlocks the saved data on a device.
     #[serde(default)]
     pub passcode_hash: String,
+    /// The host name passkeys work on (browsers refuse them on an IP), e.g. "omarchy.local". Empty: off.
+    #[serde(default)]
+    pub passkey_host: String,
     /// Optional TLS, needed for the PWA on the phone.
     #[serde(default)]
     pub tls_cert: Option<PathBuf>,
@@ -186,6 +189,7 @@ impl Config {
             password_hash: String::new(),
             session_secret: String::new(),
             passcode_hash: String::new(),
+            passkey_host: String::new(),
             tls_cert: None,
             tls_key: None,
             tls_listen: None,

@@ -6,6 +6,26 @@
 	import * as L from '#lib/lock.ts';
 	import { cacheWipe } from '#lib/cache.ts';
 	import { replay } from '#lib/motion.ts';
+	import { deviceKey, passkeyLogin } from '#lib/passkey.ts';
+	// a passkey can open this device when the PC is reachable by its passkey name and the device was set up for it
+	let passkeyOk = $state(false);
+	$effect(() => {
+		if (mode !== 'unlock' || !L.hasPasskeyWrap()) return;
+		api.get<{ passkeyHere?: boolean; passkey?: boolean }>('/session').then((s) => (passkeyOk = !!(s.passkeyHere && s.passkey))).catch(() => null);
+	});
+	async function withPasskey() {
+		busy = true;
+		error = '';
+		try {
+			const k = await passkeyLogin();
+			if (k && (await L.unlockWithDeviceKey(k))) return ondone();
+			wrong('The passkey worked, but the data saved on this device did not open. Use the passcode.');
+		} catch (e) {
+			wrong((e as Error).message);
+		} finally {
+			busy = false;
+		}
+	}
 
 	let { mode, ondone, onskip }: { mode: 'unlock' | 'setup'; ondone: () => void; onskip?: () => void } = $props();
 	let digits = $state<string[]>(['', '', '', '', '', '']);
@@ -44,7 +64,7 @@
 		try {
 			if (mode === 'setup') {
 				await api.post('/reauth', { passcode: code });       // the PC says it is the right passcode
-				await L.setup(code);
+				await L.setup(code, await deviceKey().catch(() => ''));
 				ondone();
 				return;
 			}
@@ -84,6 +104,7 @@
 		</div>
 		{#if error}<p class="err" role="alert">{error}</p>{/if}
 		{#if busy}<p class="sub">Checking…</p>{/if}
+		{#if passkeyOk}<button class="pk" onclick={withPasskey} disabled={busy}>Unlock with passkey</button>{/if}
 		{#if onskip}<button class="link" onclick={onskip}>{mode === 'setup' ? 'Not now' : 'Use the password'}</button>{/if}
 	</div>
 </main>
@@ -97,5 +118,6 @@
 	.digits input { width: 44px; height: 52px; border: 1px solid var(--sep); border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-size: 22px; text-align: center; }
 	.digits input:focus { outline: none; border-color: var(--accent); }
 	.err { margin: 0; color: var(--debit); font-size: 13px; }
+	.pk { height: 40px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
 	.link { border: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; font-size: 13px; cursor: pointer; }
 </style>

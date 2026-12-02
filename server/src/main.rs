@@ -9,6 +9,7 @@ mod calendar;
 mod config;
 mod fetch;
 mod secrets;
+mod passkey;
 mod txdb;
 
 use axum::body::Body;
@@ -62,6 +63,9 @@ struct App {
     /// Sessions that typed the password again in the last 5 minutes: they may change secrets.
     elevated: Mutex<std::collections::HashMap<String, std::time::Instant>>,
     passcode_guard: Mutex<PasscodeGuard>,
+    /// WebAuthn ceremonies in progress (5 minutes): id -> state
+    pk_reg: Mutex<std::collections::HashMap<String, (std::time::Instant, webauthn_rs::prelude::PasskeyRegistration, String)>>,
+    pk_auth: Mutex<std::collections::HashMap<String, (std::time::Instant, webauthn_rs::prelude::PasskeyAuthentication)>>,
 }
 
 type Shared = Arc<App>;
@@ -210,6 +214,8 @@ async fn serve(cfg_path: PathBuf) {
         secrets: std::sync::RwLock::new(Vec::new()),
         elevated: Mutex::new(Default::default()),
         passcode_guard: Mutex::new(PasscodeGuard::default()),
+        pk_reg: Mutex::new(Default::default()),
+        pk_auth: Mutex::new(Default::default()),
     });
     for b in &app.cfg.read().await.banks {
         fetch::fix_env_perms(&b.dir);
@@ -290,16 +296,35 @@ fn routes(app: Shared) -> Router {
         .route("/reauth", post(reauth))
         .route("/password", post(password_set))
         .route("/passcode", post(passcode_set))
+        .route("/passkey/register/start", post(pk_register_start))
+        .route("/passkey/register/finish", post(pk_register_finish))
+        .route("/passkeys", get(pk_list))
+        .route("/passkeys/{id}", axum::routing::delete(pk_remove))
+        .route("/device-key", post(device_key))
         .route("/sign-out-all", post(sign_out_all))
         .route("/cashew/accounts", get(cashew_accounts))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
         .layer(middleware::from_fn(same_origin))
         .route("/calendar.ics", get(calendar_feed))
         .route("/session", get(session))
-        .route("/login", post(login));
+        .route("/login", post(login))
+        .route("/passkey/login/start", post(pk_login_start))
+        .route("/passkey/login/finish", post(pk_login_finish));
     Router::new()
         .nest("/api", api)
         .fallback(static_file)
+        // HTTP/2 sends the host as :authority, not a Host header: put it back, so passkeys and the
+        // same-site check see the name the page was opened by
+        .layer(middleware::map_request(|mut req: Request| async move {
+            if !req.headers().contains_key(header::HOST) {
+                if let Some(a) = req.uri().authority().map(|a| a.to_string()) {
+                    if let Ok(v) = HeaderValue::from_str(&a) {
+                        req.headers_mut().insert(header::HOST, v);
+                    }
+                }
+            }
+            req
+        }))
         .layer(CompressionLayer::new().br(true).gzip(true))
         .with_state(app)
 }
@@ -437,10 +462,16 @@ async fn need_elevated(app: &Shared, headers: &HeaderMap) -> ApiResult<()> {
 /// One line per security event (time, action, which setting): never a value. ~/.local/state/penniwise/audit.log, 0600.
 fn audit(action: &str, what: &str) {
     use std::io::Write;
-    let Some(home) = std::env::var_os("HOME") else { return };
-    let dir = PathBuf::from(home).join(".local/state/penniwise");
-    let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join("audit.log");
+    let path = match std::env::var_os("PENNIWISE_AUDIT") {
+        Some(p) => PathBuf::from(p),
+        None => {
+            let Some(home) = std::env::var_os("HOME") else { return };
+            PathBuf::from(home).join(".local/state/penniwise/audit.log")
+        }
+    };
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
     let mut o = std::fs::OpenOptions::new();
     o.create(true).append(true);
     #[cfg(unix)]
@@ -577,6 +608,154 @@ impl<S: Send + 'static> axum_server::accept::Accept<tokio::net::TcpStream, S> fo
     }
 }
 
+// ---- passkeys ---------------------------------------------------------------------------------
+
+fn host_of(h: &HeaderMap) -> String {
+    h.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("").to_string()
+}
+async fn wa(app: &Shared, h: &HeaderMap) -> ApiResult<webauthn_rs::Webauthn> {
+    let ph = app.cfg.read().await.passkey_host.clone();
+    passkey::webauthn(&ph, &host_of(h)).ok_or_else(|| {
+        bad(if ph.is_empty() { "Passkeys are off: set passkey_host in the config.".to_string() }
+            else { format!("Passkeys work at https://{ph}:8787 (browsers refuse them on an IP address).") })
+    })
+}
+fn new_id() -> String {
+    auth::new_secret()[..24].to_string()
+}
+
+#[derive(Deserialize)]
+struct PkRegStart {
+    name: String,
+}
+
+async fn pk_register_start(State(app): State<Shared>, headers: HeaderMap, Json(b): Json<PkRegStart>) -> ApiResult<Json<Value>> {
+    need_elevated(&app, &headers).await?;
+    let w = wa(&app, &headers).await?;
+    let mut f = passkey::load();
+    let user = *f.user.get_or_insert_with(webauthn_rs::prelude::Uuid::new_v4);
+    passkey::save(&f).map_err(bad)?;
+    let exclude: Vec<_> = f.passkeys.iter().map(|p| p.cred.cred_id().clone()).collect();
+    let (challenge, state) = w.start_passkey_registration(user, "me", "pennywise", Some(exclude)).map_err(|e| bad(e.to_string()))?;
+    let id = new_id();
+    let mut m = app.pk_reg.lock().await;
+    m.retain(|_, v| v.0.elapsed() < Duration::from_secs(300));
+    let name = b.name.trim().chars().take(40).collect::<String>();
+    m.insert(id.clone(), (std::time::Instant::now(), state, if name.is_empty() { "Passkey".into() } else { name }));
+    Ok(Json(json!({ "id": id, "options": challenge })))
+}
+
+#[derive(Deserialize)]
+struct PkFinish {
+    id: String,
+    credential: Value,
+    #[serde(default)]
+    device: String,
+}
+
+async fn pk_register_finish(State(app): State<Shared>, headers: HeaderMap, Json(b): Json<PkFinish>) -> ApiResult<Json<Value>> {
+    need_elevated(&app, &headers).await?;
+    let w = wa(&app, &headers).await?;
+    let (_, state, name) = app.pk_reg.lock().await.remove(&b.id).ok_or_else(|| bad("This passkey request ran out. Try again."))?;
+    let cred: webauthn_rs::prelude::RegisterPublicKeyCredential = serde_json::from_value(b.credential).map_err(|e| bad(e.to_string()))?;
+    let pk = w.finish_passkey_registration(&cred, &state).map_err(|e| bad(format!("The passkey was not accepted: {e}")))?;
+    let mut f = passkey::load();
+    let id = new_id();
+    f.passkeys.push(passkey::Stored { id: id.clone(), name: name.clone(), added: chrono_now(), cred: pk });
+    passkey::save(&f).map_err(bad)?;
+    audit("passkey added", &name);
+    Ok(Json(json!({ "ok": true, "id": id })))
+}
+
+async fn pk_login_start(State(app): State<Shared>, headers: HeaderMap) -> ApiResult<Json<Value>> {
+    let w = wa(&app, &headers).await?;
+    let f = passkey::load();
+    let creds: Vec<_> = f.passkeys.iter().map(|p| p.cred.clone()).collect();
+    if creds.is_empty() {
+        return Err(bad("No passkey is set up yet."));
+    }
+    let (challenge, state) = w.start_passkey_authentication(&creds).map_err(|e| bad(e.to_string()))?;
+    let id = new_id();
+    let mut m = app.pk_auth.lock().await;
+    m.retain(|_, v| v.0.elapsed() < Duration::from_secs(300));
+    m.insert(id.clone(), (std::time::Instant::now(), state));
+    Ok(Json(json!({ "id": id, "options": challenge })))
+}
+
+/// A passkey login: sets the session, and (as the password check) allows secret changes for 5 minutes.
+async fn pk_login_finish(
+    State(app): State<Shared>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
+    headers: HeaderMap,
+    Json(b): Json<PkFinish>,
+) -> ApiResult<Response> {
+    let addr = peer.ip().to_string();
+    {
+        let t = app.throttle.lock().await;
+        if let Some(wait) = t.wait_left(&addr) {
+            return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
+        }
+    }
+    let w = wa(&app, &headers).await?;
+    let (_, state) = app.pk_auth.lock().await.remove(&b.id).ok_or_else(|| bad("This passkey request ran out. Try again."))?;
+    let cred: webauthn_rs::prelude::PublicKeyCredential = serde_json::from_value(b.credential).map_err(|e| bad(e.to_string()))?;
+    let res = match w.finish_passkey_authentication(&cred, &state) {
+        Ok(r) => r,
+        Err(e) => {
+            app.throttle.lock().await.fail(&addr);
+            audit("passkey refused", &addr);
+            return Err(ApiError(StatusCode::UNAUTHORIZED, format!("The passkey was not accepted: {e}")));
+        }
+    };
+    let mut f = passkey::load();
+    let mut used = String::new();
+    for p in f.passkeys.iter_mut() {
+        if p.cred.cred_id() == res.cred_id() {
+            p.cred.update_credential(&res);
+            used = p.name.clone();
+        }
+    }
+    let _ = passkey::save(&f);
+    app.throttle.lock().await.ok(&addr);
+    let cfg = app.cfg.read().await;
+    let token = auth::issue(&cfg.session_secret);
+    app.elevated.lock().await.insert(token.clone(), std::time::Instant::now());
+    audit("passkey login", &used);
+    let mut out = json!({ "ok": true });
+    if !b.device.is_empty() {
+        out["deviceKey"] = json!(passkey::device_key(&b.device).map_err(bad)?);
+    }
+    Ok(([(header::SET_COOKIE, auth::set_cookie(&token, app.secure))], Json(out)).into_response())
+}
+
+async fn pk_list(State(app): State<Shared>) -> Json<Value> {
+    let ph = app.cfg.read().await.passkey_host.clone();
+    let f = passkey::load();
+    Json(json!({ "host": ph, "passkeys": f.passkeys.iter().map(|p| json!({ "id": p.id, "name": p.name, "added": p.added })).collect::<Vec<_>>() }))
+}
+
+async fn pk_remove(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    need_elevated(&app, &headers).await?;
+    let mut f = passkey::load();
+    let before = f.passkeys.len();
+    f.passkeys.retain(|p| p.id != id);
+    if f.passkeys.len() == before {
+        return Err(bad("No such passkey."));
+    }
+    passkey::save(&f).map_err(bad)?;
+    audit("passkey removed", &id);
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct DeviceBody {
+    device: String,
+}
+/// The key that opens this device's saved data with a passkey (logged in only).
+async fn device_key(Json(b): Json<DeviceBody>) -> ApiResult<Json<Value>> {
+    Ok(Json(json!({ "key": passkey::device_key(&b.device).map_err(bad)? })))
+}
+
 /// Set on requests that came in on the plain-HTTP listener while HTTPS also runs.
 #[derive(Clone, Copy)]
 struct PlainHttp;
@@ -616,7 +795,11 @@ async fn require_developer(State(app): State<Shared>, req: Request, next: Next) 
 async fn session(State(app): State<Shared>, headers: HeaderMap) -> Json<Value> {
     let cfg = app.cfg.read().await;
     let logged_in = auth::cookie_from(&headers).is_some_and(|t| auth::valid(&cfg.session_secret, &t));
-    Json(json!({ "loggedIn": logged_in, "passcode": !cfg.passcode_hash.is_empty() }))
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let here = passkey::webauthn(&cfg.passkey_host, host).is_some();
+    Json(json!({ "loggedIn": logged_in, "passcode": !cfg.passcode_hash.is_empty(),
+                 "passkey": here && !passkey::load().passkeys.is_empty(), "passkeyHere": here,
+                 "passkeyHost": cfg.passkey_host }))
 }
 
 #[derive(Deserialize)]

@@ -7,9 +7,23 @@
 	let passcode = $state('');
 	// the server has a passcode: log in with it; the password stays one tap away
 	let usePasscode = $state(false);
+	let passkey = $state(false);
 	$effect(() => {
-		api.get<{ passcode?: boolean }>('/session').then((s) => (usePasscode = !!s.passcode)).catch(() => null);
+		api.get<{ passcode?: boolean; passkey?: boolean }>('/session').then((s) => { usePasscode = !!s.passcode; passkey = !!s.passkey; }).catch(() => null);
 	});
+	async function withPasskey() {
+		busy = true;
+		error = '';
+		try {
+			const { passkeyLogin } = await import('#lib/passkey.ts');
+			await passkeyLogin();
+			onlogin();
+		} catch (err) {
+			error = (err as Error).message;
+		} finally {
+			busy = false;
+		}
+	}
 	let error = $state('');
 	let busy = $state(false);
 
@@ -33,6 +47,7 @@
 	<form onsubmit={submit} bind:this={formEl} class="enter">
 		<img src="/icon.svg" alt="" width="48" height="48" />
 		<h1>pennywise</h1>
+		{#if passkey}<button type="button" class="btn" onclick={withPasskey} disabled={busy}>Log in with passkey</button>{/if}
 		{#if usePasscode}
 			<label>
 				<span class="label">Passcode</span>
