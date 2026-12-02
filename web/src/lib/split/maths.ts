@@ -123,30 +123,53 @@ export function lineShares(detail, line, amount) {
     .sort(function (a, b) { return b.amount - a.amount })
 }
 
-// ---- import a split exported from Cashew's Bill Splitter (its "Summary" text)
-//   Total  •  ₹3,420
-//   Meera  •  ₹305.64
-//   Pepsi 750ml: ₹15.45 / ₹170          (this person's share / the line's full price)
-// Returns {total, people: [{name, total, items: [{name, share, of}]}]}, or null when it is not that text.
+// ---- import a split exported from Cashew's Bill Splitter (its "Summary" text). Two forms:
+//   old:  Total  •  ₹3,420            new:  **Total**  •  ₹1,260
+//         Meera  •  ₹305.64                  - - -
+//         Pepsi 750ml: ₹15.45 / ₹170         **Meera**  •  ₹305.64
+//                                            Pepsi 750ml: ₹15.45 / ₹170     (share / the line's full price)
+//                                            Fries: ₹104.77                  (the whole line is theirs)
+//                                            CGST@2.5 2.5%: ₹5.00 / ₹30.00   (tax: kind "tax")
+//                                            Round off: ₹0 / -₹0.01
+// Returns {total, people: [{name, total, items: [{name, share, of, kind}]}]}, or null when it is not that text.
 export function parseCashewSplit(text) {
-  var num = function (s) { var n = Number(String(s || "").replace(/[,\s₹]/g, "")); return isFinite(n) ? n : null }
-  var head = /^(.+?)\s*[•·]\s*₹?\s*([\d,]+(?:\.\d+)?)\s*$/
-  var item = /^(.+?)\s*:\s*₹?\s*([\d,]+(?:\.\d+)?)(?:\s*\/\s*₹?\s*([\d,]+(?:\.\d+)?))?\s*$/
+  var num = function (s) {
+    var t = String(s || "").replace(/[,\s₹]/g, "")
+    var neg = t.indexOf("-") !== -1
+    var n = Number(t.replace(/-/g, ""))
+    return isFinite(n) ? (neg ? -n : n) : null
+  }
+  var amt = "(-?\\s*₹?\\s*-?[\\d,]+(?:\\.\\d+)?)"
+  var head = new RegExp("^(.+?)\\s*[•·]\\s*" + amt + "\\s*$")
+  var item = new RegExp("^(.+?)\\s*:\\s*" + amt + "(?:\\s*\\/\\s*" + amt + ")?\\s*$")
   var out = { total: null, people: [] }, cur = null
   String(text || "").split(/\r?\n/).forEach(function (raw) {
-    var line = raw.trim()
-    if (!line || /^summary$/i.test(line) || /^[-\s]+$/.test(line)) { if (/^[-\s]+$/.test(line) && line) cur = null; return }
+    // bold or italic marks (**name**), and odd spaces, are only how Cashew shows the text
+    var line = raw.replace(/ /g, " ").replace(/\*\*|__/g, "").replace(/^\*+|\*+$/g, "").trim()
+    if (!line || /^summary$/i.test(line)) return
+    if (/^[-–—\s]+$/.test(line)) { cur = null; return }
     var h = head.exec(line)
     if (h) {
-      if (/^total$/i.test(h[1].trim())) { out.total = num(h[2]); cur = null; return }
-      cur = { name: h[1].trim(), total: num(h[2]), items: [] }
+      var nm = h[1].replace(/\*/g, "").trim()
+      if (/^total$/i.test(nm)) { out.total = num(h[2]); cur = null; return }
+      cur = { name: nm, total: num(h[2]), items: [] }
       out.people.push(cur)
       return
     }
     var m = item.exec(line)
-    if (m && cur) cur.items.push({ name: m[1].trim(), share: num(m[2]), of: m[3] ? num(m[3]) : num(m[2]) })
+    if (m && cur) {
+      var name = m[1].trim()
+      cur.items.push({ name: name, share: num(m[2]), of: m[3] ? num(m[3]) : num(m[2]), kind: isTaxName(name) ? "tax" : "item" })
+    }
   })
   return out.people.length ? out : null
+}
+
+// A tax or charge line of a bill, not a dish: CGST@2.5 2.5%, SGST, IGST, cess, VAT, service charge,
+// packing, delivery, round off, tip.
+export function isTaxName(name) {
+  var k = String(name || "").toLowerCase().replace(/@?\s*\d+(\.\d+)?\s*%?/g, " ").replace(/[^a-z ]+/g, " ").trim()
+  return /^(c|s|i|u)?gst\b|^vat\b|^cess\b|^tax(es)?\b|^service( charge| tax)?\b|^round ?off\b|^packing\b|^packaging\b|^delivery\b|^tip\b|^platform fee\b/.test(k)
 }
 
 // Same item, different spelling ("Simple Arabian Mandi (Spl) (Half)" on both sides, any case or spacing).
@@ -154,36 +177,87 @@ export function splitItemKey(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
 }
 
+// Two words that differ by at most `max` letters (one added, dropped or changed).
+function nearWord(a, b, max) {
+  if (a === b) return true
+  if (Math.abs(a.length - b.length) > max) return false
+  var prev = [], cur
+  for (var j = 0; j <= b.length; j++) prev.push(j)
+  for (var i = 1; i <= a.length; i++) {
+    cur = [i]
+    for (var k = 1; k <= b.length; k++) cur.push(Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)))
+    prev = cur
+  }
+  return prev[b.length] <= max
+}
+
+// How well an imported item name fits a bill line: 1 = every word matches (a word of 5+ letters may
+// differ by one letter: "Bolloywood" ~ "Bollywood"), else 0. Size words (large, small, half, full, regular)
+// must be the same on both sides.
+export function itemNameFits(a, b) {
+  var wa = splitItemKey(a).split(" ").filter(Boolean), wb = splitItemKey(b).split(" ").filter(Boolean)
+  if (!wa.length || wa.length !== wb.length) return 0
+  var sizes = /^(large|small|medium|half|full|regular|mini|big|qtr|quarter)$/
+  for (var i = 0; i < wa.length; i++) {
+    if (wa[i] === wb[i]) continue
+    if (sizes.test(wa[i]) || sizes.test(wb[i])) return 0
+    if (wa[i].length < 5 || !nearWord(wa[i], wb[i], 1)) return 0
+  }
+  return 1
+}
+
 // The bill splitter's state from an imported Cashew split: `lines` are the bill's lines ({line,
 // description, amount}), `me` the imported name that is me ("" = none of them). Every other person
 // keeps exactly their total (overrides), so the split matches Cashew to the paisa; the lines that match
-// an imported item get its people with their ₹ shares. Lines nobody claims stay mine.
-// Returns {people, overrides, items: [{line, people, mode, values}], matched, unmatched: [item names]}.
+// an imported item get its people with their ₹ shares. Lines nobody claims stay mine. Tax and charge
+// lines are never matched to bill lines (the totals already hold them).
+// An item matches a line by its name, else by a near spelling, else by its full price when only one
+// line costs that much. Returns {people, overrides, items: [{line, people, mode, values}], matched,
+// unmatched: [item names], fuzzy: {line: imported name}}.
 export function cashewSplitToDetail(parsed, lines, me) {
   var who = function (n) { return n === me ? "You" : n }
   var people = parsed.people.filter(function (p) { return p.name !== me }).map(function (p) { return p.name })
   var overrides = {}
   parsed.people.forEach(function (p) { if (p.name !== me) overrides[p.name] = p.total })
-  var byKey = {}
+  var byKey = {}, names = {}, fullOf = {}
   parsed.people.forEach(function (p) {
     p.items.forEach(function (it) {
+      if (it.kind === "tax" || isTaxName(it.name)) return
       var k = splitItemKey(it.name)
       ;(byKey[k] = byKey[k] || []).push({ person: who(p.name), share: it.share })
+      names[k] = it.name
+      if (it.of != null) fullOf[k] = it.of
     })
   })
-  var used = {}, matched = 0
+  var keys = Object.keys(byKey)
+  var bill = (lines || []).filter(function (l) { return !isTaxName(l.description) })
+  var used = {}, lineKey = {}, fuzzy = {}
+  // 1. same name
+  bill.forEach(function (l) { var k = splitItemKey(l.description); if (byKey[k] && !used[k]) { lineKey[l.line] = k; used[k] = true } })
+  // 2. near spelling
+  bill.forEach(function (l) {
+    if (lineKey[l.line]) return
+    var hits = keys.filter(function (k) { return !used[k] && itemNameFits(names[k], l.description) })
+    if (hits.length === 1) { lineKey[l.line] = hits[0]; used[hits[0]] = true; fuzzy[l.line] = names[hits[0]] }
+  })
+  // 3. the full price, when only one line and one item have it
+  keys.forEach(function (k) {
+    if (used[k] || fullOf[k] == null) return
+    var free = bill.filter(function (l) { return !lineKey[l.line] && Math.abs(Number(l.amount) - fullOf[k]) < 0.01 })
+    var same = keys.filter(function (x) { return !used[x] && fullOf[x] != null && Math.abs(fullOf[x] - fullOf[k]) < 0.01 })
+    if (free.length === 1 && same.length === 1) { lineKey[free[0].line] = k; used[k] = true; fuzzy[free[0].line] = names[k] }
+  })
+  var matched = 0
   var items = (lines || []).map(function (l) {
-    var k = splitItemKey(l.description)
-    var got = byKey[k] || []
-    if (!got.length) return { line: l.line, people: ["You"], mode: "even", values: {} }
-    used[k] = true
+    var k = lineKey[l.line]
+    if (!k) return { line: l.line, people: ["You"], mode: "even", values: {} }
     matched++
     var values = {}
-    got.forEach(function (g) { values[g.person] = Math.round(((values[g.person] || 0) + g.share) * 100) / 100 })
+    byKey[k].forEach(function (g) { values[g.person] = Math.round(((values[g.person] || 0) + g.share) * 100) / 100 })
     return { line: l.line, people: Object.keys(values), mode: "amount", values: values }
   })
-  var unmatched = Object.keys(byKey).filter(function (k) { return !used[k] && !/^(c|s|i)gst|tax|service|round/.test(k) })
-  return { people: people, overrides: overrides, items: items, matched: matched, unmatched: unmatched }
+  var unmatched = keys.filter(function (k) { return !used[k] }).map(function (k) { return names[k] })
+  return { people: people, overrides: overrides, items: items, matched: matched, unmatched: unmatched, fuzzy: fuzzy }
 }
 
 // The person in `people` (names) that a short imported name means: the same name (any case), else the

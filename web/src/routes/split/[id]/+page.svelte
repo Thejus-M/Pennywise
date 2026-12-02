@@ -4,6 +4,7 @@
 	// who is in the split, and importing from Cashew happen in pop-ups (lib/split/Sheet).
 	// Same maths and saved detail as the widget's splitter (lib/split).
 	/* eslint-disable @typescript-eslint/no-explicit-any */
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, pushState } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
@@ -153,14 +154,71 @@
 		names = m;
 	});
 	let importNote = $state('');
-	function doImport() {
+	// The split as it was before the first import on this page: Reset puts it back. Each new paste, or a
+	// change of "Which one is you?", is applied again from this copy, so importing twice never adds up.
+	let preImport = $state<S.Draft | null>(null);
+	let fuzzy = $state<Record<number, string>>({});
+	function applyNow() {
 		if (!parsed) return;
+		if (!preImport) preImport = $state.snapshot(draft) as S.Draft;
 		const out = S.applyImport(parsed, me, names, lines);
 		for (const p of out.draft.people) store.addPerson(p);
 		draft = out.draft;
-		importNote = `Imported. ${out.matched} of ${lines.length} lines matched` + (out.unmatched.length ? `; not on the bill: ${out.unmatched.join(', ')}` : '') + '.';
-		close();
+		fuzzy = out.fuzzy;
+		const nf = Object.keys(out.fuzzy).length;
+		importNote = `Imported ${parsed.people.length} people. ${out.matched} of ${lines.length} lines matched` + (nf ? ` (${nf} by a near name or the price)` : '') + (out.unmatched.length ? `; not on the bill: ${out.unmatched.join(', ')}` : '') + '.';
 	}
+	function resetImport() {
+		if (preImport) draft = preImport;
+		preImport = null;
+		importNote = '';
+		fuzzy = {};
+		pasted = '';
+		me = '';
+	}
+	// applied as soon as the text is a Cashew summary: no Import button
+	$effect(() => {
+		void me;
+		void names;
+		if (parsed) untrack(() => applyNow());
+	});
+	// "Which one is you?": a name like Me / You / Myself
+	$effect(() => {
+		if (!parsed) return;
+		untrack(() => {
+			if (me && parsed.people.some((p: any) => p.name === me)) return;
+			const guess = parsed.people.find((p: any) => /^(me|you|myself|self)$/i.test(p.name.trim()));
+			if (guess) me = guess.name;
+		});
+	});
+	/** The clipboard, when it holds a Cashew summary (https only; the browser may ask first). */
+	async function fromClipboard() {
+		try {
+			if (!window.isSecureContext || !navigator.clipboard?.readText) return;
+			const t = await navigator.clipboard.readText();
+			if (t && parseCashewSplit(t)) pasted = t;
+		} catch {
+			/* no permission: the text box is there */
+		}
+	}
+	function openImport() {
+		open('import');
+		if (!pasted.trim()) fromClipboard();
+	}
+	// a Cashew summary pasted anywhere on the page (not into a field) opens the import with it
+	$effect(() => {
+		const onPaste = (e: ClipboardEvent) => {
+			const el = e.target as HTMLElement;
+			if (el?.closest?.('input, textarea, select, [contenteditable]')) return;
+			const t = e.clipboardData?.getData('text') ?? '';
+			if (!parseCashewSplit(t)) return;
+			e.preventDefault();
+			pasted = t;
+			if (sheet !== 'import') open('import');
+		};
+		window.addEventListener('paste', onPaste);
+		return () => window.removeEventListener('paste', onPaste);
+	});
 
 	// ---- save
 	const payload = $derived(t && draft.items.length ? S.savePayload(draft, lines, paid) : null);
@@ -238,7 +296,7 @@
 				{#if menu}
 					<div class="menu" role="menu">
 						{#if sm}<button role="menuitem" onclick={() => { shareWho = ''; open('share'); }}>Share the split</button>{/if}
-						<button role="menuitem" onclick={() => open('import')}>Import from Cashew</button>
+						<button role="menuitem" onclick={openImport}>Import from Cashew</button>
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'everyone'); }}>Share every line with everyone</button>
 						<button role="menuitem" onclick={() => { menu = false; draft = S.setAll(draft, 'mine'); }}>Make every line mine</button>
 						{#if Object.keys(draft.overrides).length}<button role="menuitem" onclick={() => { menu = false; draft = S.resetOverrides(draft); }}>Reset typed totals</button>{/if}
@@ -263,10 +321,10 @@
 			</button>
 		</div>
 		<div class="quick" role="group" aria-label="Split actions">
-			{#if store.cashewTracks}<button class="chip-btn" onclick={() => open('import')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>{/if}
+			{#if store.cashewTracks}<button class="chip-btn" onclick={openImport}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>{/if}
 			<button class="chip-btn" disabled={!sm || !draft.people.length} title={sm && draft.people.length ? 'Send the split as text or an image' : 'Add people first'} onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg>Share</button>
 		</div>
-		{#if importNote}<p class="note">{importNote}</p>{/if}
+		{#if importNote}<p class="note">{importNote} {#if preImport}<button class="link" onclick={resetImport}>Reset</button>{/if}</p>{/if}
 
 		<div class="grid" class:ph={photo}>
 			{#if photo && receipt}
@@ -472,10 +530,12 @@
 						{/each}
 					</ul>
 				{/if}
+				{#if parsed && importNote}<p class="hint">{importNote}</p>{/if}
 				{#snippet foot()}
+					{#if preImport}<button class="btn" onclick={resetImport}>Reset</button>{/if}
 					<span class="grow"></span>
-					<button class="btn" onclick={close}>Cancel</button>
-					<button class="btn primary" disabled={!parsed} onclick={doImport}>Import{parsed ? ' ' + parsed.people.length + ' people' : ''}</button>
+					{#if !parsed}<button class="btn" onclick={fromClipboard}>Paste</button>{/if}
+					<button class="btn primary" onclick={close}>{parsed ? 'Done' : 'Close'}</button>
 				{/snippet}
 			</Sheet>
 		{/if}

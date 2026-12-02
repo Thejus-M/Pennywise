@@ -125,7 +125,7 @@ export const resetOverrides = (d: Draft): Draft => ({ ...d, overrides: {} });
  * A Cashew Bill Splitter summary into the draft. `me` = the Cashew name that is me ("" = none);
  * `names` maps a Cashew name to the person it is here (missing or "" = keep the Cashew name).
  */
-export function applyImport(parsed: any, me: string, names: Record<string, string>, lines: Line[]): { draft: Draft; matched: number; unmatched: string[] } {
+export function applyImport(parsed: any, me: string, names: Record<string, string>, lines: Line[]): { draft: Draft; matched: number; unmatched: string[]; fuzzy: Record<number, string> } {
 	const d: any = cashewSplitToDetail(parsed, lines, me);
 	const to = (n: string) => (n === 'You' ? 'You' : names[n] || n);
 	const re = (o: Record<string, number>) => {
@@ -140,7 +140,8 @@ export function applyImport(parsed: any, me: string, names: Record<string, strin
 			items: d.items.map((t: any) => ({ line: t.line, people: [...new Set<string>(t.people.map(to))], mode: t.mode, values: re(t.values) }))
 		},
 		matched: d.matched,
-		unmatched: d.unmatched
+		unmatched: d.unmatched,
+		fuzzy: d.fuzzy ?? {}
 	};
 }
 

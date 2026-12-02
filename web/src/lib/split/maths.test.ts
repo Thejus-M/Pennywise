@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	balanceLine,
 	cashewSplitToDetail,
+	itemNameFits,
 	convertLine,
 	lineRest,
 	lineShares,
@@ -95,7 +96,7 @@ describe('Cashew split import', () => {
 		const p: any = parseCashewSplit(TEXT);
 		expect(p.total).toBe(3420);
 		expect(p.people.map((x: any) => [x.name, x.total, x.items.length])).toEqual([['Meera', 305.64, 4], ['Arjuun', 310.64, 3], ['Sanjay', 310.64, 2]]);
-		expect(p.people[1].items[0]).toEqual({ name: 'Simple Arabian Mandi (Spl) (Half)', share: 280, of: 560 });
+		expect(p.people[1].items[0]).toEqual({ name: 'Simple Arabian Mandi (Spl) (Half)', share: 280, of: 560, kind: 'item' });
 		expect(parseCashewSplit('hello')).toBeNull();
 	});
 	it('keeps every total and maps the lines', () => {
@@ -171,5 +172,86 @@ describe('balanceLine', () => {
 	it('reports the rest', () => {
 		expect(lineRest({ people: ['You', 'A'], mode: 'amount', values: { You: 25, A: 70 } }, 100)).toBe(5);
 		expect(lineRest({ people: ['You'], mode: 'even' }, 100)).toBe(0);
+	});
+	describe('the new Cashew summary (bold names, tax lines)', () => {
+		const NEW = `Summary
+**Total**  •  ₹1,260
+ - - - 
+**t**  •  ₹319.53
+Sauce: ₹14.29 / ₹57.14
+Extra Chicken: ₹47.62 / ₹190.48
+Loaded Fries With Chicken (Large): ₹247.62
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - 
+**ben**  •  ₹224.29
+Sauce: ₹14.29 / ₹57.14
+Extra Chicken: ₹47.62 / ₹190.48
+Bollywood Fries Small Combo (Ice Tea): ₹152.38 / ₹457.14
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - 
+**anil**  •  ₹224.29
+Sauce: ₹14.29 / ₹57.14
+Extra Chicken: ₹47.62 / ₹190.48
+Bollywood Fries Small Combo (Ice Tea): ₹152.38 / ₹457.14
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - 
+**dev**  •  ₹224.29
+Sauce: ₹14.29 / ₹57.14
+Extra Chicken: ₹47.62 / ₹190.48
+Bollywood Fries Small Combo (Ice Tea): ₹152.38 / ₹457.14
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - 
+**Vikram**  •  ₹114.77
+Loaded Fries With Chicken (Small): ₹104.77
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - 
+**imran**  •  ₹152.86
+Bolloywood Fries With Chicken (Small): ₹142.86
+CGST@2.5 2.5%: ₹5.00 / ₹30.00
+SGST@2.5 2.5%: ₹5.00 / ₹30.00
+Round off: ₹0 / -₹0.01
+ - - - `;
+		const lines = [
+			{ line: 1, description: 'Sauce', amount: 57.14 },
+			{ line: 2, description: 'Extra Chicken', amount: 190.48 },
+			{ line: 3, description: 'Loaded Fries With Chicken (Large)', amount: 247.62 },
+			{ line: 4, description: 'Bollywood Fries Small Combo (Ice Tea)', amount: 457.14 },
+			{ line: 5, description: 'Loaded Fries With Chicken (Small)', amount: 104.77 },
+			{ line: 6, description: 'Bollywood Fries With Chicken (Small)', amount: 142.86 }
+		];
+		it('reads the total and the names without the bold marks', () => {
+			const p: any = parseCashewSplit(NEW);
+			expect(p.total).toBe(1260);
+			expect(p.people.map((x: any) => x.name)).toEqual(['t', 'ben', 'anil', 'dev', 'Vikram', 'imran']);
+			const ro = p.people[0].items.find((i: any) => i.name === 'Round off');
+			expect([ro.of, ro.kind]).toEqual([-0.01, 'tax']);
+			expect(p.people[0].items.find((i: any) => i.name.startsWith('CGST')).kind).toBe('tax');
+			expect(p.people[0].items[2]).toMatchObject({ share: 247.62, of: 247.62, kind: 'item' });
+		});
+		it('matches every line, a misspelt one too, and never a tax line', () => {
+			const d: any = cashewSplitToDetail(parseCashewSplit(NEW), lines, 't');
+			expect(d.matched).toBe(6);
+			expect(d.unmatched).toEqual([]);
+			expect(d.fuzzy).toEqual({ 6: 'Bolloywood Fries With Chicken (Small)' });
+			const by: any = Object.fromEntries(d.items.map((i: any) => [i.line, i]));
+			expect(by[6].values).toEqual({ imran: 142.86 });
+			expect(by[4].values).toEqual({ ben: 152.38, anil: 152.38, dev: 152.38 });
+			expect(by[1].values).toEqual({ You: 14.29, ben: 14.29, anil: 14.29, dev: 14.29 });
+			expect(Object.values(d.overrides).reduce((a: number, b: any) => a + b, 0) + 319.53).toBeCloseTo(1260, 1);
+		});
+		it('keeps sizes apart', () => {
+			expect(itemNameFits('Loaded Fries With Chicken (Large)', 'Loaded Fries With Chicken (Small)')).toBe(0);
+			expect(itemNameFits('Bolloywood Fries', 'Bollywood Fries')).toBe(1);
+		});
 	});
 });
