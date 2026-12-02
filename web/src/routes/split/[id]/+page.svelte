@@ -10,6 +10,7 @@
 	import { store, M } from '#lib/store.svelte.ts';
 	import { press } from '#lib/motion.ts';
 	import ItemPhoto from '#lib/receipts/ItemPhoto.svelte';
+	import { api as photoApi } from '#lib/api.ts';
 	import Header from '#lib/sections/Header.svelte';
 	import Sheet from '#lib/split/Sheet.svelte';
 	import ShareSheet from '#lib/split/ShareSheet.svelte';
@@ -222,6 +223,23 @@
 	});
 
 	// ---- save
+	// Extract the product photos of this bill's lines again (txdb item-photos)
+	let photoBusy = $state(false);
+	let photoNote = $state('');
+	async function findPhotos() {
+		if (!receipt || photoBusy) return;
+		photoBusy = true;
+		photoNote = '';
+		try {
+			const res = await photoApi.post<{ found: number; skipped?: string }>(`/receipts/${encodeURIComponent(receipt.id)}/item-photos`);
+			photoNote = res.skipped ? res.skipped : `${res.found} photo${res.found === 1 ? '' : 's'} found`;
+			await store.refresh(true);
+		} catch (e) {
+			photoNote = e instanceof Error ? e.message : 'Could not extract the photos';
+		} finally {
+			photoBusy = false;
+		}
+	}
 	const payload = $derived(t && draft.items.length ? S.savePayload(draft, lines, paid) : null);
 	function save() {
 		if (!t || !payload) return;
@@ -335,7 +353,9 @@
 		</div>
 		<div class="quick" role="group" aria-label="Split actions">
 			{#if store.cashewTracks}<button class="chip-btn" onclick={openImport}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>{/if}
+			{#if receipt && (receipt.items ?? []).length}<button class="chip-btn" disabled={photoBusy} title="Crop each product's photo from the bill's screenshot" onclick={findPhotos}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M21 16l-5-5-8 8" /></svg>{photoBusy ? 'Extracting…' : 'Product photos'}</button>{/if}
 			<button class="chip-btn" disabled={!sm || !draft.people.length} title={sm && draft.people.length ? 'Send the split as text or an image' : 'Add people first'} onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg>Share</button>
+			{#if photoNote}<span class="pnote" role="status">{photoNote}</span>{/if}
 		</div>
 		{#if importNote}<p class="note">{importNote} {#if preImport}<button class="link" onclick={resetImport}>Reset</button>{/if}</p>{/if}
 
@@ -673,6 +693,7 @@
 	.hint { color: var(--dim-2); font-size: 12px; font-weight: 400; }
 
 	/* bill lines */
+	.pnote { align-self: center; color: var(--dim-2); font-size: 12px; }
 	.lines { list-style: none; margin: 0; padding: 0; }
 	.lines li { transition: opacity 180ms; }
 	.lines li + li { border-top: 1px solid var(--sep); }
