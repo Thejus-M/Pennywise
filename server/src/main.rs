@@ -231,7 +231,11 @@ async fn serve(cfg_path: PathBuf) {
     let serve_tls = |addr: std::net::SocketAddr, cert: PathBuf, key: PathBuf, router: Router| async move {
         let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key).await.expect("TLS files");
         println!("penniwise {VERSION} on https://{addr}");
-        axum_server::bind_rustls(addr, rustls)
+        // one port: TLS goes on; a plain http:// request on it is sent to https:// (else the browser shows
+        // the TLS reply as garbage text)
+        let acceptor = axum_server::tls_rustls::RustlsAcceptor::new(rustls).acceptor(HttpToHttps);
+        axum_server::bind(addr)
+            .acceptor(acceptor)
             .serve(router.into_make_service_with_connect_info::<std::net::SocketAddr>())
             .await
             .unwrap();
@@ -527,6 +531,50 @@ async fn cashew_accounts(State(app): State<Shared>) -> ApiResult<Json<Value>> {
     }
     let out = app.txdb.run(&["cashew-accounts".to_string()]).await.map_err(bad)?;
     serde_json::from_slice::<Value>(&out).map(Json).map_err(|e| bad(e.to_string()))
+}
+
+/// Looks at the first byte of a connection: a TLS handshake (0x16) goes on to TLS; anything else is a plain
+/// HTTP request, answered with a redirect to the same address over https and closed.
+#[derive(Clone, Copy)]
+struct HttpToHttps;
+
+impl<S: Send + 'static> axum_server::accept::Accept<tokio::net::TcpStream, S> for HttpToHttps {
+    type Stream = tokio::net::TcpStream;
+    type Service = S;
+    type Future = std::pin::Pin<Box<dyn std::future::Future<Output = std::io::Result<(Self::Stream, Self::Service)>> + Send>>;
+
+    fn accept(&self, stream: tokio::net::TcpStream, service: S) -> Self::Future {
+        Box::pin(async move {
+            use tokio::io::{AsyncReadExt, AsyncWriteExt};
+            let mut first = [0u8; 1];
+            let n = tokio::time::timeout(Duration::from_secs(10), stream.peek(&mut first)).await
+                .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "no data"))??;
+            if n == 1 && first[0] == 0x16 {
+                return Ok((stream, service));
+            }
+            let mut stream = stream;
+            let mut buf = vec![0u8; 8192];
+            let mut len = 0;
+            while len < buf.len() {
+                let r = tokio::time::timeout(Duration::from_secs(5), stream.read(&mut buf[len..])).await.unwrap_or(Ok(0))?;
+                if r == 0 { break; }
+                len += r;
+                if buf[..len].windows(4).any(|w| w == b"\r\n\r\n") { break; }
+            }
+            let head = String::from_utf8_lossy(&buf[..len]);
+            let path = head.lines().next().and_then(|l| l.split_whitespace().nth(1)).filter(|p| p.starts_with('/')).unwrap_or("/");
+            let host = head.lines().find_map(|l| l.strip_prefix("Host:").or_else(|| l.strip_prefix("host:"))).map(str::trim).unwrap_or("");
+            let ok_host = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".:-[]".contains(c));
+            let resp = if ok_host {
+                format!("HTTP/1.1 308 Permanent Redirect\r\nLocation: https://{host}{path}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            } else {
+                "HTTP/1.1 400 Bad Request\r\nContent-Length: 22\r\nConnection: close\r\n\r\nUse https:// instead.\n".to_string()
+            };
+            let _ = stream.write_all(resp.as_bytes()).await;
+            let _ = stream.shutdown().await;
+            Err(std::io::Error::new(std::io::ErrorKind::Other, "plain http: sent to https"))
+        })
+    }
 }
 
 /// Set on requests that came in on the plain-HTTP listener while HTTPS also runs.
