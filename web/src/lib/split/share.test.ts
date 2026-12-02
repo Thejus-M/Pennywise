@@ -55,3 +55,16 @@ describe('share before saving', () => {
 		expect(shareText(m, 'MEERA V')).toContain('Total: ₹55');
 	});
 });
+
+describe('saved split, no edits', () => {
+	it('loads back to the same payload, so it is not shown as unsaved', async () => {
+		const S = await import('./state');
+		const lines = S.billLines(receipt, 110);
+		let d = S.addPerson(S.load(null, lines), 'MEERA V');
+		d = S.setAll(d, 'everyone');
+		const pay: any = S.savePayload(d, lines, 110);
+		const saved = { paid: 110, myShare: 55, people: pay.people.map((p: any) => ({ person: p.person, share: p.amount, settled: false })), detail: JSON.parse(JSON.stringify(pay.detail)) };
+		const again = S.savePayload(S.load(saved, lines), lines, 110);
+		expect(JSON.stringify(again)).toBe(JSON.stringify(pay));
+	});
+});

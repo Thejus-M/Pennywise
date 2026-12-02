@@ -22,7 +22,7 @@
 	const bill = $derived<any>(id.startsWith('rcpt-') ? (store.receipts.find((x: any) => x.id === id) ?? null) : null);
 	const billTxn = $derived<string>(bill && bill.state === 'linked' && bill.transactionId ? bill.transactionId : '');
 	$effect(() => {
-		if (billTxn && store.transactions.some((x: any) => x.id === billTxn)) goto(`/split/${billTxn}`, { replaceState: true });
+		if (billTxn && store.transactions.some((x: any) => x.id === billTxn)) goto(`/split/${billTxn}${page.url.search}`, { replaceState: true });
 	});
 	const t = $derived<any>(store.transactions.find((x: any) => x.id === id) ?? (bill && !billTxn ? M.billSplitStandIn(bill) : null));
 	const receipt = $derived<any>(t ? (t.onBill ? bill : (store.receiptByTxn[t.id] ?? null)) : null);
@@ -199,8 +199,8 @@
 	const shareSplit = $derived<any>(liveSplit ?? t?.split ?? null);
 	const unsaved = $derived.by(() => {
 		if (!liveSplit) return false;
-		const key = (x: any) => JSON.stringify([x?.detail ?? null, (x?.people ?? []).map((p: any) => [p.person, Math.round(Number(p.share) * 100)])]);
-		return !t?.split || key(liveSplit) !== key(t.split);
+		if (!t?.split) return true;
+		return JSON.stringify(S.savePayload(S.load(t.split, lines), lines, paid)) !== JSON.stringify(payload);
 	});
 	const sm = $derived(shareSplit ? shareModel(M.transactionDisplayName(t, store.merchantNames), M.formatFullDate(t.date), shareSplit, receipt) : null);
 	let shareWho = $state('');
@@ -263,7 +263,7 @@
 			</button>
 		</div>
 		<div class="quick" role="group" aria-label="Split actions">
-			<button class="chip-btn" onclick={() => open('import')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>
+			{#if store.cashewTracks}<button class="chip-btn" onclick={() => open('import')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Import from Cashew</button>{/if}
 			<button class="chip-btn" disabled={!sm || !draft.people.length} title={sm && draft.people.length ? 'Send the split as text or an image' : 'Add people first'} onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg>Share</button>
 		</div>
 		{#if importNote}<p class="note">{importNote}</p>{/if}
