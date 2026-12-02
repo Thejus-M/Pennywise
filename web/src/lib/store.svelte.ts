@@ -178,11 +178,12 @@ class Store {
 	});
 	toLink: number = $derived((this.snap?.receipts ?? []).filter((r: Any) => r.state === 'unmatched').length);
 	scanning = $state(false);
-	linkedIds: Record<string, boolean> = $derived.by(() => {
-		const m: Record<string, boolean> = {};
+	// true, or "photo" when the bill has a product photo (the "Has photos" filter; truthy like true)
+	linkedIds: Record<string, boolean | 'photo'> = $derived.by(() => {
+		const m: Record<string, boolean | 'photo'> = {};
 		for (const r of this.snap?.receipts ?? []) {
 			if (r.state !== 'linked' || !r.transactionId) continue;
-			m[r.transactionId] = true;
+			m[r.transactionId] = (r.items ?? []).some((i: Any) => i.photo) ? 'photo' : true;
 			for (const id of r.refundIds ?? []) m[id] = true;
 		}
 		return m;

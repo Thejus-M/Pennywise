@@ -26,7 +26,7 @@
 		{ part: 'transfers', title: 'Transfers', options: [{ value: 'only', label: 'Only transfers' }, { value: 'hide', label: 'No transfers' }] },
 		{ part: 'pending', title: 'Status', options: [{ value: 'only', label: 'Pending' }, { value: 'hide', label: 'Settled' }] },
 		...(Object.keys(store.linkedIds).length > 0 || (f.bill ?? 'any') !== 'any'
-			? [{ part: 'bill', title: 'Bill', options: [{ value: 'has', label: 'Has bill' }, { value: 'none', label: 'No bill' }] }]
+			? [{ part: 'bill', title: 'Bill', options: [{ value: 'has', label: 'Has bill' }, { value: 'photos', label: 'Has photos' }, { value: 'none', label: 'No bill' }] }]
 			: []),
 		{
 			part: 'refund',
