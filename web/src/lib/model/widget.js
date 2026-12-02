@@ -1530,7 +1530,8 @@ function filterTransactions(rows, f, ctx) {
     }
     if (dirIn && !(t.amount > 0)) continue
     if (dirOut && !(t.amount < 0)) continue
-    if (trackedWant !== null && trackedWant !== !!t.tracked) continue
+    // a row Cashew lost (the triangle) or that changed after it went counts as not in Cashew yet
+    if (trackedWant !== null && trackedWant !== (!!t.tracked && !t.cashewMissing && !t.cashewEdited)) continue
     if (toSync && !toSync[t.id]) continue
     if (transfersWant !== null && transfersWant !== _isTransferRow(t)) continue
     if (billWant !== null && billWant !== !!linked[t.id]) continue

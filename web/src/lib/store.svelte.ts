@@ -187,6 +187,14 @@ class Store {
 		return m;
 	});
 
+	/** The rows the next Cashew sync sends (the "To sync" filter): not in Cashew yet, lost by Cashew, or
+	 *  changed after they went. */
+	toSyncIds: Record<string, boolean> = $derived.by(() => {
+		const m: Record<string, boolean> = {};
+		if (!this.cashewTracks) return m;
+		for (const t of this.transactions) if ((!t.tracked || t.cashewMissing || t.cashewEdited) && !t.accountClosed) m[t.id] = true;
+		return m;
+	});
 	/** The rows after every filter part except the category: what the
 	 *  category counts are taken from. */
 	beforeCategory: Any[] = $derived(
@@ -195,7 +203,8 @@ class Store {
 			linkedIds: this.linkedIds,
 			today: this.today,
 			notes: this.txnNotes,
-			bills: this.billText
+			bills: this.billText,
+			toSyncIds: this.toSyncIds
 		})
 	);
 	filtered: Any[] = $derived(filterByCategory(this.beforeCategory, this.category, this.subcategory));
@@ -205,7 +214,7 @@ class Store {
 		)
 	);
 	/** Rows not reviewed yet (the header badge, N TO REVIEW). */
-	toReview: number = $derived(this.transactions.filter((t: Any) => !t.tracked && !t.accountClosed).length);
+	toReview: number = $derived(this.transactions.filter((t: Any) => (!t.tracked || t.cashewMissing || t.cashewEdited) && !t.accountClosed).length);
 
 	// ---- loading ---------------------------------------------------------
 
@@ -430,7 +439,11 @@ class Store {
 		on('job-done', (d) => {
 			if (d.job === 'cashew') {
 				this.cashewSyncing = null;
-				this.toast(d.ok ? 'Sent to Cashew.' : `Cashew sync failed: ${d.error}`, d.ok ? 'credit' : 'debit');
+				// a one-row sync says, per row, why Cashew still does not have it (txdb _only_report)
+				const why: Record<string, string> = d.notInCashew && typeof d.notInCashew === 'object' ? d.notInCashew : {};
+				this.cashewWhy = { ...this.cashewWhy, ...why };
+				const first = Object.values(why)[0];
+				this.toast(d.ok ? 'Sent to Cashew. Checked: Cashew has it.' : first ? `Still not in Cashew: ${first}` : `Cashew sync failed: ${d.error}`, d.ok ? 'credit' : 'debit');
 				return;
 			}
 			if (d.job === 'scan') {
@@ -587,9 +600,16 @@ class Store {
 	/** The Cashew sync running on the server's PC (the widget's sync): '' = all rows, an id = that payment
 	 *  only, null = none running. */
 	cashewSyncing = $state<string | null>(null);
+	/** Why a row is still not in Cashew after its own sync: {id: reason}. Cleared when that row syncs again. */
+	cashewWhy = $state<Record<string, string>>({});
 	async cashewSync(only = '') {
 		if (this.cashewSyncing !== null) return;
 		this.cashewSyncing = only;
+		if (only) {
+			const w = { ...this.cashewWhy };
+			for (const id of only.split(',')) delete w[id];
+			this.cashewWhy = w;
+		}
 		try {
 			await api.post('/cashew/sync', only ? { only } : {});
 			this.toast(only ? 'Sending this payment to Cashew…' : 'Syncing with Cashew…', '', undefined, 'cashew');

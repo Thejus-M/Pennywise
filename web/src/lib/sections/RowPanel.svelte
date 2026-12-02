@@ -161,7 +161,11 @@
 	{/if}
 
 	<!-- Review: you checked this row's name and category (R on desktop). -->
-	{#if store.cashewTracks && !store.wide}
+	{#if store.cashewTracks && store.cashewWhy[t.id] && t.inCashew !== true}
+		<!-- its own sync ran and Cashew still does not have it: say why -->
+		<div class="rev"><span class="rev-q">Still not in Cashew: {store.cashewWhy[t.id]}</span>
+			<button class="link" disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync(t.id)}>Try again</button></div>
+	{:else if store.cashewTracks && !store.wide}
 		<!-- phone: the mark on the row says it -->
 	{:else if store.cashewTracks}
 		<!-- in Cashew or not is found by the sync, never set by hand -->

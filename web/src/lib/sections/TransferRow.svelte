@@ -14,6 +14,23 @@
 	const side = (t: any) => (t.ghost ? t.bank || 'other bank' : t.last4 ? '••' + t.last4 : pill(t));
 	const legs = $derived([x.out, x.in].filter((l: any) => l && !l.ghost));
 	const tagText = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
+
+	// With Cashew on: the worst Cashew state of the two legs (the same marks as a payment row). A transfer saved
+	// one side only (the other leg not in Cashew) shows here, and its Sync sends both legs.
+	const legState = (l: any) => (l.inCashew === true ? 0 : l.cashewEdited ? 2 : !l.tracked ? 2 : l.cashewMissing ? 3 : 1);
+	const worst = $derived(store.cashewTracks && legs.length ? legs.reduce((a: any, l: any) => (legState(l) > legState(a) ? l : a), legs[0]) : null);
+	const notIn = $derived(legs.filter((l: any) => l.inCashew !== true));
+	const cmark = $derived.by(() => {
+		const w = worst;
+		if (!w) return null;
+		if (!notIn.length) return { tone: 'ok', d: 'M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18zM9 13.2l2 2 4-4', tip: 'Both sides in Cashew' };
+		const one = notIn.length === 1 && legs.length === 2 ? ` (the ${notIn[0].amount < 0 ? 'out' : 'in'} side)` : '';
+		if (w.cashewMissing) return { tone: 'bad', d: 'M12 4 2.5 20h19zM12 10v4.5M12 17.2v.3', tip: 'Cashew does not have it' + one };
+		return { tone: 'wait', d: SYNC, tip: 'Not in Cashew yet' + one };
+	});
+	const SYNC = 'M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7';
+	const ids = $derived(legs.map((l: any) => l.id).join(','));
+	const why = $derived(legs.map((l: any) => store.cashewWhy[l.id]).filter(Boolean));
 </script>
 
 <div class="wrap">
@@ -47,7 +64,10 @@
 				<span class="leg" class:ghost={l?.ghost} style="grid-column: {k * 2 + 1}; grid-row: 1">{#if l}<BankMark bank={l.bank} size={10} /><span class="lt" title={pill(l)}>{side(l)}</span>{/if}</span>
 				<span class="lbal" class:bal={l?.balance != null} style="grid-column: {k * 2 + 1}; grid-row: 2">{l?.balance != null ? '₹' + M.formatGrouped(l.balance) : l?.accountType === 'credit' ? 'card' : ''}</span>
 			{/each}
-			<span class="amt" style="grid-column: 4; grid-row: 1">₹{M.formatGrouped(amount)}</span>
+			<span class="amt" style="grid-column: 4; grid-row: 1">{#if cmark}{#if cmark.tone === 'ok'}<span class="cmark ok" title={cmark.tip}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg></span>{:else}<button
+					type="button" class="cmark {cmark.tone}" class:busy={store.cashewSyncing === ids || store.cashewSyncing === ''}
+					title="{cmark.tip}. Click to send it now" aria-label="Send this transfer to Cashew"
+					onclick={(e) => { e.stopPropagation(); store.cashewSync(ids); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg></button>{/if}{/if}₹{M.formatGrouped(amount)}</span>
 			<span class="how" style="grid-column: 4; grid-row: 2" title={meta.tag ? tagText(meta.tag) + ' · ' + M.transferPipsTip(meta) : ''}>
 				{#if fee > 0}<span class="fee">+<span class="num">₹{M.formatGrouped(fee)}</span> fee ·</span>{/if}
 				{#if x.isNew}<span class="tag new">new</span>{/if}
@@ -66,6 +86,13 @@
 				</p>
 				<p class="raw">{l.merchant}</p>
 			{/each}
+			{#if cmark && cmark.tone !== 'ok'}
+				<p class="cw">
+					<span>{cmark.tip}.</span>
+					<button class="link" disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync(ids)}>{store.cashewSyncing === ids ? 'Sending…' : 'Send to Cashew'}</button>
+				</p>
+				{#each why as w, i (i)}<p class="cw bad">{w}</p>{/each}
+			{/if}
 			<p class="dim">Not counted as spending or income{meta.certainty ? ` · match: ${meta.certainty}` : ''}.</p>
 			{#if fee > 0}<p class="dim">The bank charged <span class="num">₹{M.formatGrouped(fee)}</span> on this transfer. That part counts as spending, under Bank &amp; Card Fees.</p>{/if}
 			{#if !x.oneSided}
@@ -142,6 +169,19 @@
 	.fee {
 		color: var(--dim-2);
 	}
+	.cw { display: flex; gap: 10px; align-items: baseline; color: var(--pending); }
+	.cw.bad { color: var(--debit); }
+	.amt .cmark { margin-right: 6px; vertical-align: -1px; }
+	.cmark { display: inline-grid; place-items: center; width: 14px; height: 14px; }
+	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.cmark.ok { color: var(--credit); }
+	.cmark.wait { color: var(--pending); }
+	.cmark.bad { color: var(--debit); }
+	button.cmark { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+	button.cmark::after { content: ''; position: absolute; inset: -10px; }
+	button.cmark:hover { background: var(--fill-hover); }
+	@media (prefers-reduced-motion: no-preference) { .cmark.busy svg { animation: tr-spin 900ms linear infinite; } }
+	@keyframes tr-spin { to { transform: rotate(360deg); } }
 	.amt {
 		flex: none;
 		font-family: var(--mono);

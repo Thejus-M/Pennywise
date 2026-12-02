@@ -849,7 +849,8 @@ async fn cashew_sync(State(app): State<Shared>, Json(body): Json<CashewSyncBody>
     }
     let only = body.only.filter(|s| !s.is_empty());
     if let Some(id) = &only {
-        if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '~') {
+        // one id, or a transfer's two leg ids joined by a comma
+        if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '~' || c == ',') {
             return Err(bad("Not a transaction id."));
         }
     }
@@ -864,14 +865,28 @@ async fn cashew_sync(State(app): State<Shared>, Json(body): Json<CashewSyncBody>
             step.push(format!("--only={id}"));
         }
         let a = app2.clone();
-        let result = fetch::run_step(&home, &step, |line| a.emit("job", json!({ "job": "cashew", "line": line }))).await;
+        // the last JSON line is the sync's result (--json): it says what is still not in Cashew, and why
+        let last = std::sync::Arc::new(std::sync::Mutex::new(None::<Value>));
+        let l2 = last.clone();
+        let result = fetch::run_step(&home, &step, |line| {
+            if line.starts_with('{') {
+                if let Ok(v) = serde_json::from_str::<Value>(&line) {
+                    *l2.lock().unwrap() = Some(v);
+                    return;
+                }
+            }
+            a.emit("job", json!({ "job": "cashew", "line": line }))
+        }).await;
+        let res = last.lock().unwrap().take();
+        let not_in = res.as_ref().and_then(|v| v.get("notInCashew").cloned()).unwrap_or(Value::Null);
         app2.jobs.lock().await.remove("cashew");
         app2.snap_wanted.notify_one();
+        let sync_error = res.as_ref().and_then(|v| v.get("error")).and_then(|e| e.as_str()).map(str::to_string);
         let (ok, error) = match result {
             Ok(()) => (true, None),
-            Err(e) => (false, Some(e)),
+            Err(e) => (false, Some(sync_error.unwrap_or(e))),
         };
-        app2.emit("job-done", json!({ "job": "cashew", "ok": ok, "error": error }));
+        app2.emit("job-done", json!({ "job": "cashew", "ok": ok, "error": error, "notInCashew": not_in }));
     });
     Ok(Json(json!({ "ok": true, "running": true })))
 }
