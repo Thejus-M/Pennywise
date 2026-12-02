@@ -66,6 +66,18 @@
 	}
 
 	// Security
+	let newCode = $state('');
+	async function setPasscode() {
+		if (!/^\d{6}$/.test(newCode)) return store.toast('The passcode is 6 digits.', 'debit');
+		await guarded(async () => {
+			await api.post('/passcode', { passcode: newCode });
+			const L = await import('#lib/lock.ts');
+			await L.setup(newCode);                  // this device locks with it at once
+			store.resaveCache();
+			newCode = '';
+			store.toast('Passcode set. Log in with it, and it opens this device after 5 minutes away. Other devices ask for it once.', 'credit');
+		});
+	}
 	let newPw = $state('');
 	let newPw2 = $state('');
 
@@ -436,6 +448,13 @@
 				<h2>Security</h2>
 				<p class="lead">Bank passwords and keys are never shown again after you save them. Changing one asks for your pennywise password, and works only over https. Each change is written to a log on this PC (the name of the setting, never the value).</p>
 				<div class="set">
+					<div class="what"><span class="name">Passcode</span><span class="hint">6 digits. Log in with it instead of the password. It also locks the data saved on each device (encrypted), after 5 minutes away, and opens it offline. 10 wrong tries on a device remove that device's saved data.</span></div>
+				</div>
+				<div class="pw-row">
+					<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digits" bind:value={newCode} aria-label="New passcode" />
+					<button class="btn" disabled={newCode.length !== 6} onclick={setPasscode}>Set passcode</button>
+				</div>
+				<div class="set top-rule">
 					<div class="what"><span class="name">Change the pennywise password</span><span class="hint">Other browsers and phones then log in again.</span></div>
 				</div>
 				<div class="pw-row">

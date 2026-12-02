@@ -443,7 +443,7 @@
 					{#if store.wide}
 						<div class="acts">
 							<button class="btn" use:press onclick={() => history.back()}>Cancel</button>
-							<button class="btn primary" use:press disabled={!payload} onclick={save}>Save split</button>
+							<button class="btn primary" use:press disabled={!payload} onclick={save} data-edit>Save split</button>
 						</div>
 					{/if}
 				{/if}
@@ -454,7 +454,7 @@
 			<div class="dock">
 				<span class="dock-fig"><span class="hint">Mine</span>{r(res.mine)}</span>
 				<button class="icon-btn" disabled={!sm || !draft.people.length} aria-label="Share the split" onclick={() => { shareWho = ''; open('share'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg></button>
-				<button class="btn primary" disabled={!payload} onclick={save}>Save split</button>
+				<button class="btn primary" disabled={!payload} onclick={save} data-edit>Save split</button>
 			</div>
 		{/if}
 

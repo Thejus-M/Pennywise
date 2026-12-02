@@ -14,14 +14,52 @@
 	import CommandPalette from '#lib/shell/CommandPalette.svelte';
 	import TabBar from '#lib/shell/TabBar.svelte';
 	import KeyHelp from '#lib/shell/KeyHelp.svelte';
+	import Lock from '#lib/shell/Lock.svelte';
+	import * as L from '#lib/lock.ts';
 
 	let { children } = $props();
-	let auth = $state<'checking' | 'in' | 'out'>('checking');
+	let auth = $state<'checking' | 'in' | 'out' | 'locked' | 'setup'>('checking');
+	let serverPasscode = false;
 
 	function start() {
+		// the server has a passcode and this device is not locked with it yet: offer it once per visit
+		if (serverPasscode && !L.hasLock() && !sessionStorage.getItem('pw.lock.skip')) {
+			auth = 'setup';
+			return;
+		}
 		auth = 'in';
 		store.init();
 	}
+	function afterSetup() {
+		auth = 'in';
+		store.init();
+		store.resaveCache();
+	}
+
+	// Locked again after 5 minutes away (hidden) or without a touch or key: the key leaves memory, and a
+	// reload drops the data shown, so the passcode is needed again.
+	const IDLE = 5 * 60 * 1000;
+	let last = Date.now();
+	function relock() {
+		if (!L.hasLock() || auth !== 'in') return;
+		L.lock();
+		location.reload();
+	}
+	$effect(() => {
+		const touch = () => (last = Date.now());
+		const vis = () => {
+			if (document.visibilityState === 'visible' && Date.now() - last > IDLE) relock();
+			else if (document.visibilityState === 'hidden') last = Date.now();
+		};
+		const t = setInterval(() => Date.now() - last > IDLE && relock(), 30_000);
+		for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { passive: true });
+		document.addEventListener('visibilitychange', vis);
+		return () => {
+			clearInterval(t);
+			for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.removeEventListener(ev, touch);
+			document.removeEventListener('visibilitychange', vis);
+		};
+	});
 
 	// Pose to pose: the new page eases in once it is drawn. No view transition: that froze the old page
 	// until the new one (a long list) was built, so a switch felt stuck. The animation runs on the
@@ -32,6 +70,13 @@
 		// opacity only: a transform here would move every fixed bar and sheet inside the page while it runs
 		contentEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
 	});
+
+	// Offline: read only. The flag drives the styles below and the api guard (lib/api).
+	$effect(() => {
+		if (store.offline) document.documentElement.dataset.offline = '1';
+		else delete document.documentElement.dataset.offline;
+	});
+	const lastSync = $derived(store.cachedAt ? new Date(store.cachedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
 	// The loading page (app.html) fades out once there is something to show: the login, or the first data.
 	$effect(() => {
@@ -61,23 +106,37 @@
 
 	onMount(async () => {
 		applyPrefs();
-		setUnauthorizedHandler(() => (auth = 'out'));
+		setUnauthorizedHandler(() => (auth = L.hasLock() && !L.unlocked() ? 'locked' : 'out'));
+		if (L.hasLock() && !L.unlocked()) {
+			auth = 'locked';
+			return;                                   // boot() runs after the passcode
+		}
+		await boot();
+	});
+	async function unlocked() {
+		auth = 'checking';
+		last = Date.now();
+		await boot();
+	}
+	async function boot() {
 		// Data saved before (this device was logged in): draw it at once and ask the server in the
 		// background. An unreachable PC no longer holds the page on the logo; a logged-out session still
 		// shows the login (over the data, as a 401 later would).
 		const saved = !!load('pw.cachedAt');
 		if (saved) start();
 		try {
-			const s = await api.get<{ loggedIn: boolean }>('/session');
+			const s = await api.get<{ loggedIn: boolean; passcode?: boolean }>('/session');
+			serverPasscode = !!s.passcode;
 			if (s.loggedIn) {
 				if (!saved) start();
+				else if (serverPasscode && !L.hasLock() && !sessionStorage.getItem('pw.lock.skip')) auth = 'setup';
 			} else auth = 'out';
 		} catch {
 			// Server not reachable: show the cached data read-only.
 			if (!saved) start();
 			store.offline = true;
 		}
-	});
+	}
 </script>
 
 <svelte:window onkeydown={keys} />
@@ -86,6 +145,7 @@
 	<div class="app" class:wide={store.wide}>
 		{#if store.wide}<Rail />{/if}
 		<div class="content" bind:this={contentEl}>
+			{#if store.offline}<div class="offline-bar" role="status"><b>Offline</b> · read only{#if lastSync} · last synced {lastSync}{/if} · syncs when the PC is reachable</div>{/if}
 			<div class="activity"><Activity /></div>
 			{@render children()}
 		</div>
@@ -96,10 +156,17 @@
 	{#if store.wide}<KeyHelp />{/if}
 {:else if auth === 'out'}
 	<Login onlogin={start} />
+{:else if auth === 'locked'}
+	<Lock mode="unlock" ondone={unlocked} />
+{:else if auth === 'setup'}
+	<Lock mode="setup" ondone={afterSetup} onskip={() => { sessionStorage.setItem('pw.lock.skip', '1'); auth = 'in'; store.init(); }} />
 {/if}
 <Toasts />
 
 <style>
+	.offline-bar { position: sticky; top: 0; z-index: 30; padding: 8px 16px; background: color-mix(in srgb, var(--pending) 18%, var(--bg)); color: var(--fg); font-size: 12px; text-align: center; }
+	.offline-bar b { color: var(--pending); }
+	:global(html[data-offline] [data-edit]) { opacity: .45; pointer-events: none; }
 	.app.wide {
 		display: flex;
 		min-height: 100dvh;

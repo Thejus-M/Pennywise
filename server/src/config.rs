@@ -21,6 +21,9 @@ pub struct Config {
     /// Hex key that signs session cookies.
     #[serde(default)]
     pub session_secret: String,
+    /// argon2 hash of the 6-digit passcode: logs in like the password, and unlocks the saved data on a device.
+    #[serde(default)]
+    pub passcode_hash: String,
     /// Optional TLS, needed for the PWA on the phone.
     #[serde(default)]
     pub tls_cert: Option<PathBuf>,
@@ -182,6 +185,7 @@ impl Config {
             python: default_python(),
             password_hash: String::new(),
             session_secret: String::new(),
+            passcode_hash: String::new(),
             tls_cert: None,
             tls_key: None,
             tls_listen: None,

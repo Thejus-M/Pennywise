@@ -21,7 +21,12 @@ function limit(ms: number): AbortSignal | undefined {
 	}
 }
 
+/** Offline the app is read only: a change is refused at once (the login and the passcode still go). */
+const ALWAYS = /^\/(login|reauth|session)\b/;
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+	if (method !== 'GET' && !ALWAYS.test(path) && typeof document !== 'undefined' && document.documentElement.dataset.offline === '1') {
+		throw new ApiError(0, 'Offline: read only. Changes work again when the PC is reachable.');
+	}
 	const res = await fetch(`/api${path}`, {
 		method,
 		signal: limit(method === 'GET' ? LIMIT_MS.GET : LIMIT_MS.write),

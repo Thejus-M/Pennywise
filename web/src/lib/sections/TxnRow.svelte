@@ -156,7 +156,7 @@
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={cmark.d} /></svg>
 						</span>{:else}<button
 							type="button"
-							class="cmark {cmark.tone}"
+							class="cmark {cmark.tone}" data-edit
 							class:spin={cmark.tone === 'wait'}
 							class:busy={store.cashewSyncing === t.id || store.cashewSyncing === ''}
 							title="{cmark.tip}. Click to send it now"

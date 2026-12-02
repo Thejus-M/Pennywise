@@ -3,6 +3,8 @@
 // snapshot silently stopped being saved there. Every call is safe: when
 // storage is blocked or full, reads give null and writes do nothing.
 
+import { hasLock, seal, unseal, unlocked } from './lock';
+
 const DB = 'penniwise';
 const STORE = 'kv';
 
@@ -40,7 +42,42 @@ function lsSet(key: string, value: string | null) {
 	}
 }
 
+// With the passcode lock on, values are stored sealed ("enc1:…"): they read as null while locked.
 export async function cacheGet(key: string): Promise<string | null> {
+	const v = await rawGet(key);
+	if (v === null) return null;
+	if (v.startsWith('enc1:')) return unseal(v);
+	return v;
+}
+
+export async function cacheSet(key: string, value: string | null): Promise<void> {
+	if (value !== null && hasLock()) {
+		if (!unlocked()) return;               // locked: never write plain data
+		value = await seal(value);
+	}
+	return rawSet(key, value);
+}
+
+/** Every saved value goes: too many wrong passcodes, or the lock turned off. */
+export async function cacheWipe(): Promise<void> {
+	const db = await open();
+	if (db) await new Promise<void>((resolve) => {
+		try {
+			const tx = db.transaction(STORE, 'readwrite');
+			tx.objectStore(STORE).clear();
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => resolve();
+		} catch { resolve(); }
+	});
+	try {
+		if (typeof caches !== 'undefined') await caches.delete('pw-img-v1');
+	} catch { /* none */ }
+	try {
+		for (const k of Object.keys(localStorage)) if (k.startsWith('pw.') && !/^pw\.(lock|theme|size|hide)/.test(k)) localStorage.removeItem(k);
+	} catch { /* blocked */ }
+}
+
+async function rawGet(key: string): Promise<string | null> {
 	const db = await open();
 	if (!db) return lsGet(key);
 	const v = await new Promise<string | null>((resolve) => {
@@ -56,7 +93,7 @@ export async function cacheGet(key: string): Promise<string | null> {
 	return v ?? lsGet(key);
 }
 
-export async function cacheSet(key: string, value: string | null): Promise<void> {
+async function rawSet(key: string, value: string | null): Promise<void> {
 	const db = await open();
 	if (!db) return lsSet(key, value);
 	await new Promise<void>((resolve) => {

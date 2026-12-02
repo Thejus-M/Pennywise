@@ -61,6 +61,7 @@ struct App {
     secrets: std::sync::RwLock<Vec<String>>,
     /// Sessions that typed the password again in the last 5 minutes: they may change secrets.
     elevated: Mutex<std::collections::HashMap<String, std::time::Instant>>,
+    passcode_guard: Mutex<PasscodeGuard>,
 }
 
 type Shared = Arc<App>;
@@ -208,6 +209,7 @@ async fn serve(cfg_path: PathBuf) {
         jobs: Mutex::new(Default::default()),
         secrets: std::sync::RwLock::new(Vec::new()),
         elevated: Mutex::new(Default::default()),
+        passcode_guard: Mutex::new(PasscodeGuard::default()),
     });
     for b in &app.cfg.read().await.banks {
         fetch::fix_env_perms(&b.dir);
@@ -283,6 +285,7 @@ fn routes(app: Shared) -> Router {
         .route("/calendar", get(calendar_get).post(calendar_set))
         .route("/reauth", post(reauth))
         .route("/password", post(password_set))
+        .route("/passcode", post(passcode_set))
         .route("/sign-out-all", post(sign_out_all))
         .route("/cashew/accounts", get(cashew_accounts))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
@@ -454,7 +457,10 @@ fn chrono_now() -> String {
 
 #[derive(Deserialize)]
 struct ReauthBody {
+    #[serde(default)]
     password: String,
+    #[serde(default)]
+    passcode: String,
 }
 
 async fn reauth(
@@ -464,19 +470,7 @@ async fn reauth(
     Json(body): Json<ReauthBody>,
 ) -> ApiResult<Json<Value>> {
     let addr = peer.ip().to_string();
-    let mut throttle = app.throttle.lock().await;
-    if let Some(wait) = throttle.wait_left(&addr) {
-        return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
-    }
-    let hash = app.cfg.read().await.password_hash.clone();
-    let pw = body.password;
-    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &pw)).await.unwrap_or(false);
-    if !ok {
-        throttle.fail(&addr);
-        audit("password check failed", &addr);
-        return Err(ApiError(StatusCode::UNAUTHORIZED, "Wrong password.".into()));
-    }
-    throttle.ok(&addr);
+    check_secret(&app, &addr, body.password, body.passcode).await?;
     let tok = auth::cookie_from(&headers).unwrap_or_default();
     app.elevated.lock().await.insert(tok, std::time::Instant::now());
     audit("password checked", &addr);
@@ -574,12 +568,108 @@ async fn require_developer(State(app): State<Shared>, req: Request, next: Next) 
 async fn session(State(app): State<Shared>, headers: HeaderMap) -> Json<Value> {
     let cfg = app.cfg.read().await;
     let logged_in = auth::cookie_from(&headers).is_some_and(|t| auth::valid(&cfg.session_secret, &t));
-    Json(json!({ "loggedIn": logged_in }))
+    Json(json!({ "loggedIn": logged_in, "passcode": !cfg.passcode_hash.is_empty() }))
 }
 
 #[derive(Deserialize)]
 struct LoginBody {
+    #[serde(default)]
     password: String,
+    #[serde(default)]
+    passcode: String,
+}
+
+/// Wrong passcodes: 6 digits are few, so they are counted for the whole server. 5 in a row: wait 10
+/// minutes. 10 in a day: passcode login is off until a login with the password.
+#[derive(Default)]
+struct PasscodeGuard {
+    in_row: u32,
+    day: Vec<std::time::Instant>,
+    wait_until: Option<std::time::Instant>,
+    off: bool,
+}
+
+impl PasscodeGuard {
+    fn check(&mut self) -> Result<(), String> {
+        if self.off {
+            return Err("Passcode login is off after too many wrong tries. Log in with the password.".into());
+        }
+        if let Some(t) = self.wait_until {
+            if t > std::time::Instant::now() {
+                return Err(format!("Too many wrong passcodes. Wait {} min.", (t - std::time::Instant::now()).as_secs() / 60 + 1));
+            }
+        }
+        Ok(())
+    }
+    fn fail(&mut self) {
+        let now = std::time::Instant::now();
+        self.in_row += 1;
+        self.day.retain(|t| now.duration_since(*t) < Duration::from_secs(86400));
+        self.day.push(now);
+        if self.in_row >= 5 {
+            self.wait_until = Some(now + Duration::from_secs(600));
+            self.in_row = 0;
+        }
+        if self.day.len() >= 10 {
+            self.off = true;
+        }
+    }
+    fn ok(&mut self) {
+        self.in_row = 0;
+    }
+}
+
+/// The password or the passcode, checked with the throttles. Ok(true) = right.
+async fn check_secret(app: &Shared, addr: &str, password: String, passcode: String) -> ApiResult<()> {
+    let use_code = password.is_empty() && !passcode.is_empty();
+    let mut throttle = app.throttle.lock().await;
+    if let Some(wait) = throttle.wait_left(addr) {
+        return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
+    }
+    if use_code {
+        app.passcode_guard.lock().await.check().map_err(|e| ApiError(StatusCode::TOO_MANY_REQUESTS, e))?;
+    }
+    let cfg = app.cfg.read().await;
+    let (hash, secret) = if use_code { (cfg.passcode_hash.clone(), passcode) } else { (cfg.password_hash.clone(), password) };
+    drop(cfg);
+    if hash.is_empty() {
+        return Err(ApiError(StatusCode::UNAUTHORIZED, "No passcode is set. Log in with the password.".into()));
+    }
+    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &secret)).await.unwrap_or(false);
+    if !ok {
+        let n = throttle.fail(addr);
+        if use_code {
+            app.passcode_guard.lock().await.fail();
+        }
+        eprintln!("wrong {} from {addr} ({n} in a row)", if use_code { "passcode" } else { "password" });
+        audit(if use_code { "wrong passcode" } else { "wrong password" }, addr);
+        return Err(ApiError(StatusCode::UNAUTHORIZED, if use_code { "Wrong passcode." } else { "Wrong password." }.into()));
+    }
+    throttle.ok(addr);
+    let mut g = app.passcode_guard.lock().await;
+    if use_code { g.ok() } else { *g = PasscodeGuard::default() }   // the password clears every passcode block
+    Ok(())
+}
+
+#[derive(Deserialize)]
+struct PasscodeBody {
+    passcode: String,
+}
+
+/// Set the 6-digit passcode (needs the password or passcode again).
+async fn passcode_set(State(app): State<Shared>, headers: HeaderMap, Json(body): Json<PasscodeBody>) -> ApiResult<Json<Value>> {
+    need_elevated(&app, &headers).await?;
+    let p = body.passcode.trim().to_string();
+    if p.len() != 6 || !p.chars().all(|c| c.is_ascii_digit()) {
+        return Err(bad("The passcode is 6 digits."));
+    }
+    let hash = tokio::task::spawn_blocking(move || auth::hash_password(&p)).await.map_err(|e| bad(e.to_string()))?;
+    let mut cfg = app.cfg.write().await;
+    cfg.passcode_hash = hash;
+    cfg.save(&app.cfg_path).map_err(bad)?;
+    *app.passcode_guard.lock().await = PasscodeGuard::default();
+    audit("passcode set", "passcode_hash");
+    Ok(Json(json!({ "ok": true })))
 }
 
 async fn login(
@@ -588,21 +678,8 @@ async fn login(
     Json(body): Json<LoginBody>,
 ) -> ApiResult<Response> {
     let addr = peer.ip().to_string();
-    let mut throttle = app.throttle.lock().await;
-    if let Some(wait) = throttle.wait_left(&addr) {
-        eprintln!("login refused for {addr}: too many wrong passwords, {} s left", wait.as_secs() + 1);
-        return Err(ApiError(StatusCode::TOO_MANY_REQUESTS, format!("Too many tries. Wait {} s.", wait.as_secs() + 1)));
-    }
+    check_secret(&app, &addr, body.password, body.passcode).await?;
     let cfg = app.cfg.read().await;
-    let hash = cfg.password_hash.clone();
-    let password = body.password;
-    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&hash, &password)).await.unwrap_or(false);
-    if !ok {
-        let n = throttle.fail(&addr);
-        eprintln!("wrong password from {addr} ({n} in a row)");
-        return Err(ApiError(StatusCode::UNAUTHORIZED, "Wrong password.".into()));
-    }
-    throttle.ok(&addr);
     let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
 }

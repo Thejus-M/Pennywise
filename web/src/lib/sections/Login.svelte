@@ -4,6 +4,12 @@
 	let formEl = $state<HTMLFormElement>();
 	let { onlogin }: { onlogin: () => void } = $props();
 	let password = $state('');
+	let passcode = $state('');
+	// the server has a passcode: log in with it; the password stays one tap away
+	let usePasscode = $state(false);
+	$effect(() => {
+		api.get<{ passcode?: boolean }>('/session').then((s) => (usePasscode = !!s.passcode)).catch(() => null);
+	});
 	let error = $state('');
 	let busy = $state(false);
 
@@ -12,7 +18,7 @@
 		busy = true;
 		error = '';
 		try {
-			await api.post('/login', { password });
+			await api.post('/login', usePasscode ? { passcode } : { password });
 			onlogin();
 		} catch (err) {
 			error = (err as Error).message;
@@ -27,18 +33,28 @@
 	<form onsubmit={submit} bind:this={formEl} class="enter">
 		<img src="/icon.svg" alt="" width="48" height="48" />
 		<h1>pennywise</h1>
-		<label>
-			<span class="label">Password</span>
-			<!-- svelte-ignore a11y_autofocus -->
-			<input type="password" bind:value={password} autocomplete="current-password" autofocus required />
-		</label>
+		{#if usePasscode}
+			<label>
+				<span class="label">Passcode</span>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input type="password" inputmode="numeric" maxlength="6" bind:value={passcode} autocomplete="off" autofocus required />
+			</label>
+		{:else}
+			<label>
+				<span class="label">Password</span>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input type="password" bind:value={password} autocomplete="current-password" autofocus required />
+			</label>
+		{/if}
 		{#if error}<p class="cap debit" role="alert">{error}</p>{/if}
-		<button class="btn" disabled={busy || !password}>{busy ? 'Checking…' : 'Log in'}</button>
+		<button class="btn" disabled={busy || !(usePasscode ? passcode.length === 6 : password)}>{busy ? 'Checking…' : 'Log in'}</button>
+		<button type="button" class="link-sw" onclick={() => { usePasscode = !usePasscode; error = ''; }}>{usePasscode ? 'Use the password instead' : 'Use the passcode'}</button>
 		<p class="cap dim3">Set or change the password on the PC with <code>penniwise setup</code>.</p>
 	</form>
 </main>
 
 <style>
+	.link-sw { border: 0; background: none; color: var(--dim-2); font: inherit; font-size: var(--fs-caption); cursor: pointer; }
 	main {
 		min-height: 100dvh;
 		display: grid;

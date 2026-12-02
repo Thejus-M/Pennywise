@@ -218,6 +218,11 @@ class Store {
 
 	// ---- loading ---------------------------------------------------------
 
+	/** Save the shown data again (sealed with the passcode once the device lock is on). */
+	resaveCache() {
+		if (this.snap) cacheSet(SNAP_KEY, JSON.stringify(this.snap));
+	}
+
 	init() {
 		// Saved data first (IndexedDB), then the server. Small things (banks,
 		// about) come from localStorage at once.
@@ -248,6 +253,19 @@ class Store {
 			const t = M.todayIso();
 			if (t !== this.today) this.today = t;
 		}, 60_000);
+		// offline: ask the PC every 15 s; when it answers, sync at once (the stream, then the data)
+		setInterval(async () => {
+			if (!this.offline) return;
+			try {
+				await api.get('/session');
+				this.offline = false;
+				this.connect();
+				await this.refresh();
+				this.toast('Back online. Synced.', 'credit', undefined, 'online');
+			} catch {
+				/* still out of reach */
+			}
+		}, 15_000);
 		// back online, or the page came back from the back/forward cache (a PWA resumed): the stream may be
 		// stale and changes may have been missed
 		window.addEventListener('online', () => {

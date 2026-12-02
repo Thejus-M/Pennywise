@@ -5,7 +5,8 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // The app shell and the files the page loads first are stored at install,
 // so a cold start on the phone opens from the cache. Hashed build files
 // change names on each build, so old ones are simply never asked for.
-const CACHE = 'pw-shell-v3';
+const CACHE = 'pw-shell-v4';
+const IMG = 'pw-img-v1';
 
 /** The page and every /_app/ file it names (scripts, styles, preloads). */
 async function shellFiles(): Promise<string[]> {
@@ -34,7 +35,7 @@ sw.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+			.then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMG).map((k) => caches.delete(k))))
 			.then(() => sw.clients.claim())
 	);
 });
@@ -43,7 +44,23 @@ sw.addEventListener('fetch', (event) => {
 	const req = event.request;
 	if (req.method !== 'GET') return;
 	const url = new URL(req.url);
-	if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+	if (url.origin !== location.origin) return;
+	// bill photos: the network first, the copy saved last time when the PC is out of reach
+	if (/^\/api\/receipts\/[^/]+\/image$/.test(url.pathname)) {
+		event.respondWith(
+			fetch(req)
+				.then((res) => {
+					if (res.ok) {
+						const copy = res.clone();
+						caches.open(IMG).then((c) => c.put(req, copy));
+					}
+					return res;
+				})
+				.catch(() => caches.open(IMG).then((c) => c.match(req)).then((hit) => hit ?? Response.error()))
+		);
+		return;
+	}
+	if (url.pathname.startsWith('/api/')) return;
 	const put = (res: Response) => {
 		if (res.ok) {
 			const copy = res.clone();

@@ -84,7 +84,7 @@
 	{#if linking}
 		<LinkPicker {receipt} oncancel={() => (linking = false)} onpick={(id) => { store.linkReceipt(receipt.id, id); linking = false; }} />
 	{:else}
-		<div class="actions">
+		<div class="actions" data-edit>
 			{#if receipt.state === 'linked'}
 				<button class="btn" onclick={() => store.unlinkReceipt(receipt.id)}>Unlink</button>
 			{:else}
