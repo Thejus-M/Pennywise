@@ -106,7 +106,38 @@ pub struct EnvView {
     value: Option<String>,
 }
 
+/// A fetcher's .env holds bank passwords: only this user may read it (0600). Files made by hand were 0644.
+pub fn fix_env_perms(dir: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let p = dir.join(".env");
+        if let Ok(m) = std::fs::metadata(&p) {
+            if m.permissions().mode() & 0o077 != 0 {
+                let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+}
+
+/// Every secret value saved for these banks (passwords, security answers): log lines sent to the browser
+/// have them masked.
+pub fn secret_values(banks: &[Bank]) -> Vec<String> {
+    let mut out = Vec::new();
+    for b in banks {
+        let Some(kind) = crate::config::bank_kind(&b.id) else { continue };
+        let env = read_env(&b.dir);
+        for f in kind.env.iter().filter(|f| f.secret) {
+            if let Some(v) = env.get(f.key).filter(|v| v.len() >= 4) {
+                out.push(v.clone());
+            }
+        }
+    }
+    out
+}
+
 fn read_env(dir: &Path) -> BTreeMap<String, String> {
+    fix_env_perms(dir);
     let text = std::fs::read_to_string(dir.join(".env")).unwrap_or_default();
     text.lines()
         .filter_map(|l| {

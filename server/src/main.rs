@@ -56,13 +56,41 @@ struct App {
     throttle: Mutex<auth::Throttles>,
     jobs: Mutex<std::collections::BTreeSet<String>>,
     secure: bool,
+    /// Saved bank secrets, masked in every event sent to the browser (job and fetch logs).
+    secrets: std::sync::RwLock<Vec<String>>,
 }
 
 type Shared = Arc<App>;
 
 impl App {
-    fn emit(&self, name: &'static str, data: Value) {
+    fn emit(&self, name: &'static str, mut data: Value) {
+        let secrets = self.secrets.read().map(|s| s.clone()).unwrap_or_default();
+        if !secrets.is_empty() {
+            mask(&mut data, &secrets);
+        }
         let _ = self.events.send(Ev { name, data });
+    }
+    async fn reload_secrets(&self) {
+        let v = fetch::secret_values(&self.cfg.read().await.banks);
+        if let Ok(mut s) = self.secrets.write() {
+            *s = v;
+        }
+    }
+}
+
+/// Replace every secret value inside the strings of `v` with ••••.
+fn mask(v: &mut Value, secrets: &[String]) {
+    match v {
+        Value::String(s) => {
+            for x in secrets {
+                if s.contains(x.as_str()) {
+                    *s = s.replace(x.as_str(), "••••");
+                }
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(|x| mask(x, secrets)),
+        Value::Object(o) => o.values_mut().for_each(|x| mask(x, secrets)),
+        _ => {}
     }
 }
 
@@ -151,7 +179,12 @@ async fn serve(cfg_path: PathBuf) {
         running: Mutex::new(None),
         throttle: Mutex::new(auth::Throttles::default()),
         jobs: Mutex::new(Default::default()),
+        secrets: std::sync::RwLock::new(Vec::new()),
     });
+    for b in &app.cfg.read().await.banks {
+        fetch::fix_env_perms(&b.dir);
+    }
+    app.reload_secrets().await;
 
     tokio::spawn(snapshot_loop(app.clone()));
     app.snap_wanted.notify_one();
@@ -177,7 +210,9 @@ async fn serve(cfg_path: PathBuf) {
         // plain HTTP on `listen` and HTTPS on `tls_listen` (the phone PWA needs HTTPS)
         (Some((cert, key)), Some(tl)) => {
             let taddr: std::net::SocketAddr = tl.parse().expect("tls_listen address like 0.0.0.0:8788");
-            tokio::join!(serve_http(addr, router.clone()), serve_tls(taddr, cert, key, router));
+            // the plain listener is marked: secret changes (bank passwords, calendar link) are refused there
+            let plain = router.clone().layer(axum::Extension(PlainHttp));
+            tokio::join!(serve_http(addr, plain), serve_tls(taddr, cert, key, router));
         }
         (Some((cert, key)), None) => serve_tls(addr, cert, key, router).await,
         (None, _) => serve_http(addr, router).await,
@@ -211,6 +246,7 @@ fn routes(app: Shared) -> Router {
         .route("/logout", post(logout))
         .route("/calendar", get(calendar_get).post(calendar_set))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
+        .layer(middleware::from_fn(same_origin))
         .route("/calendar.ics", get(calendar_feed))
         .route("/session", get(session))
         .route("/login", post(login));
@@ -244,7 +280,14 @@ struct CalendarBody {
     amounts: Option<bool>,
 }
 
-async fn calendar_set(State(app): State<Shared>, Json(body): Json<CalendarBody>) -> ApiResult<Json<Value>> {
+async fn calendar_set(
+    State(app): State<Shared>,
+    plain: Option<axum::Extension<PlainHttp>>,
+    Json(body): Json<CalendarBody>,
+) -> ApiResult<Json<Value>> {
+    if plain.is_some() && (body.enabled == Some(true) || body.rotate == Some(true)) {
+        return Err(ApiError(StatusCode::FORBIDDEN, "Open pennywise over https to make a calendar link.".into()));
+    }
     {
         let mut cfg = app.cfg.write().await;
         if let Some(on) = body.enabled {
@@ -314,6 +357,30 @@ fn chrono_stamp_at(offset_secs: i64) -> String {
 }
 
 // ---- auth -----------------------------------------------------------------
+
+/// Set on requests that came in on the plain-HTTP listener while HTTPS also runs.
+#[derive(Clone, Copy)]
+struct PlainHttp;
+
+/// A write (POST, DELETE, …) must come from pennywise's own pages: a browser sends Origin and Sec-Fetch-Site,
+/// and a request another site makes the browser send is refused (on top of the SameSite=Strict cookie).
+async fn same_origin(req: Request, next: Next) -> Response {
+    let m = req.method();
+    if m == axum::http::Method::GET || m == axum::http::Method::HEAD || m == axum::http::Method::OPTIONS {
+        return next.run(req).await;
+    }
+    let h = req.headers();
+    if h.get("sec-fetch-site").and_then(|v| v.to_str().ok()).is_some_and(|v| v == "cross-site") {
+        return ApiError(StatusCode::FORBIDDEN, "cross-site request".into()).into_response();
+    }
+    if let (Some(origin), Some(host)) = (h.get(header::ORIGIN).and_then(|v| v.to_str().ok()), h.get(header::HOST).and_then(|v| v.to_str().ok())) {
+        let o = origin.split("://").nth(1).unwrap_or(origin);
+        if o != host {
+            return ApiError(StatusCode::FORBIDDEN, "request from another site".into()).into_response();
+        }
+    }
+    next.run(req).await
+}
 
 async fn require_login(State(app): State<Shared>, req: Request, next: Next) -> Response {
     let ok = match auth::cookie_from(req.headers()) {
@@ -614,12 +681,23 @@ struct EnvBody {
     values: BTreeMap<String, String>,
 }
 
-async fn bank_env(State(app): State<Shared>, Path(id): Path<String>, Json(body): Json<EnvBody>) -> ApiResult<Json<Value>> {
+async fn bank_env(
+    State(app): State<Shared>,
+    plain: Option<axum::Extension<PlainHttp>>,
+    Path(id): Path<String>,
+    Json(body): Json<EnvBody>,
+) -> ApiResult<Json<Value>> {
     let cfg = app.cfg.read().await;
     let bank = cfg.bank(&id).ok_or_else(|| bad("add the bank first"))?;
     let kind = bank_kind(&id).ok_or_else(|| bad("unknown bank"))?;
+    if plain.is_some() {
+        return Err(ApiError(StatusCode::FORBIDDEN, "Open pennywise over https (port of tls_listen) to change bank passwords.".into()));
+    }
     fetch::write_env(bank, kind, &body.values).map_err(bad)?;
-    Ok(Json(json!({ "ok": true, "env": fetch::env_view(bank, kind) })))
+    let view = fetch::env_view(bank, kind);
+    drop(cfg);
+    app.reload_secrets().await;
+    Ok(Json(json!({ "ok": true, "env": view })))
 }
 
 async fn bank_install(State(app): State<Shared>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
