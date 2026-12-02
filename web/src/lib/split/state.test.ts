@@ -65,3 +65,16 @@ describe('splitter state', () => {
 		expect(S.savePayload(draft, LINES, 110)).toMatchObject({ people: [{ person: 'MEERA V', amount: 60 }] });
 	});
 });
+
+describe('who has what, per line and per person', () => {
+	it('counts the lines and the rupees of each person', () => {
+		const lines = [{ line: 1, description: 'A', amount: 90 }, { line: 2, description: 'B', amount: 10 }];
+		let d = S.load(null, lines);
+		d = S.addPerson(d, 'Asha');
+		d = S.toggle(d, 2, 'Asha'); // she joins every line; off line 2
+		const pl = S.personLines(d, lines);
+		expect(pl.Asha).toEqual({ count: 1, amount: 45 });
+		expect(pl.You).toEqual({ count: 2, amount: 55 });
+		expect(S.lineBreakdown(d.items[0], 90)).toEqual([{ name: 'You', amount: 45 }, { name: 'Asha', amount: 45 }]);
+	});
+});

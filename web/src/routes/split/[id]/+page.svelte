@@ -263,6 +263,18 @@
 	const sm = $derived(shareSplit ? shareModel(M.transactionDisplayName(t, store.merchantNames), M.formatFullDate(t.date), shareSplit, receipt) : null);
 	let shareWho = $state('');
 	const curTick = $derived(draft.items[lineIx]);
+	// who has what at a glance: lines per person, and the strip over the lines
+	const perPerson = $derived(S.personLines(draft, lines));
+	const yoursOnly = $derived(draft.items.filter((tk) => !tk.people.length || (tk.people.length === 1 && tk.people[0] === 'You')).length);
+	const taxOf = (n: string) => ((res?.sharing ?? []).includes(n) ? Number(res?.extraEach) || 0 : 0);
+	const first = (n: string) => (n === 'You' ? 'You' : (n.split(' ').find((w) => w.length > 1) ?? n.split(' ')[0]));
+	const modeText = (m: S.Mode) => (m === 'even' ? 'even' : m === 'percent' ? 'by %' : m === 'amount' ? 'by ₹' : 'by shares');
+	// wide screens: the lines as a list, or as a table of people × lines
+	let view = $state<'list' | 'table'>((() => { try { return (localStorage.getItem('pw.split.view') as 'list' | 'table') || 'list'; } catch { return 'list'; } })());
+	function setView(v: 'list' | 'table') {
+		view = v;
+		try { localStorage.setItem('pw.split.view', v); } catch { /* private window */ }
+	}
 </script>
 
 <svelte:head><title>Split · pennywise</title></svelte:head>
@@ -326,6 +338,20 @@
 		</div>
 		{#if importNote}<p class="note">{importNote} {#if preImport}<button class="link" onclick={resetImport}>Reset</button>{/if}</p>{/if}
 
+		<div class="strip" role="status">
+			<span><b>{lines.length}</b> {lines.length === 1 ? 'line' : 'lines'}</span>
+			<span><b>{order.length}</b> {order.length === 1 ? 'person' : 'people'}</span>
+			{#if yoursOnly}<span><b>{yoursOnly}</b> only yours</span>{/if}
+			{#if Object.keys(fuzzy).length}<span class="fz">~ {Object.keys(fuzzy).length} matched by a near name</span>{/if}
+			{#if store.wide && draft.people.length}
+				<span class="grow"></span>
+				<span class="seg sm" role="group" aria-label="View">
+					<button class:on={view === 'list'} aria-pressed={view === 'list'} onclick={() => setView('list')}>List</button>
+					<button class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => setView('table')}>Table</button>
+				</span>
+			{/if}
+		</div>
+
 		<div class="grid" class:ph={photo}>
 			{#if photo && receipt}
 				<!-- the bill photo beside the lines (wide), or over the page (phone): check who had what against it -->
@@ -334,6 +360,32 @@
 					{#each [receipt.id, ...(receipt.pages ?? []).map((x: any) => x.id)] as pid (pid)}<img src="/api/receipts/{pid}/image" alt="The bill" loading="lazy" />{/each}
 				</aside>
 			{/if}
+			{#if store.wide && view === 'table' && draft.people.length}
+			<section class="card tbl-card" aria-label="Who had each line">
+				<div class="tbl-wrap">
+					<table class="tbl">
+						<thead><tr><th class="tl">Line</th>{#each order as n (n)}<th><span class="av sm" style="--c:{color(n)}" title={n}>{ini(n)}</span><span class="tn">{first(n)}</span></th>{/each}<th class="tr">₹</th></tr></thead>
+						<tbody>
+							{#each lines as l, i (l.line)}{@const tk = draft.items[i]}
+								{#if tk}
+									<tr class:bad={res?.lineErrors?.[l.line]}>
+										<td class="tl"><button class="tline" onclick={() => openLine(i)}>{l.description}{#if fuzzy[l.line]}<span class="fz"> ~</span>{/if}</button><span class="hint">{tk.people.length}/{order.length} · {modeText(tk.mode)}</span></td>
+										{#each order as n (n)}{@const on = tk.people.includes(n)}
+											<td class="cell" class:on><button aria-pressed={on} aria-label="{n} on {l.description}" onclick={() => (draft = S.toggle(draft, l.line, n))}>{on ? r(lineShare(tk, l, n)) : '·'}</button></td>
+										{/each}
+										<td class="tr">{r(l.amount)}</td>
+									</tr>
+								{/if}
+							{/each}
+							{#if res && Math.abs(res.extras) >= 0.01}
+								<tr class="quiet-r"><td class="tl">Tax and charges</td>{#each order as n (n)}<td class="cell">{taxOf(n) ? r(taxOf(n)) : ''}</td>{/each}<td class="tr">{r(res.extras)}</td></tr>
+							{/if}
+						</tbody>
+						<tfoot><tr><td class="tl">Total</td>{#each order as n (n)}<td class="cell b">{r(totalOf(n))}</td>{/each}<td class="tr b">{r(paid)}</td></tr></tfoot>
+					</table>
+				</div>
+			</section>
+			{:else}
 			<section class="card" aria-label="Bill lines">
 				<ul class="lines">
 					{#each lines as l, i (l.line)}
@@ -346,7 +398,14 @@
 									<span class="la">{#if focusP && mine > 0}<b>{r(mine)}</b><span class="of">&nbsp;of&nbsp;</span>{/if}{r(l.amount)}</span>
 									<span class="lw">
 										{#if tk.people.length === 0 || (tk.people.length === 1 && tk.people[0] === 'You')}<span class="yours">Yours</span>
-										{:else}{@render avatars(tk.people, 5)}{#if tk.people.length > 1}<span class="mode">{tk.mode === 'even' ? 'even' : tk.mode === 'percent' ? 'by %' : tk.mode === 'amount' ? 'by ₹' : 'by shares'}</span>{/if}{/if}
+										{:else}
+											<span class="cnt" title="{tk.people.length} of {order.length} people">{tk.people.length}/{order.length}</span>
+											{#if tk.people.length > 1}<span class="mode">{modeText(tk.mode)}</span>{/if}
+											{#each tk.people as p (p)}{@const v = lineShare(tk, l, p)}
+												<span class="pchip" class:lit={focusP === p} style="--c:{color(p)}"><i></i>{first(p)}<span class="pa">{r(v)}</span></span>
+											{/each}
+										{/if}
+										{#if fuzzy[l.line]}<span class="fz" title="Cashew called it: {fuzzy[l.line]}">~ {fuzzy[l.line]}</span>{/if}
 									</span>
 									{#if tk.people.length > 1}
 										<span class="bar" aria-hidden="true">{#each tk.people as p (p)}{@const v = lineShare(tk, l, p)}{#if v > 0}<span class:lit={focusP === p} class:fade={focusP && focusP !== p} style="flex:{v};background:{color(p)}"></span>{/if}{/each}</span>
@@ -361,6 +420,7 @@
 					<li class="quiet total"><span>Paid</span><span>{r(paid)}</span></li>
 				</ul>
 			</section>
+			{/if}
 
 			<aside class="card summary" aria-label="Summary">
 				<h2>Summary</h2>
@@ -372,7 +432,7 @@
 								<button class="srow" onclick={() => (n === 'You' ? (focusP = focusP === n ? null : n) : openPerson(n))}>
 									<span class="av" style="--c:{color(n)}">{ini(n)}</span>
 									<span class="sn">{n === 'You' ? 'You' : n}
-										<span class="hint">{n === 'You' ? 'my spend' : sv?.settled ? 'paid back ✓' : sv ? 'owes' : 'new'}{draft.overrides[n] !== undefined ? ' · fixed' : ''}</span>
+										<span class="hint">{n === 'You' ? 'my spend' : sv?.settled ? 'paid back ✓' : sv ? 'owes' : 'new'} · {perPerson[n]?.count ?? 0} {perPerson[n]?.count === 1 ? 'line' : 'lines'}{taxOf(n) ? ' + tax ' + r(taxOf(n)) : ''}{#if draft.overrides[n] !== undefined}{@const fromLines = (perPerson[n]?.amount ?? 0) + taxOf(n)}{Math.abs(fromLines - totalOf(n)) >= 0.01 ? ' · fixed, lines say ' + r(fromLines) : ' · fixed'}{/if}</span>
 									</span>
 									<span class="sa" class:ok={sv?.settled}>{r(totalOf(n))}</span>
 								</button>
@@ -626,6 +686,36 @@
 	.of { color: var(--dim-3); font-family: var(--font, inherit); font-weight: 400; font-size: 11px; }
 	.lw { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 20px; }
 	.yours, .mode { color: var(--dim-2); font-size: 12px; }
+	.lw { flex-wrap: wrap; row-gap: 6px; }
+	.cnt { padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--fg); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+	.pchip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 16%, transparent); font-size: 12px; line-height: 18px; transition: box-shadow 150ms; }
+	.pchip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+	.pchip .pa { color: var(--dim-1); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+	.pchip.lit { box-shadow: 0 0 0 1.5px var(--c); }
+	.fz { color: var(--pending); font-size: 11px; }
+	.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; color: var(--dim-2); font-size: 12px; }
+	.strip b { color: var(--fg); font-variant-numeric: tabular-nums; }
+	.strip .grow { flex: 1; }
+	.strip .seg { margin: 0; }
+	.seg.sm button { height: 28px; padding: 0 12px; font-size: 12px; }
+	.tbl-card { padding: 0; overflow: hidden; }
+	.tbl-wrap { overflow-x: auto; }
+	.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+	.tbl th, .tbl td { padding: 8px 10px; border-bottom: 1px solid var(--sep); text-align: center; white-space: nowrap; }
+	.tbl th { position: sticky; top: 0; background: var(--surface); font-weight: 600; font-size: 11px; color: var(--dim-1); }
+	.tbl th .av { margin: 0 auto 2px; display: grid; }
+	.tbl .tn { display: block; }
+	.tbl .tl { text-align: left; max-width: 280px; white-space: normal; }
+	.tbl .tl .hint { display: block; font-size: 11px; }
+	.tbl .tr { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+	.tline { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+	.cell button { min-width: 64px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--dim-3); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+	.cell.on button { background: var(--chip); color: var(--fg); }
+	.cell button:hover { background: var(--fill-hover); }
+	.cell { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+	.tbl .b { font-weight: 700; color: var(--fg); }
+	.tbl tr.bad td:first-child { box-shadow: inset 2px 0 0 var(--debit); }
+	.quiet-r td { color: var(--dim-1); }
 	.bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 3px; margin-top: 2px; }
 	.bar span { min-width: 3px; border-radius: 2px; transition: opacity 180ms, transform 180ms; }
 	.bar span.lit { transform: scaleY(1.8); }

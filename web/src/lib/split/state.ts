@@ -161,3 +161,32 @@ export function savePayload(d: Draft, lines: Line[], paid: number): { unsplit: t
 	if (!people.length) return { unsplit: true };
 	return { people, detail: d };
 }
+
+/** One person's rupees on one line (before tax and charges): even, %, shares or ₹. */
+export function lineShareOf(tk: Tick, amount: number, n: string): number {
+	if (!tk.people.includes(n)) return 0;
+	if (tk.mode === 'amount') return Number(tk.values[n]) || 0;
+	const w = (p: string) => (tk.mode === 'even' ? 1 : Math.max(0, Number(tk.values[p]) || 0));
+	const tot = tk.people.reduce((a, p) => a + w(p), 0);
+	return tot > 0 ? (amount * w(n)) / tot : 0;
+}
+
+/** Who has each line, with their ₹: [{name, amount}] in the order of `tk.people`. */
+export function lineBreakdown(tk: Tick, amount: number): { name: string; amount: number }[] {
+	return tk.people.map((n) => ({ name: n, amount: r2(lineShareOf(tk, amount, n)) }));
+}
+
+/** Per person: how many lines they are on, and their rupees from the lines (tax not included). */
+export function personLines(d: Draft, lines: Line[]): Record<string, { count: number; amount: number }> {
+	const out: Record<string, { count: number; amount: number }> = {};
+	lines.forEach((l, i) => {
+		const tk = d.items[i];
+		if (!tk) return;
+		for (const n of tk.people) {
+			const o = (out[n] ??= { count: 0, amount: 0 });
+			o.count++;
+			o.amount = r2(o.amount + lineShareOf(tk, l.amount, n));
+		}
+	});
+	return out;
+}
