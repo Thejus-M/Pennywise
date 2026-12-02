@@ -303,6 +303,7 @@ fn routes(app: Shared) -> Router {
         .route("/device-key", post(device_key))
         .route("/sign-out-all", post(sign_out_all))
         .route("/cashew/accounts", get(cashew_accounts))
+        .route("/cashew/reconcile", get(cashew_reconcile))
         .layer(middleware::from_fn_with_state(app.clone(), require_login))
         .layer(middleware::from_fn(same_origin))
         .route("/calendar.ics", get(calendar_feed))
@@ -553,6 +554,15 @@ async fn sign_out_all(State(app): State<Shared>, headers: HeaderMap) -> ApiResul
     audit("signed out everywhere", "session_secret");
     let cookie = auth::set_cookie(&auth::issue(&cfg.session_secret), app.secure);
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
+}
+
+/// Does Cashew match the banks? Per account the gap and the rows behind it (txdb cashew-reconcile).
+async fn cashew_reconcile(State(app): State<Shared>) -> ApiResult<Json<Value>> {
+    if !app.cfg.read().await.module_on("cashew") {
+        return Err(bad("Cashew is not turned on in Settings (developer mode)."));
+    }
+    let out = app.txdb.run(&["cashew-reconcile".to_string()]).await.map_err(bad)?;
+    serde_json::from_slice::<Value>(&out).map(Json).map_err(|e| bad(e.to_string()))
 }
 
 /// Each bank account and the Cashew account its rows go to (txdb cashew-accounts).

@@ -10,6 +10,7 @@
 	import PhoneBills from '#lib/sections/PhoneBills.svelte';
 	import KpiStrip from '#lib/home/KpiStrip.svelte';
 	import PlanCard from '#lib/home/PlanCard.svelte';
+	import CashewCheck from '#lib/home/CashewCheck.svelte';
 	import SpendingCard from '#lib/home/SpendingCard.svelte';
 	import BillsCard from '#lib/home/BillsCard.svelte';
 	import DeliveriesCard from '#lib/home/DeliveriesCard.svelte';
@@ -58,6 +59,7 @@
 {:else if store.wide}
 	<main class="home">
 		<KpiStrip />
+		<CashewCheck />
 		<PlanCard />
 		<div class="tb"><TripBanner /></div>
 		<div class="grid">
@@ -76,6 +78,7 @@
 	<main class="feed">
 		<Header />
 		<div class:stagger-in={intro} style="--i: 0"><Top /></div>
+		<CashewCheck />
 		<PlanCard />
 		<TripBanner always />
 		<div class:stagger-in={intro} style="--i: 1"><PhoneBills /></div>
