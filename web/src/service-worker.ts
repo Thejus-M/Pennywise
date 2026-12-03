@@ -6,7 +6,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // The app shell and the files the page loads first are stored at install,
 // so a cold start on the phone opens from the cache. Hashed build files
 // change names on each build, so old ones are simply never asked for.
-const CACHE = 'pw-shell-v6';
+const CACHE = 'pw-shell-v7';
 const IMG = 'pw-img-v1';
 // small reads (about, banks, calendar, …): the last answer, for when the PC is out of reach
 const API = 'pw-api-v1';
@@ -54,16 +54,24 @@ sw.addEventListener('fetch', (event) => {
 	// bill photos, product photos and small reads: the network first, the copy saved last time when the PC is out of reach
 	const store = /^\/api\/receipts\/[^/]+\/(image|items\/\d+\/photo)$/.test(url.pathname) ? IMG : API_KEEP.test(url.pathname) ? API : null;
 	if (store) {
+		// The PC out of reach often hangs (no answer) rather than fails: after 2 s the saved copy shows,
+		// and a late answer still updates the saved copy for next time.
 		event.respondWith(
-			fetch(req)
-				.then((res) => {
+			(async () => {
+				const c = await caches.open(store);
+				const hit = await c.match(req, { ignoreVary: true });
+				const net = fetch(req).then((res) => {
 					if (res.ok) {
 						const copy = res.clone();
-						caches.open(store).then((c) => c.put(req, copy));
+						c.put(req, copy);
 					}
 					return res;
-				})
-				.catch(() => caches.open(store).then((c) => c.match(req)).then((hit) => hit ?? Response.error()))
+				});
+				event.waitUntil(net.then(() => undefined, () => undefined));
+				if (!hit) return net.catch(() => Response.error());
+				const late = new Promise<Response>((ok) => setTimeout(() => ok(hit), 2000));
+				return Promise.race([net.then((r) => (r.ok || r.status === 304 ? r : hit), () => hit), late]);
+			})()
 		);
 		return;
 	}
