@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardGap from '#lib/ui/CardGap.svelte';
 	import Money from '#lib/ui/Money.svelte';
 	// Phone: card bills as a short list (the desktop shows a table).
 	import { store, M } from '#lib/store.svelte.ts';
@@ -23,7 +24,7 @@
 				<li>
 					<a href="/bills">
 						<span class="logo"><BankMark bank={c.bank} size={14} /></span>
-						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub">{#each tidy(v.line2).split(' · ').filter((x) => !x.startsWith('next bill')) as part, i (i)}{#if i > 0}{' · '}{/if}<span class="seg"><Money text={part} /></span>{/each}</span></span>
+						<span class="info"><b>{c.bank} ••{c.last4}</b>{#if v.gap?.show}<span class="sub"><CardGap gap={v.gap} /></span>{/if}<span class="sub">{#each tidy(v.line2).split(' · ').filter((x) => !x.startsWith('next bill')) as part, i (i)}{#if i > 0}{' · '}{/if}<span class="seg"><Money text={part} /></span>{/each}</span></span>
 						<span class="right">
 							<!-- what the card owes now; line 2 says what to do about it -->
 							<span class="num amt" style="color: {v.owed.tone === 'pending' ? 'var(--fg)' : tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardGap from '#lib/ui/CardGap.svelte';
 	// Every card bill in one table: due date, bill, this cycle so far, state.
 	import { goto } from '$app/navigation';
 	import { store, M } from '#lib/store.svelte.ts';
@@ -31,7 +32,7 @@
 					<td><span class="card-cell"><BankMark bank={c.bank} size={12} />{c.bank} <span class="sub">••{c.last4}</span></span></td>
 					<!-- a bill to pay: its due day; else when the next bill comes -->
 					<td class:debit={d !== null && d <= 3 && v.pillTone === 'debit'}>{#if M.billParts(c).payNow > 0 && c.dueDate}{M.formatDate(c.dueDate)}{#if d !== null && d >= 0}<span class="sub gap">· {d}d</span>{/if}{:else if cc.known}<span class="sub">next bill {M.formatDate(cc.closesOn)}</span>{:else}–{/if}</td>
-					<td class="r num" style="color: {v.owed.tone === 'pending' ? 'var(--fg)' : tone(v.owed.tone)}">{v.owed.text}</td>
+					<td class="r num" style="color: {v.owed.tone === 'pending' ? 'var(--fg)' : tone(v.owed.tone)}"><CardGap gap={v.gap} compact />{v.owed.text}</td>
 					<td class="r num" style="color: {M.billParts(c).payNow > 0 ? tone(v.bill.tone) : 'var(--dim-3)'}">{M.billParts(c).payNow > 0 ? v.bill.text : '–'}</td>
 					<td class="r"><span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span></td>
 				</tr>

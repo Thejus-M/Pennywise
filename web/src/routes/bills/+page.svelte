@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CardGap from '#lib/ui/CardGap.svelte';
 	import { popIn, press } from '#lib/motion.ts';
 	import { slide } from 'svelte/transition';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
@@ -71,6 +72,7 @@
 						{#key v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>{/key}
 					</span>
 				</div>
+				{#if v.gap?.show}<div class="gapline"><CardGap gap={v.gap} /></div>{/if}
 				<!-- what to do: the bill to pay, or the latest payment -->
 				<div class="todo" class:debit={v.rightUrgent}>
 					<span class="line"><Money text={line(v)} /></span>
@@ -218,6 +220,9 @@
 		font-variant-numeric: tabular-nums;
 	}
 	/* status: quiet text with a dot in the status colour */
+	.gapline {
+		margin: 4px 0 0;
+	}
 	.pill {
 		display: inline-flex;
 		align-items: center;

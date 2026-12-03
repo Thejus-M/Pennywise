@@ -664,6 +664,22 @@ function billParts(overviewEntry) {
   }
 }
 
+// A card whose fetched rows do not add up to the figure on the bank's site (txdb queries.card_sum):
+// { show, rows, site, gap, text, tip }. `show` only from Rs 1: a few paise are rounding.
+function cardGap(o) {
+  var none = { show: false, rows: 0, site: 0, gap: 0, text: "", tip: "" }
+  if (!o || o.rowsOwed === undefined || o.rowsOwed === null || o.siteOwed === undefined || o.siteOwed === null) return none
+  var rows = Number(o.rowsOwed), site = Number(o.siteOwed), gap = Math.round((site - rows) * 100) / 100
+  if (!(Math.abs(gap) >= 1)) return Object.assign(none, { rows: rows, site: site, gap: gap })
+  var sym = currencySymbol("INR")
+  function exact(n) { return sym + formatGrouped(Math.round(Math.abs(n) * 100) / 100) }
+  var bank = o.bank || "The bank"
+  return { show: true, rows: rows, site: site, gap: gap,
+           text: exact(rows) + " by rows · " + exact(site) + " on the site",
+           tip: "The fetched rows add up to " + exact(rows) + ". " + bank + "'s site shows " + exact(site) + ", "
+                + exact(gap) + (gap < 0 ? " less" : " more") + ". A credit, a reversal or a fee is not in the rows yet." }
+}
+
 // Everything the two-line BILLS row shows, worked out in one place so the row
 // is only layout. Two figures are always there: `bill` (what is still to pay on the
 // generated bill, 0 when nothing) and `soFar` (this cycle's spend, 0 when none).
@@ -685,7 +701,8 @@ function billRowView(o, paidOverride) {
             tone: bp.owedNow < 0 ? "credit" : (bp.payNow > 0 && !paidOverride && !bp.awaiting ? "debit" : (bp.owedNow > 0 ? "pending" : "muted")) },
     bill: { text: money(Math.max(bp.payNow, 0)), primary: false, tone: "muted" },
     soFar: { text: money(spend), primary: true, tone: "muted" },
-    pill: "BILL PAID", pillTone: "credit", line2: "", rightUrgent: false
+    pill: "BILL PAID", pillTone: "credit", line2: "", rightUrgent: false,
+    gap: cardGap(o)
   }
   if (bp.payNow <= 0 || paidOverride) v.bill.tone = "credit"       // paid: green
   if (spend > 0) v.soFar.tone = "pending"                          // spend building: yellow
