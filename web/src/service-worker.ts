@@ -1,11 +1,12 @@
 // App shell cache: the page opens at once, also offline. Files are cached
 // as they are first fetched; the shell is refreshed from the network on each
 // load. /api is never cached here (the page keeps the last snapshot itself).
+import { immutable } from '$app/manifest';
 const sw = self as unknown as ServiceWorkerGlobalScope;
 // The app shell and the files the page loads first are stored at install,
 // so a cold start on the phone opens from the cache. Hashed build files
 // change names on each build, so old ones are simply never asked for.
-const CACHE = 'pw-shell-v5';
+const CACHE = 'pw-shell-v6';
 const IMG = 'pw-img-v1';
 // small reads (about, banks, calendar, …): the last answer, for when the PC is out of reach
 const API = 'pw-api-v1';
@@ -20,6 +21,8 @@ async function shellFiles(): Promise<string[]> {
 	} catch {
 		/* offline at install: cache as files are fetched */
 	}
+	// every page's scripts, also pages not opened yet: offline, a page first opened must still load
+	for (const f of immutable) out.push('/' + f.path.replace(/^\//, ''));
 	return [...new Set(out)];
 }
 
