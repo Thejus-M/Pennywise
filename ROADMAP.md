@@ -333,8 +333,13 @@ The split page and the bill slip show the photo before the line's name.
 
 Later:
 - Upscale the crops (the stored screenshots are compressed to 1600 px, so photos are small).
-- Better accuracy: Mirage object boxes, brand logos rejected (a logo was cropped for one bill),
-  photos cut off at the screen's edge.
+- Better accuracy: photos cut off at the screen's edge; bill lines whose name Tesseract cannot
+  read on the screenshot (small grey text) get no photo.
+
+Done (2026-12-03): Mirage (Cactus Compute, on-device) object boxes go into prodcrop (`--mirage`).
+They add photos the pixel search missed (a pale bottle, a photo with a printed label) and drop
+pixel boxes Mirage calls a logo, text or button. Only "icon / picture / photo" names count, and
+only boxes at least a tenth of the screen wide. Tesseract still reads the text.
 
 Todo:
 - Discounts as values on a bill line: "buy one get one" and free items. Keep the line with
