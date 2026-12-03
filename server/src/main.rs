@@ -1373,12 +1373,30 @@ async fn receipt_image(
 }
 
 /// One bill line's product photo (PNG), cropped from the bill's screenshot.
-async fn item_photo(State(app): State<Shared>, Path((id, line)): Path<(String, i64)>) -> ApiResult<Response> {
+/// The browser keeps it but asks again each time (ETag: a hash of the PNG), so a re-crop shows at once.
+async fn item_photo(State(app): State<Shared>, Path((id, line)): Path<(String, i64)>, headers: HeaderMap) -> ApiResult<Response> {
     if !valid_receipt_id(&id) {
         return Err(bad("bad receipt id"));
     }
     let png = app.txdb.item_photo(&id, line).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "no photo for this line".into()))?;
-    Ok(([(header::CONTENT_TYPE, "image/png".to_string()), (header::CACHE_CONTROL, "private, max-age=86400".into())], png).into_response())
+    let etag = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        png.hash(&mut h);
+        HeaderValue::from_str(&format!("\"{:016x}\"", h.finish())).unwrap()
+    };
+    if headers.get(header::IF_NONE_MATCH) == Some(&etag) {
+        return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response());
+    }
+    Ok((
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("image/png")),
+            (header::ETAG, etag),
+            (header::CACHE_CONTROL, HeaderValue::from_static("private, no-cache")),
+        ],
+        png,
+    )
+        .into_response())
 }
 
 /// Looks for the product photos of one bill again (txdb item-photos <id>).
