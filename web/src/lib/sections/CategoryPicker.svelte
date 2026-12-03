@@ -115,7 +115,7 @@
 	}
 	.more {
 		color: var(--dim-2);
-		font-weight: 700;
+		font-weight: 600;
 		margin-top: calc(4 * var(--dp));
 	}
 	.sub-head {
@@ -127,7 +127,7 @@
 		align-items: center;
 		gap: 4px;
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 		padding: calc(3 * var(--dp)) calc(4 * var(--dp));
 	}
 </style>

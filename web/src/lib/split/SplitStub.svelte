@@ -60,9 +60,9 @@
 	.sh-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sh-st { margin-left: 4px; color: var(--dim-2); font-size: 11px; }
 	.sh-st.ok, .num.ok { color: var(--credit); }
-	.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; }
-	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
-	.pc { box-sizing: border-box; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--bg, #111); border-radius: 50%; color: #111; font-size: 9px; font-weight: 700; line-height: 1; cursor: pointer; transition: transform .12s; }
-	.pc:hover, li.on .pc { transform: scale(1.15); }
+	.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; font-size: 12px; cursor: pointer; white-space: nowrap; }
+	.pc { box-sizing: border-box; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--bg, #111); border-radius: 50%; color: #111; font-size: 9px; font-weight: 600; line-height: 1; cursor: pointer; transition: transform .12s; }
+	.pc:hover, li.on .pc { filter: brightness(1.12); }
 	@media (pointer: coarse) { .link { min-height: 44px; padding: 0 4px; } .shares li { min-height: 44px; } }
 </style>

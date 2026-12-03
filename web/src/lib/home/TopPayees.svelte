@@ -67,7 +67,7 @@
 	}
 	.thin {
 		height: 3px;
-		margin: 3px 0 0 28px;
+		margin: 4px 0 0 28px;
 	}
 	.tbl td {
 		height: 40px;

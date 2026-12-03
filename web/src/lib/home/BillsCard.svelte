@@ -51,12 +51,12 @@
 	.card-cell {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
 	.pill {
 		font-size: 11px;
-		font-weight: 700;
-		padding: 2px 7px;
+		font-weight: 600;
+		padding: 2px 8px;
 		border-radius: 7px;
 		color: var(--t);
 		background: color-mix(in srgb, var(--t) 15%, transparent);
@@ -65,8 +65,8 @@
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		align-items: center;
-		gap: 10px;
-		margin-top: 10px;
+		gap: 12px;
+		margin-top: 12px;
 		font-size: 12px;
 		color: var(--dim-2);
 	}

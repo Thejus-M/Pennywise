@@ -234,7 +234,7 @@
 		padding: 0 16px;
 		border-radius: 12px;
 		font-size: 14px;
-		font-weight: 700;
+		font-weight: 600;
 		background: var(--chip);
 	}
 	.btn.primary {
@@ -257,7 +257,7 @@
 	.scan {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		padding: 8px 12px;
 		border-radius: 12px;
 		background: var(--accent-container);
@@ -294,7 +294,7 @@
 		justify-content: space-between;
 		gap: 12px;
 		flex-wrap: wrap;
-		padding: 10px 12px;
+		padding: 12px 12px;
 		border-radius: 12px;
 		background: var(--sunken);
 		color: var(--fg);
@@ -303,7 +303,7 @@
 	}
 	.same {
 		display: grid;
-		gap: 10px;
+		gap: 12px;
 	}
 	.pair {
 		display: grid;
@@ -313,10 +313,10 @@
 	.half {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		min-width: 0;
-		padding: 6px;
-		border-radius: 10px;
+		padding: 8px;
+		border-radius: 8px;
 		background: var(--sunken);
 		text-align: left;
 	}
@@ -332,7 +332,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 		flex-wrap: wrap;
 		font-size: 13px;
 	}
@@ -350,7 +350,7 @@
 		border-radius: 50%;
 		border: 2px solid var(--dim-3);
 		font-size: 12px;
-		font-weight: 800;
+		font-weight: 600;
 	}
 	li button.picked {
 		background: var(--row-selected);
@@ -368,7 +368,7 @@
 	.tabs button {
 		height: 32px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--dim-1);
@@ -419,8 +419,8 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 6px 8px;
-		border-radius: 10px;
+		padding: 8px 8px;
+		border-radius: 8px;
 		text-align: left;
 		transition: background-color var(--t-fast) var(--ease-out);
 	}
@@ -464,12 +464,12 @@
 		justify-items: end;
 		gap: 2px;
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.st {
 		font-size: 11px;
-		font-weight: 700;
-		padding: 1px 7px;
+		font-weight: 600;
+		padding: 1px 8px;
 		border-radius: 7px;
 		background: var(--chip);
 		color: var(--dim-1);
@@ -498,7 +498,7 @@
 			transform var(--t-xslow) var(--ease-out);
 	}
 	.tw { position: relative; flex: none; display: inline-flex; }
-	.billb { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 20px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 2px var(--surface, #111); background: #fff; }
+	.billb { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 20px; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 2px var(--surface, #111); background: #fff; }
 	.thumb:global(.loaded) {
 		opacity: 1;
 		filter: none;

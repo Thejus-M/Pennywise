@@ -83,7 +83,7 @@
 		min-width: 0;
 		width: 100%;
 		display: grid;
-		gap: 14px;
+		gap: 16px;
 		align-content: start;
 		padding: 4px 4px 32px;
 	}
@@ -100,31 +100,31 @@
 		font-size: var(--t-lg);
 	}
 	h3 {
-		margin: 0 0 6px;
+		margin: 0 0 8px;
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--dim-3);
 	}
 	.link {
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		font-size: 13px;
 	}
 	.seg {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.seg {
 		display: inline-flex;
 		gap: 2px;
 		padding: 2px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--chip);
 	}
 	.seg button {
 		height: 28px;
-		padding: 0 10px;
+		padding: 0 12px;
 		border-radius: 8px;
 		font-size: 12px;
 		font-weight: 600;
@@ -152,16 +152,16 @@
 		justify-content: space-between;
 		margin-bottom: 8px;
 		padding: 4px;
-		border-radius: 14px;
+		border-radius: 16px;
 		background: var(--surface);
-		font-weight: 650;
+		font-weight: 600;
 	}
 	.stepper button {
 		display: inline-grid;
 		place-items: center;
 		width: 32px;
 		height: 32px;
-		border-radius: 10px;
+		border-radius: 8px;
 		font-size: 20px;
 	}
 	.stepper button:hover {

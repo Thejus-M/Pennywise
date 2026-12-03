@@ -140,10 +140,10 @@
 {/if}
 
 <style>
-	.sect { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--sep); }
-	.sect-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-	.lbl { font-size: 12px; font-weight: 700; color: var(--dim-2); }
-	.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: var(--fs-caption); cursor: pointer; }
+	.sect { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--sep); }
+	.sect-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.lbl { font-size: 12px; font-weight: 600; color: var(--dim-2); }
+	.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; font-size: var(--fs-caption); cursor: pointer; }
 	.dim3 { color: var(--dim-3); }
 	.lst { list-style: none; margin: 4px 0; padding: 0; }
 	.lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--sep); }
@@ -154,14 +154,14 @@
 	.ok { color: var(--credit); }
 	.sm { font-size: 12px; }
 	.pend { color: var(--pending); font-size: 13px; }
-	.mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-	.mode button { height: 26px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--chip); color: var(--dim-1); font: inherit; font-size: 12px; cursor: pointer; }
+	.mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+	.mode button { height: 26px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--chip); color: var(--dim-1); font: inherit; font-size: 12px; cursor: pointer; }
 	.mode button.on { background: var(--accent-container); color: var(--accent-text); }
-	.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--sep); }
+	.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--sep); }
 	.ask > .lst, .ask > p { flex-basis: 100%; }
 	.q { font-size: 13px; color: var(--fg); flex-basis: 100%; }
 	.link.quiet { color: var(--dim-2); font-weight: 600; }
 	.link.quiet:hover { color: var(--accent); }
-	.acts-line { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
+	.acts-line { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; }
 	p { margin: 4px 0; font-size: 13px; }
 </style>

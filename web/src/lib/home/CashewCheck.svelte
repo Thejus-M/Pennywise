@@ -43,15 +43,15 @@
 
 <style>
 	.cc { padding: 0; overflow: hidden; }
-	.head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+	.head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 16px 16px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 	.warn { color: var(--pending); font-size: 18px; }
 	.t { display: grid; gap: 2px; min-width: 0; }
 	.s { color: var(--dim-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.go { color: var(--accent-text, var(--accent)); font-size: 13px; }
 	.acc { padding: 0 16px 12px; border-top: 1px solid var(--sep); }
-	.acc p { margin: 10px 0 6px; font-size: 13px; }
+	.acc p { margin: 12px 0 8px; font-size: 13px; }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
-	.tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; font-size: 11px; }
+	.tag { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-size: 11px; }
 	.tag.d { background: color-mix(in srgb, var(--debit) 20%, transparent); }
 	.tag.c { background: color-mix(in srgb, var(--pending) 20%, transparent); }
 	.tag.b { background: color-mix(in srgb, var(--accent) 20%, transparent); }

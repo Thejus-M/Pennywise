@@ -49,7 +49,7 @@
 		align-items: center;
 		gap: 8px;
 		font-size: 18px;
-		font-weight: 700;
+		font-weight: 600;
 		text-decoration: none;
 		margin-right: 8px;
 	}
@@ -60,13 +60,13 @@
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--pending);
-		margin-right: 6px;
+		margin-right: 8px;
 	}
 	.icon {
 		position: relative;
 		width: 44px;
 		height: 44px;
-		border-radius: 14px;
+		border-radius: 16px;
 		display: grid;
 		place-items: center;
 		color: var(--dim-1);
@@ -103,12 +103,12 @@
 		right: 0;
 		min-width: 18px;
 		height: 18px;
-		padding: 0 5px;
-		border-radius: 9px;
+		padding: 0 4px;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--on-accent);
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		display: grid;
 		place-items: center;
 	}

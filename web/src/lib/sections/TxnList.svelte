@@ -153,9 +153,9 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 14px 10px 4px;
+		padding: 16px 12px 4px;
 		font-size: 12px;
-		font-weight: 650;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	.empty {
@@ -166,6 +166,6 @@
 	}
 	.link {
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 	}
 </style>

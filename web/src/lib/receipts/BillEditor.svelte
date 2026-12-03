@@ -81,7 +81,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 56px 88px 28px;
-		gap: 4px 6px;
+		gap: 4px 8px;
 		align-items: center;
 	}
 	.row {
@@ -140,12 +140,12 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 		flex-wrap: wrap;
 	}
 	.add {
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--accent-text);
 		padding: 4px 8px;
 		border-radius: 8px;
@@ -165,14 +165,14 @@
 	}
 	.buttons {
 		display: flex;
-		gap: 6px;
+		gap: 8px;
 	}
 	.btn {
 		min-height: 32px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 		background: var(--chip);
 	}
 	.btn.primary {

@@ -218,8 +218,8 @@
 
 <style>
 	.avw { position: relative; display: inline-flex; flex: none; -webkit-touch-callout: none; user-select: none; }
-	.cattip { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); padding: 6px 10px; border-radius: 10px; background: var(--raised); color: var(--fg); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-	.spl { display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim-1); font-size: 11px; font-weight: 600; }
+	.cattip { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); padding: 8px 12px; border-radius: 8px; background: var(--raised); color: var(--fg); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+	.spl { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim-1); font-size: 11px; font-weight: 600; }
 	.spl.open { color: var(--pending); }
 	.spl svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 	.row {
@@ -265,7 +265,7 @@
 		width: 20px;
 		height: 20px;
 		flex: none;
-		border-radius: 6px;
+		border-radius: 8px;
 		border: 2px solid var(--dim-3);
 		display: grid;
 		place-items: center;
@@ -287,12 +287,12 @@
 		min-width: 0;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 3px;
+		gap: 4px;
 	}
 	.r {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		min-width: 0;
 	}
 	.r > :first-child {
@@ -302,7 +302,7 @@
 	.name {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		font-size: 15px;
 		font-weight: 600;
 	}
@@ -314,7 +314,7 @@
 	.cmark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; }
 	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.cmark.ok { color: var(--credit); }
-	button.cmark { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+	button.cmark { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
 	button.cmark::after { content: ''; position: absolute; inset: -10px; }
 	button.cmark { position: relative; }
 	button.cmark:hover { background: var(--fill-hover); }
@@ -338,9 +338,9 @@
 		place-items: center;
 	}
 	.pencil {
-		margin-left: 6px;
+		margin-left: 8px;
 		cursor: pointer;
-		border-radius: 6px;
+		border-radius: 8px;
 	}
 	.pencil:hover,
 	.pencil:focus-visible {
@@ -358,7 +358,7 @@
 	.amt {
 		flex: none;
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 600;
 		white-space: nowrap;
 	}
 	.amt.xfer {
@@ -371,7 +371,7 @@
 	.where {
 		display: flex;
 		align-items: center;
-		gap: 5px;
+		gap: 4px;
 		white-space: nowrap;
 		overflow: hidden;
 		min-width: 0;
@@ -389,8 +389,8 @@
 	}
 	.tag {
 		font-size: 11px;
-		font-weight: 700;
-		padding: 1px 7px;
+		font-weight: 600;
+		padding: 1px 8px;
 		border-radius: 8px;
 		background: color-mix(in srgb, var(--pending) 18%, transparent);
 		color: var(--pending);
@@ -403,9 +403,9 @@
 	/* Desktop: 44px rows, so a screen holds about twice as many. */
 	.row.compact {
 		min-height: 44px;
-		padding: 4px 10px;
-		gap: 10px;
-		border-radius: 10px;
+		padding: 4px 12px;
+		gap: 12px;
+		border-radius: 8px;
 	}
 	.row.compact .body {
 		gap: 0;
@@ -425,14 +425,14 @@
 		min-width: 96px;
 		text-align: right;
 	}
-	.rec { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--credit) 14%, transparent); color: var(--credit); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	.rec { flex: none; padding: 0 8px; border-radius: 8px; background: color-mix(in srgb, var(--credit) 14%, transparent); color: var(--credit); font-size: 11px; font-weight: 600; line-height: 1.6; }
 	@media (max-width: 899px) { .cat-wide { display: none; } }
-	.rfd { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
+	.rfd { flex: none; padding: 0 8px; border-radius: 8px; background: color-mix(in srgb, var(--mark-refund) 16%, transparent); color: var(--mark-refund); font-size: 11px; font-weight: 600; line-height: 1.6; }
 	.rfd.wait { background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); }
-	.rcv { flex: none; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--dim-3) 14%, transparent); color: var(--dim-2); font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+	.rcv { flex: none; padding: 0 8px; border-radius: 8px; background: color-mix(in srgb, var(--dim-3) 14%, transparent); color: var(--dim-2); font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
 	.rcv.due { background: var(--accent-container); color: var(--accent-text); }
 	.rcv { display: inline-flex; align-items: center; gap: 4px; }
 	.truck { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 	.truck circle { fill: currentColor; stroke: none; }
-	.trip { flex: none; padding: 0 6px; border-radius: 6px; background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.trip { flex: none; padding: 0 8px; border-radius: 8px; background: var(--accent-container); color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.6; text-decoration: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

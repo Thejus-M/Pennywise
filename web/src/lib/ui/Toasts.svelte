@@ -24,7 +24,7 @@
 		bottom: calc(16px + env(safe-area-inset-bottom));
 		transform: translateX(-50%);
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 		z-index: 50;
 		width: min(calc(100vw - 32px), var(--col));
 	}
@@ -51,7 +51,7 @@
 	}
 	.act {
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.x {
 		display: inline-grid;

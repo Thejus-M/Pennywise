@@ -56,12 +56,12 @@
 	}
 	.drag { touch-action: none; }
 	.sheet { transition: translate 200ms var(--ease-out); }
-	.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--border-normal); margin: 8px auto 0; }
+	.grab { width: 36px; height: 4px; border-radius: 4px; background: var(--border-normal); margin: 8px auto 0; }
 	header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 8px; }
 	.t { flex: 1; min-width: 0; }
-	h2 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+	h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
 	p { margin: 2px 0 0; color: var(--dim-2); font-size: 12px; }
-	.sh-x { display: grid; place-items: center; width: 40px; height: 40px; touch-action: manipulation; margin: -4px -8px 0 0; border: 0; border-radius: 10px; background: none; color: var(--dim-2); cursor: pointer; }
+	.sh-x { display: grid; place-items: center; width: 40px; height: 40px; touch-action: manipulation; margin: -4px -8px 0 0; border: 0; border-radius: 8px; background: none; color: var(--dim-2); cursor: pointer; }
 	.sh-x:hover { background: var(--fill-hover); color: var(--fg); }
 	.sh-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 	.body { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 12px; scrollbar-width: thin; }

@@ -77,14 +77,14 @@
 		position: fixed;
 		z-index: 80;
 		transform: translate(-50%, -100%);
-		padding: 6px 10px;
-		border-radius: 10px;
+		padding: 8px 12px;
+		border-radius: 8px;
 		background: var(--raised);
 		color: var(--fg);
 		box-shadow: 0 6px 20px rgb(0 0 0 / 0.4), 0 0 0 1px var(--sep);
 		font-family: var(--mono);
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.5;
 		white-space: pre;

@@ -46,6 +46,6 @@
 	h1 {
 		margin: 4px 4px 0;
 		font-size: 24px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 </style>

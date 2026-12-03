@@ -91,7 +91,7 @@
 	}
 	.label {
 		font-size: var(--fs-caption);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	input {
@@ -108,7 +108,7 @@
 		height: calc(28 * var(--dp));
 		border-radius: var(--radius);
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 		background: rgb(var(--accent-rgb) / 0.06);
 		border: 1px solid rgb(var(--accent-rgb) / 0.4);
 	}

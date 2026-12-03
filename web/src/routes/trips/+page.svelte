@@ -107,16 +107,16 @@
 	.empty { display: grid; justify-items: start; gap: 12px; padding: 24px; }
 	.plane { font-size: 28px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--accent-container); color: var(--accent-text); }
 	.empty h2 { margin: 0; font-size: 18px; }
-	.empty ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--dim-1); font-size: 14px; }
+	.empty ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--dim-1); font-size: 14px; }
 	.empty b { color: var(--fg); font-weight: 600; }
-	.hero { display: grid; gap: 6px; width: 100%; border: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; background: var(--surface); border-radius: var(--radius-card, 14px); transition: background 120ms; }
+	.hero { display: grid; gap: 8px; width: 100%; border: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; background: var(--surface); border-radius: var(--radius-card, 16px); transition: background 120ms; }
 	.hero:hover { background: var(--raised); }
-	.tag { justify-self: start; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+	.tag { justify-self: start; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; }
 	.tag.on { background: var(--accent-container); color: var(--accent-text); }
-	.hname { font-size: 20px; font-weight: 700; }
+	.hname { font-size: 20px; font-weight: 600; }
 	.place { color: var(--dim-2); font-weight: 400; }
 	.sub { display: block; color: var(--dim-2); font-size: 12px; font-weight: 400; }
-	.spent b { font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+	.spent b { font-size: 28px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 	.of { color: var(--dim-2); font-size: 15px; }
 	.bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 	.bar span { display: block; height: 100%; border-radius: 4px; background: var(--credit); transition: width 400ms var(--ease-out); }
@@ -126,16 +126,16 @@
 	.left.over { color: var(--debit); }
 	.left b { color: var(--fg); }
 	.grp { margin: 24px 0 8px; font-size: 13px; color: var(--dim-1); }
-	.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-	.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background 120ms; }
+	.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background 120ms; }
 	.row:hover { background: var(--raised); }
 	.ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--accent-container); color: var(--accent-text); }
 	.ic.done { background: var(--chip); color: var(--dim-1); }
 	.nm { display: grid; min-width: 0; font-weight: 600; font-size: 14px; }
-	.fig { display: grid; justify-items: end; font-family: var(--mono); font-weight: 700; font-size: 14px; }
+	.fig { display: grid; justify-items: end; font-family: var(--mono); font-weight: 600; font-size: 14px; }
 	.fig .sub { font-family: var(--font, inherit); }
 	.over { color: var(--debit); }
-	.btn { height: 40px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+	.btn { height: 40px; padding: 0 20px; border: 0; border-radius: 16px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
 	.btn.big { height: 46px; padding: 0 24px; font-size: 14px; }
 	@media (max-width: 899px) {

@@ -112,8 +112,8 @@
 	.bank {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		font-weight: 650;
+		gap: 8px;
+		font-weight: 600;
 	}
 	.sub {
 		color: var(--dim-2);
@@ -126,7 +126,7 @@
 		display: inline-block;
 		width: 7px;
 		height: 7px;
-		margin-right: 6px;
+		margin-right: 8px;
 		border-radius: 50%;
 		background: var(--credit);
 		vertical-align: 1px;
@@ -217,14 +217,14 @@
 	.last td {
 		height: auto;
 		padding-top: 2px;
-		padding-bottom: 6px;
+		padding-bottom: 8px;
 	}
 	.mini {
 		display: grid;
 		grid-template-columns: 56px minmax(0, 1fr) auto;
 		gap: 8px;
 		width: 100%;
-		padding: 4px 6px;
+		padding: 4px 8px;
 		border-radius: 8px;
 		background: none;
 		border: 0;
@@ -257,8 +257,8 @@
 		}
 		.tbl td,
 		.tbl th {
-			padding-left: 5px;
-			padding-right: 5px;
+			padding-left: 4px;
+			padding-right: 4px;
 		}
 		.nw {
 			white-space: nowrap;

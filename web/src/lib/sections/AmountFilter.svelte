@@ -50,14 +50,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
 	input {
 		width: 76px;
 		height: 30px;
-		padding: 0 10px;
+		padding: 0 12px;
 		box-sizing: border-box;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--chip);
 		border: 1px solid transparent;
 		text-align: right;
@@ -78,7 +78,7 @@
 		display: inline-flex;
 		gap: 2px;
 		padding: 2px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--chip);
 	}
 	.seg button {

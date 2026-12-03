@@ -151,18 +151,18 @@
 </div>
 
 <style>
-	.order { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 6px 0 10px; }
-	.op { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 14px; background: #fff; overflow: hidden; }
+	.order { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; padding: 8px 0 12px; }
+	.op { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 16px; background: #fff; overflow: hidden; }
 	.op :global(.ph) { width: 100%; height: 100%; margin: 0; border-radius: 0; }
 	.op.empty { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim-2); }
 	.op svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
-	.oi { display: grid; gap: 6px; min-width: 0; }
+	.oi { display: grid; gap: 8px; min-width: 0; }
 	.on { font-family: var(--sans, inherit); font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 	.oq { color: var(--dim-2); font-size: 12px; }
-	.opr { font-family: var(--mono); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+	.opr { font-family: var(--mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.opr s { margin-left: 8px; color: var(--dim-3); font-size: 12px; font-weight: 500; }
-	.ochips { display: flex; flex-wrap: wrap; gap: 6px; }
-	.oc { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim-1, var(--fg)); font-size: 11px; line-height: 18px; }
+	.ochips { display: flex; flex-wrap: wrap; gap: 8px; }
+	.oc { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--dim-1, var(--fg)); font-size: 11px; line-height: 18px; }
 	.oc.paid { background: color-mix(in srgb, var(--credit) 18%, transparent); color: var(--credit); }
 	@media (max-width: 420px) { .order { grid-template-columns: 1fr; } .op { width: 100%; height: 180px; } }
 	/* A paper bill: torn top edge, the shop centred, items whose names wrap
@@ -172,7 +172,7 @@
 		position: relative;
 		min-width: 0;
 		max-width: 100%;
-		padding: 16px 14px 12px;
+		padding: 16px 16px 12px;
 		border-radius: 0 0 12px 12px;
 		background: var(--raised);
 		font-size: 13px;
@@ -197,7 +197,7 @@
 	}
 	.shop {
 		font-size: 14px;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.3;
 	}
 	.meta {
@@ -208,7 +208,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		column-gap: 12px;
-		row-gap: 6px;
+		row-gap: 8px;
 		align-items: baseline;
 	}
 	.d {
@@ -255,13 +255,13 @@
 	}
 	.wo {
 		display: inline-block;
-		margin-left: 6px;
-		padding: 0 6px;
-		border-radius: 6px;
+		margin-left: 8px;
+		padding: 0 8px;
+		border-radius: 8px;
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-size: 10px;
-		font-weight: 700;
+		font-weight: 600;
 		vertical-align: 1px;
 	}
 	.rule {
@@ -273,7 +273,7 @@
 	}
 	.total {
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.foot {
 		margin: 0;
@@ -291,8 +291,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 6px;
-		padding: 6px 8px;
+		gap: 8px;
+		padding: 8px 8px;
 		border-radius: 8px;
 		background: color-mix(in srgb, var(--pending) 14%, transparent);
 		font-size: 12px;
@@ -300,10 +300,10 @@
 	.fix {
 		min-height: 40px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--accent-container);
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		border: 0;
 	}
 	/* ---- the split on the bill ---- */
@@ -312,7 +312,7 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		margin-top: -3px;
+		margin-top: -4px;
 		transition: opacity 0.15s;
 	}
 	.dim {
@@ -336,20 +336,20 @@
 		border-radius: 50%;
 		color: #111;
 		font-size: 8px;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1;
 		cursor: pointer;
 		transition: transform 0.12s;
 	}
 	.pc:hover,
 	.pc.on {
-		transform: translateY(-2px) scale(1.15);
+		filter: brightness(1.12);
 		z-index: 1;
 	}
 	.pc.more {
 		width: auto;
-		padding: 0 5px;
-		border-radius: 9px;
+		padding: 0 4px;
+		border-radius: 8px;
 		background: var(--fill-normal);
 		color: var(--dim-1);
 		cursor: default;
@@ -360,7 +360,7 @@
 		gap: 1px;
 		height: 3px;
 		min-width: 24px;
-		border-radius: 2px;
+		border-radius: 4px;
 		overflow: hidden;
 	}
 	.bar i {
@@ -379,12 +379,10 @@
 	.sp-head {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
+		gap: 12px;
 	}
 	.sp-head b {
 		font-size: 12px;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 	.sp-owed {
 		flex: 1;
@@ -397,7 +395,7 @@
 	.sp-edit {
 		color: var(--accent);
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.sp-x {
 		margin: -2px 0 0;

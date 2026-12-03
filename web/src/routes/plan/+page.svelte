@@ -148,13 +148,13 @@
 </main>
 
 <style>
-	.page { width: min(100%, 640px); margin: 0 auto; padding: 8px 16px 64px; display: grid; gap: 14px; }
+	.page { width: min(100%, 640px); margin: 0 auto; padding: 8px 16px 64px; display: grid; gap: 16px; }
 	.page.wide { padding: 24px 28px 64px; }
 	.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 	h1 { margin: 0; font-size: var(--t-xl); }
 	.mnav { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; }
 	.nav { width: 40px; height: 40px; border-radius: 12px; background: var(--chip); font-size: 18px; }
-	.card { display: grid; gap: 10px; }
+	.card { display: grid; gap: 12px; }
 	.start p { margin: 0; color: var(--dim-1); line-height: 1.5; font-size: 14px; }
 	.start h2, .ghead { margin: 0; }
 	.hero { grid-template-columns: 1fr auto; align-items: start; }
@@ -162,7 +162,7 @@
 	.toassign, .safe { display: grid; gap: 2px; }
 	.safe { text-align: right; }
 	.lbl { font-size: 12px; font-weight: 600; color: var(--dim-2); }
-	.big { font-size: 22px; font-weight: 700; }
+	.big { font-size: 22px; font-weight: 600; }
 	.toassign .big { color: var(--pending); }
 	.toassign.ok .big { color: var(--credit); font-size: 18px; }
 	.toassign.bad .big { color: var(--debit); }
@@ -170,23 +170,23 @@
 	.sub { font-size: 12px; color: var(--dim-2); }
 	.num { font-variant-numeric: tabular-nums; }
 	.hint { margin: 0; font-size: 12px; color: var(--dim-2); }
-	.btn { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 700; background: var(--chip); }
+	.btn { min-height: 44px; padding: 0 16px; border-radius: 16px; font-weight: 600; background: var(--chip); }
 	.btn.primary { background: var(--accent-container); color: var(--accent-text); justify-self: start; }
 	.ghead { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
 	.ghead .num { font-size: 12px; font-weight: 600; color: var(--dim-2); }
 	.envs { list-style: none; margin: 0; padding: 0; display: grid; }
-	.envs li { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--sep); }
-	.erow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+	.envs li { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--sep); }
+	.erow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 	.ename { display: grid; min-width: 0; flex: 1 1 140px; }
 	.ename b { font-size: 14px; }
 	.ecats { font-size: 11px; color: var(--dim-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.bar { position: relative; height: 6px; border-radius: 3px; background: var(--track); }
-	.fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--credit); }
+	.bar { position: relative; height: 6px; border-radius: 4px; background: var(--track); }
+	.fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--credit); }
 	li.over .fill { background: var(--debit); }
 	.tick { position: absolute; top: -3px; width: 2px; height: 12px; border-radius: 1px; background: var(--fg); opacity: 0.6; }
-	.estate { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--dim-2); }
+	.estate { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dim-2); }
 	.bad { color: var(--debit); font-weight: 600; }
 	.warn { color: var(--pending); }
-	.link { color: var(--accent-text); font-weight: 700; min-height: 32px; }
+	.link { color: var(--accent-text); font-weight: 600; min-height: 32px; }
 	.unpl { padding: 12px 16px; }
 </style>

@@ -80,7 +80,7 @@
 <style>
 	.cf {
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 		min-width: 0;
 	}
 	.subs {
@@ -96,7 +96,7 @@
 		place-items: center;
 		background: var(--chip);
 		color: var(--dim-1);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.none.small {
 		width: 26px;

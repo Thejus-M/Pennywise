@@ -83,7 +83,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 18px 20px;
+		padding: 20px 20px;
 		border-radius: var(--radius-card);
 		background: var(--surface);
 	}
@@ -100,7 +100,7 @@
 	}
 	.spent {
 		font-size: 30px;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.15;
 	}
 	.sub {
@@ -147,7 +147,7 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 44px;
-		padding: 0 14px 0 10px;
+		padding: 0 16px 0 12px;
 		border-radius: 22px;
 		background: var(--surface);
 		font-size: 14px;

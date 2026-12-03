@@ -19,7 +19,7 @@
 		gap: 16px;
 		width: 100%;
 		min-height: 48px;
-		padding: 6px 0;
+		padding: 8px 0;
 		border: 0;
 		background: none;
 		color: var(--fg);

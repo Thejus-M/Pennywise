@@ -25,14 +25,14 @@
 		flex-wrap: wrap;
 		gap: 8px;
 		padding: 8px 12px;
-		border-radius: 14px;
+		border-radius: 16px;
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-size: 14px;
 	}
 	.acts {
 		display: flex;
-		gap: 6px;
+		gap: 8px;
 	}
 	.btn {
 		min-height: 40px;

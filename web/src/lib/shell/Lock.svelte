@@ -114,10 +114,10 @@
 	.box { display: grid; justify-items: center; gap: 12px; width: min(100%, 360px); text-align: center; }
 	h1 { margin: 0; font-size: 20px; }
 	.sub { margin: 0; color: var(--dim-2); font-size: 13px; line-height: 1.45; }
-	.digits { display: flex; gap: 8px; margin: 6px 0; }
+	.digits { display: flex; gap: 8px; margin: 8px 0; }
 	.digits input { width: 44px; height: 52px; border: 1px solid var(--sep); border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-size: 22px; text-align: center; }
 	.digits input:focus { outline: none; border-color: var(--accent); }
 	.err { margin: 0; color: var(--debit); font-size: 13px; }
-	.pk { height: 40px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+	.pk { height: 40px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
 	.link { border: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; font-size: 13px; cursor: pointer; }
 </style>

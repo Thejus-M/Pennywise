@@ -24,7 +24,7 @@
 		flex: none;
 	}
 	.visa {
-		font-weight: 700;
+		font-weight: 600;
 		font-style: italic;
 		font-size: var(--fs-caption);
 		color: #6b7bd6;

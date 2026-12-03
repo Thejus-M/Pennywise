@@ -193,7 +193,7 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		font-size: 11px;
 		font-weight: 600;
 		color: var(--dim-2);
@@ -209,8 +209,8 @@
 		display: inline-block;
 		width: 12px;
 		height: 3px;
-		border-radius: 2px;
-		margin-left: 6px;
+		border-radius: 4px;
+		margin-left: 8px;
 	}
 	.legend .now {
 		background: var(--accent);
@@ -359,7 +359,7 @@
 		z-index: 3;
 		width: 10px;
 		height: 10px;
-		margin: -5px 0 0 -5px;
+		margin: -4px 0 0 -4px;
 		border-radius: 50%;
 		background: var(--accent);
 		box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
@@ -376,8 +376,8 @@
 		transform: translateX(14px);
 		display: grid;
 		gap: 1px;
-		padding: 6px 10px;
-		border-radius: 10px;
+		padding: 8px 12px;
+		border-radius: 8px;
 		background: var(--raised);
 		box-shadow: var(--elev);
 		font-size: 12px;
@@ -399,12 +399,12 @@
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: 1fr;
-		gap: 3px;
+		gap: 4px;
 		margin-top: 12px;
 	}
 	.cell {
 		height: 14px;
-		border-radius: 3px;
+		border-radius: 4px;
 		/* background-color only (never the shorthand): the shorthand would
 		   reset background-clip, and on touch the cell draws inside a
 		   44 px hit area (QA R2-3). */
@@ -424,7 +424,7 @@
 		}
 		.cell {
 			height: 44px;
-			padding: 15px 0;
+			padding: 16px 0;
 			background-clip: content-box;
 		}
 	}
@@ -481,7 +481,7 @@
 	.legend .key {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: 4px;
 	}
 	.legend .key i {
 		margin-left: 0;

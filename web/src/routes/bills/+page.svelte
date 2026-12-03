@@ -125,7 +125,7 @@
 	}
 	.top {
 		display: grid;
-		gap: 10px;
+		gap: 12px;
 	}
 	h1 {
 		margin: 0;
@@ -149,11 +149,11 @@
 	}
 	.big {
 		font-size: 22px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.mid {
 		font-size: 18px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.debit {
 		color: var(--debit);
@@ -174,8 +174,8 @@
 	}
 	.bill {
 		display: grid;
-		gap: 10px;
-		padding: 14px 16px 4px;
+		gap: 12px;
+		padding: 16px 16px 4px;
 	}
 	.head {
 		display: flex;
@@ -200,7 +200,7 @@
 	.cardname {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		font-size: 12px;
 		color: var(--dim-2);
 		white-space: nowrap;
@@ -214,12 +214,12 @@
 	}
 	.owed {
 		font-size: 20px;
-		font-weight: 700;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 	.pill {
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		padding: 2px 8px;
 		border-radius: 8px;
 		color: var(--t);
@@ -231,7 +231,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 		font-size: 13px;
 		color: var(--dim-1);
 	}
@@ -243,8 +243,8 @@
 		flex: none;
 		min-height: 44px;
 		padding: 0 16px;
-		border-radius: 14px;
-		font-weight: 700;
+		border-radius: 16px;
+		font-weight: 600;
 		background: var(--chip);
 	}
 	.btn.primary {
@@ -257,14 +257,14 @@
 	}
 	.bar {
 		height: 6px;
-		border-radius: 3px;
+		border-radius: 4px;
 		background: var(--track);
 		overflow: hidden;
 	}
 	.bar span {
 		display: block;
 		height: 100%;
-		border-radius: 3px;
+		border-radius: 4px;
 	}
 	.lim-text {
 		font-size: 12px;
@@ -281,7 +281,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 		min-height: 44px;
 		border-top: 1px solid var(--sep);
 		font-size: 12px;
@@ -293,7 +293,7 @@
 		align-items: center;
 		gap: 4px;
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.more svg {
 		width: 16px;
@@ -310,7 +310,7 @@
 		margin: 0 0 12px;
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 6px 16px;
+		gap: 8px 16px;
 		font-size: 13px;
 	}
 	dt {

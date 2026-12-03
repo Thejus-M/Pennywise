@@ -230,7 +230,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 6px;
+			gap: 8px;
 		}
 		.midbar .btn svg {
 			width: 16px;
@@ -242,7 +242,7 @@
 		}
 		.midbar .btn.on {
 			color: var(--accent-text);
-			font-weight: 700;
+			font-weight: 600;
 		}
 		.midbar .badge {
 			min-width: 16px;
@@ -255,7 +255,7 @@
 			display: inline-grid;
 			place-items: center;
 			font-size: 10px;
-			font-weight: 700;
+			font-weight: 600;
 		}
 		.midbar .link {
 			margin-left: auto;
@@ -282,7 +282,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 12px;
-		padding-top: 6px;
+		padding-top: 8px;
 	}
 	h1 {
 		margin: 0;
@@ -310,7 +310,7 @@
 	.search input {
 		width: 100%;
 		height: 46px;
-		padding: 0 16px 0 42px;
+		padding: 0 16px 0 44px;
 		border-radius: 23px;
 		background: var(--surface);
 		border: 1px solid transparent;
@@ -359,17 +359,17 @@
 		font-size: 14px;
 	}
 	.hint p {
-		margin: 0 0 14px;
+		margin: 0 0 16px;
 	}
 	.hint dl {
 		margin: 0;
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 6px 14px;
+		gap: 8px 16px;
 	}
 	.hint dt {
 		font-family: var(--mono);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--fg);
 	}
 	.hint dd {

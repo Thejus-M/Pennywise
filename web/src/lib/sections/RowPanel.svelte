@@ -381,7 +381,7 @@
 <style>
 	.note-text {
 		margin: 2px 0 8px;
-		padding: 10px 12px;
+		padding: 12px 12px;
 		border-radius: 12px;
 		background: color-mix(in srgb, var(--mark-note, var(--accent)) 12%, var(--raised));
 		border-left: 3px solid var(--mark-note, var(--accent));
@@ -392,7 +392,7 @@
 		overflow-wrap: anywhere;
 	}
 	.slip-note { margin: 4px 0 0; }
-	.acts-line { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+	.acts-line { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 	.panel {
 		position: relative;
 		min-width: 0;
@@ -433,12 +433,12 @@
 	}
 	.title {
 		font-size: 18px;
-		font-weight: 700;
+		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
 	.amt {
 		font-size: 26px;
-		font-weight: 700;
+		font-weight: 600;
 		white-space: nowrap;
 	}
 	.when {
@@ -474,7 +474,7 @@
 	}
 	.tab.on {
 		color: var(--fg);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.details p {
 		margin: calc(3 * var(--dp)) 0;
@@ -484,20 +484,20 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		min-width: 0;
-		gap: 6px;
-		margin: 10px 0 0;
-		padding-top: 10px;
+		gap: 8px;
+		margin: 12px 0 0;
+		padding-top: 12px;
 		border-top: 1px solid var(--sep);
 	}
 	.sect-head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 	}
 	.sect-head .lbl {
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	.acts {
@@ -535,10 +535,10 @@
 	.slip-link {
 		display: block;
 		min-width: 0;
-		margin-top: 6px;
+		margin-top: 8px;
 		text-decoration: none;
 		color: inherit;
-		border-radius: 10px;
+		border-radius: 8px;
 		transition: transform var(--t-fast) var(--ease-out);
 	}
 	.slip-link:hover {
@@ -547,9 +547,9 @@
 	.pick button {
 		display: flex;
 		align-items: flex-start;
-		gap: 10px;
+		gap: 12px;
 		padding: 8px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--raised);
 		text-decoration: none;
 		color: inherit;
@@ -583,8 +583,8 @@
 		gap: 1px;
 	}
 	.more {
-		margin: 10px 0;
-		padding-top: 10px;
+		margin: 12px 0;
+		padding-top: 12px;
 		border-top: 1px solid var(--sep);
 	}
 	.actions-line {
@@ -608,7 +608,7 @@
 	}
 	.link {
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 		font-size: var(--fs-caption);
 	}
 	.edit {
@@ -621,7 +621,7 @@
 	}
 	.label {
 		font-size: var(--fs-caption);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	input,
@@ -690,7 +690,7 @@
 		padding: 0 calc(10 * var(--dp));
 		border-radius: var(--radius);
 		font-size: var(--fs-caption);
-		font-weight: 700;
+		font-weight: 600;
 		background: var(--fill-normal);
 		border: 1px solid var(--border-normal);
 	}
@@ -727,14 +727,14 @@
 		border-radius: 12px;
 		background: rgb(var(--accent-rgb) / 0.12);
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		pointer-events: none;
 	}
 	.offer {
 		display: grid;
 		gap: 8px;
-		margin: 4px 0 10px;
-		padding: 10px 12px;
+		margin: 4px 0 12px;
+		padding: 12px 12px;
 		border-radius: 12px;
 		background: var(--accent-container);
 		color: var(--accent-text);
@@ -746,25 +746,25 @@
 	.offer .acts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.offer .btn {
 		justify-self: start;
 	}
 	.switch { display: inline-flex; margin: 4px 0 2px; padding: 2px; border-radius: 999px; background: var(--fill-normal); border: 1px solid var(--border-normal); }
-	.switch button { border: 0; background: transparent; color: var(--dim-2); font: inherit; font-size: var(--fs-caption); font-weight: 700; padding: 4px 14px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
+	.switch button { border: 0; background: transparent; color: var(--dim-2); font: inherit; font-size: var(--fs-caption); font-weight: 600; padding: 4px 16px; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
 	.switch button.on { background: var(--fg); color: var(--bg, #111); }
-	.split-ic { display: inline-grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 10px; color: var(--dim-1); transition: background 120ms, color 120ms; touch-action: manipulation; }
+	.split-ic { display: inline-grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 8px; color: var(--dim-1); transition: background 120ms, color 120ms; touch-action: manipulation; }
 	.split-ic:hover { background: var(--fill-hover); color: var(--accent-text); }
 	.split-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 	.split-ic.inline { order: 9; margin: 0 0 0 auto; }
 	.rec-ok { color: var(--credit); }
-	.trip-pick { display: flex; align-items: center; gap: 10px; }
-	.trip-pick select { height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; }
-	.rev { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 2px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--accent-container); }
-	.rev.done { background: none; padding: 0; margin: 6px 0 0; }
+	.trip-pick { display: flex; align-items: center; gap: 12px; }
+	.trip-pick select { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; }
+	.rev { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 2px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--accent-container); }
+	.rev.done { background: none; padding: 0; margin: 8px 0 0; }
 	.rev-q { font-size: 13px; color: var(--accent-text); }
 	.rev-ok { font-size: 12px; font-weight: 600; color: var(--credit); }
-	.rev-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent, #1d1305); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.rev-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent, #1d1305); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 	.quiet-rev { color: var(--dim-2) !important; font-weight: 600; }
 </style>

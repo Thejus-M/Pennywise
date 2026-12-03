@@ -21,9 +21,9 @@
 
 <style>
 	.sk {
-		border-radius: 14px;
+		border-radius: 16px;
 		background: var(--surface);
-		padding: 14px 16px;
+		padding: 16px 16px;
 		display: grid;
 		gap: 12px;
 	}
@@ -37,7 +37,7 @@
 	.tile {
 		display: grid;
 		gap: 8px;
-		padding: 12px 14px;
+		padding: 12px 16px;
 		background: var(--surface);
 	}
 	.row {
@@ -49,7 +49,7 @@
 	.col {
 		flex: 1;
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 	}
 	.dot {
 		width: 36px;
@@ -61,7 +61,7 @@
 	.bar {
 		display: block;
 		height: 12px;
-		border-radius: 6px;
+		border-radius: 8px;
 		background: var(--track);
 		position: relative;
 		overflow: hidden;

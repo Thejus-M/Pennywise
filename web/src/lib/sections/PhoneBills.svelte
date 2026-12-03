@@ -94,12 +94,12 @@
 		gap: 2px;
 	}
 	.amt {
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.pill {
 		font-size: 11px;
-		font-weight: 700;
-		padding: 1px 7px;
+		font-weight: 600;
+		padding: 1px 8px;
 		border-radius: 7px;
 		color: var(--t);
 		background: color-mix(in srgb, var(--t) 15%, transparent);

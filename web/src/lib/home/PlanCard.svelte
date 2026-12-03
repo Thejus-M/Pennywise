@@ -38,5 +38,5 @@
 	.num { font-variant-numeric: tabular-nums; }
 	.s { font-size: 12px; color: var(--dim-2); }
 	.pend { color: var(--pending); font-weight: 600; }
-	.go { flex: none; color: var(--accent-text); font-weight: 700; font-size: 13px; }
+	.go { flex: none; color: var(--accent-text); font-weight: 600; font-size: 13px; }
 </style>

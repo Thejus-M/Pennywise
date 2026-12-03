@@ -170,7 +170,7 @@
 		margin: 0 auto;
 		padding: 12px 12px 48px;
 		display: grid;
-		gap: 18px;
+		gap: 20px;
 	}
 	.page.wide {
 		width: 100%;
@@ -197,7 +197,7 @@
 	}
 	.grid {
 		display: grid;
-		gap: 18px;
+		gap: 20px;
 		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 	}
 	.bank.off {
@@ -226,9 +226,9 @@
 		color: var(--dim-2);
 	}
 	.btn {
-		padding: 9px 16px;
-		border-radius: 14px;
-		font-weight: 700;
+		padding: 8px 16px;
+		border-radius: 16px;
+		font-weight: 600;
 		color: var(--accent-text);
 		background: var(--accent-container);
 		text-decoration: none;
@@ -251,7 +251,7 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		margin: 14px 0 4px;
+		margin: 16px 0 4px;
 		font-size: 14px;
 		font-weight: 600;
 	}
@@ -281,11 +281,11 @@
 	}
 	.mm {
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--accent-text);
 	}
 	.log {
-		margin-top: 6px;
+		margin-top: 8px;
 		font-size: 12px;
 		color: var(--dim-2);
 	}
@@ -304,8 +304,8 @@
 		transform: rotate(180deg);
 	}
 	.log pre {
-		margin: 6px 0 0;
-		padding: 10px;
+		margin: 8px 0 0;
+		padding: 12px;
 		border-radius: 12px;
 		background: var(--sunken);
 		white-space: pre-wrap;
@@ -323,7 +323,7 @@
 	ul {
 		list-style: none;
 		margin: 8px 0 0;
-		padding: 10px 0 0;
+		padding: 12px 0 0;
 		border-top: 1px solid var(--sep);
 		display: grid;
 		gap: 8px;
@@ -375,7 +375,7 @@
 	.st {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		font-size: 12px;
 	}
 	.st .dot {
@@ -397,19 +397,19 @@
 		background: var(--debit);
 	}
 	.btn.small {
-		padding: 5px 12px;
+		padding: 4px 12px;
 		min-height: 30px;
 		font-size: 12px;
 	}
 	.arrows {
 		display: inline-flex;
 		gap: 2px;
-		margin-right: 6px;
+		margin-right: 8px;
 	}
 	.arrows button {
 		width: 36px;
 		height: 36px;
-		border-radius: 10px;
+		border-radius: 8px;
 		display: grid;
 		place-items: center;
 		background: var(--raised);

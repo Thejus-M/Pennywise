@@ -94,20 +94,20 @@
 <style>
 	.show {
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 	}
 	.btns {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.btn {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
 		height: 30px;
-		padding: 0 8px 0 11px;
-		border-radius: 10px;
+		padding: 0 8px 0 12px;
+		border-radius: 8px;
 		background: var(--chip);
 		color: var(--dim-1);
 		font-size: 12px;
@@ -125,7 +125,7 @@
 	.btn.set {
 		background: var(--accent-container);
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.btn svg {
 		width: 14px;
@@ -146,12 +146,12 @@
 		justify-self: start;
 		gap: 2px;
 		padding: 2px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--chip);
 	}
 	.opts button {
 		height: 28px;
-		padding: 0 10px;
+		padding: 0 12px;
 		border-radius: 8px;
 		font-size: 12px;
 		font-weight: 600;

@@ -244,7 +244,7 @@
 	.toggle.on {
 		background: var(--chip-active);
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.count {
 		min-width: calc(14 * var(--dp));
@@ -255,8 +255,8 @@
 		display: inline-grid;
 		place-items: center;
 		font-size: calc(9 * var(--dp));
-		font-weight: 700;
-		padding: 0 3px;
+		font-weight: 600;
+		padding: 0 4px;
 	}
 	.chips {
 		display: flex;
@@ -275,7 +275,7 @@
 	}
 	.link {
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.panel {
 		display: grid;
@@ -295,7 +295,7 @@
 	}
 	.label {
 		font-size: var(--fs-caption);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	.wrap {
@@ -337,7 +337,7 @@
 	}
 	.done {
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 		min-height: 32px;
 		padding: 0 calc(8 * var(--dp));
 		border-radius: var(--radius);
@@ -386,7 +386,7 @@
 		max-height: calc(100dvh - var(--tabbar-h, 72px) - 56px);
 		overflow: auto;
 		overscroll-behavior: contain;
-		border-radius: 18px 18px 0 0;
+		border-radius: 16px 16px 0 0;
 		background: var(--bg);
 		border-top: 1px solid var(--border-normal);
 		padding: 0 16px 16px;
@@ -401,12 +401,12 @@
 		top: 0;
 		z-index: 1;
 		margin: 0 -16px;
-		padding: 12px 16px 10px;
+		padding: 12px 16px 12px;
 		background: var(--bg);
 		border-bottom: 1px solid var(--sep);
 	}
 	.sheet-head b { font-size: 16px; }
-	.sheet-head .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-container); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+	.sheet-head .cnt { min-width: 20px; height: 20px; padding: 0 8px; border-radius: 8px; background: var(--accent-container); color: var(--accent-text); font-size: 12px; font-weight: 600; display: inline-grid; place-items: center; }
 	.sheet-head .sp { flex: 1; }
 	.sheet-head .reset { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; }
 	.phone .done.top { min-height: 40px; padding: 0 16px; background: var(--accent-container); color: var(--accent-text); border-radius: 12px; }

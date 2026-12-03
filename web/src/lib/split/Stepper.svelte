@@ -136,11 +136,11 @@
 
 <style>
 	.stp { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-	.box { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px; border-radius: 10px; background: var(--surface); color: var(--dim-3); font-size: 12px; }
+	.box { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px; border-radius: 8px; background: var(--surface); color: var(--dim-3); font-size: 12px; }
 	.box:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 	.stp.locked .box { box-shadow: inset 0 0 0 1px var(--border-normal); }
 	.stp.locked .box:focus-within { box-shadow: 0 0 0 2px var(--focus); }
-	input { width: 52px; border: 0; background: none; color: var(--fg); font-family: var(--mono); font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+	input { width: 52px; border: 0; background: none; color: var(--fg); font-family: var(--mono); font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 	input:focus { outline: none; }
 	.u { font-family: var(--mono); }
 	.sb, .lk { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--dim-2); cursor: pointer; touch-action: manipulation; user-select: none; }

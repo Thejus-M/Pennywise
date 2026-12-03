@@ -143,26 +143,26 @@
 
 <style>
 	:global(.calscrim) { position: fixed; inset: 0; z-index: 60; border: 0; background: transparent; }
-	:global(.calpop) { position: fixed; z-index: 61; padding: 14px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); width: 320px; }
+	:global(.calpop) { position: fixed; z-index: 61; padding: 16px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); width: 320px; }
 	.strip {
 		position: relative;
 		display: grid;
 		grid-template-columns: auto repeat(8, minmax(0, 1fr));
 		gap: 1px;
-		border-radius: 14px;
+		border-radius: 16px;
 		overflow: hidden;
 		background: var(--sep);
 	}
 	.strip > * {
 		background: var(--surface);
-		padding: 10px 14px;
+		padding: 12px 16px;
 		min-width: 0;
 	}
 	.month {
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		padding: 6px 8px;
+		padding: 8px 8px;
 	}
 	.mname {
 		display: grid;
@@ -178,7 +178,7 @@
 	}
 	.title {
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.seg {
 		display: inline-flex;
@@ -198,7 +198,7 @@
 	}
 	@media (max-width: 899px) {
 		.seg button {
-			padding: 6px 12px;
+			padding: 8px 12px;
 			font-size: 13px;
 		}
 	}
@@ -235,9 +235,9 @@
 	}
 	.v {
 		font-size: 18px;
-		font-weight: 700;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
+		letter-spacing: 0;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -276,7 +276,7 @@
 		display: block;
 		height: 4px;
 		margin-top: 4px;
-		border-radius: 2px;
+		border-radius: 4px;
 		background: var(--track);
 		overflow: hidden;
 	}
@@ -308,7 +308,7 @@
 			height: 44px;
 		}
 		.strip > * {
-			padding: 12px 14px;
+			padding: 12px 16px;
 		}
 	}
 </style>

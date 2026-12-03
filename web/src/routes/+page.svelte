@@ -146,14 +146,14 @@
 	}
 	.sk-col {
 		display: grid;
-		gap: 14px;
+		gap: 16px;
 	}
 	.feed {
 		width: min(100%, 560px);
 		margin: 0 auto;
 		padding: max(12px, env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom));
 		display: grid;
-		gap: 14px;
+		gap: 16px;
 	}
 	.tb:not(:empty) { margin-top: 12px; }
 </style>

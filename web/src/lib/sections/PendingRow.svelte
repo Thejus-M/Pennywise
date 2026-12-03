@@ -18,10 +18,10 @@
 </div>
 
 <style>
-	.pend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px var(--row-px, 12px); margin: 2px 0; border: 1px dashed var(--border-normal); border-radius: 14px; color: var(--dim-1); cursor: help; }
-	.ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); font-size: 16px; font-weight: 700; }
+	.pend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px var(--row-px, 12px); margin: 2px 0; border: 1px dashed var(--border-normal); border-radius: 16px; color: var(--dim-1); cursor: help; }
+	.ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--pending) 14%, transparent); color: var(--pending); font-size: 16px; font-weight: 600; }
 	.l { display: grid; min-width: 0; }
 	.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 	.meta { color: var(--pending); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.a { font-family: var(--mono); font-weight: 700; color: var(--dim-2); font-variant-numeric: tabular-nums; }
+	.a { font-family: var(--mono); font-weight: 600; color: var(--dim-2); font-variant-numeric: tabular-nums; }
 </style>

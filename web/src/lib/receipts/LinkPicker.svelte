@@ -74,7 +74,7 @@
 	input {
 		height: 36px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--raised);
 		border: 1px solid transparent;
 		font-size: 14px;
@@ -100,9 +100,9 @@
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 6px 8px;
-		border-radius: 10px;
+		gap: 12px;
+		padding: 8px 8px;
+		border-radius: 8px;
 		text-align: left;
 	}
 	li button:hover {
@@ -132,6 +132,6 @@
 	}
 	.amt {
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 </style>

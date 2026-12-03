@@ -191,8 +191,8 @@
 </article>
 
 <style>
-	.kind { font-size: 12px; color: var(--dim-2); padding: 0 6px; }
-	.ic { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.kind { font-size: 12px; color: var(--dim-2); padding: 0 8px; }
+	.ic { width: 15px; height: 15px; margin-right: 8px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.view {
 		display: grid;
 		gap: 12px;
@@ -227,11 +227,11 @@
 	}
 	.big {
 		font-size: 22px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.state {
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		padding: 2px 8px;
 		border-radius: 7px;
 		background: var(--chip);
@@ -247,7 +247,7 @@
 	.close {
 		width: 32px;
 		height: 32px;
-		border-radius: 10px;
+		border-radius: 8px;
 		display: grid;
 		place-items: center;
 		color: var(--dim-1);
@@ -258,7 +258,7 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.spacer {
 		flex: 1;
@@ -266,9 +266,9 @@
 	.btn {
 		min-height: 34px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 		background: var(--chip);
 	}
 	.btn:hover {
@@ -277,7 +277,7 @@
 	.btn.split {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		color: var(--fg);
 		text-decoration: none;
 	}
@@ -290,7 +290,7 @@
 		stroke-linecap: round;
 	}
 	.split-box {
-		padding: 0 12px 10px;
+		padding: 0 12px 12px;
 		border-radius: 12px;
 		background: var(--fill-normal, var(--chip));
 	}
@@ -299,7 +299,7 @@
 		margin-top: 0;
 	}
 	.split-note {
-		margin: 6px 0 0;
+		margin: 8px 0 0;
 		font-size: 11px;
 		color: var(--dim-3);
 	}
@@ -319,7 +319,7 @@
 		justify-content: space-between;
 		gap: 12px;
 		padding: 8px 12px;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--credit-container);
 		font-size: 13px;
 		text-decoration: none;
@@ -347,7 +347,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
 	.pg {
 		width: 40px;
@@ -412,7 +412,7 @@
 	}
 	.head-fields label {
 		display: grid;
-		gap: 3px;
+		gap: 4px;
 		font-size: 11px;
 		font-weight: 600;
 		color: var(--dim-3);
@@ -432,7 +432,7 @@
 	}
 	.read {
 		display: grid;
-		gap: 10px;
+		gap: 12px;
 		min-width: 0;
 	}
 	dl {
@@ -451,8 +451,8 @@
 	}
 	.warn {
 		margin: 0;
-		padding: 8px 12px 8px 26px;
-		border-radius: 10px;
+		padding: 8px 12px 8px 28px;
+		border-radius: 8px;
 		background: color-mix(in srgb, var(--pending) 12%, transparent);
 		color: var(--pending);
 		font-size: 12px;

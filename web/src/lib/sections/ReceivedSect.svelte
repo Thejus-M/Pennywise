@@ -57,16 +57,16 @@
 {/if}
 
 <style>
-	.sect { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--sep); }
-	.sect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-	.lbl { font-size: 12px; font-weight: 700; color: var(--dim-2); }
+	.sect { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--sep); }
+	.sect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+	.lbl { font-size: 12px; font-weight: 600; color: var(--dim-2); }
 	.dim3 { color: var(--dim-3); }
 	.sm { font-size: var(--fs-caption); }
-	.acts-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 2px 0 0; }
-	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: var(--fs-caption); cursor: pointer; }
+	.acts-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 2px 0 0; }
+	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; font-size: var(--fs-caption); cursor: pointer; }
 	.link.quiet { color: var(--dim-2); font-weight: 600; }
-	.btn { border: 1px solid var(--sep); background: none; color: var(--fg); border-radius: 8px; padding: 4px 12px; font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer; }
+	.btn { border: 1px solid var(--sep); background: none; color: var(--fg); border-radius: 8px; padding: 4px 12px; font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
 	.btn.primary { border-color: transparent; background: var(--accent-container); color: var(--accent-text); }
-	.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 0; }
-	input[type='date'] { font: inherit; font-size: var(--fs-caption); color: var(--fg); background: var(--surface-2, transparent); border: 1px solid var(--sep); border-radius: 6px; padding: 3px 6px; }
+	.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 0; }
+	input[type='date'] { font: inherit; font-size: var(--fs-caption); color: var(--fg); background: var(--surface-2, transparent); border: 1px solid var(--sep); border-radius: 8px; padding: 4px 8px; }
 </style>

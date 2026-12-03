@@ -42,7 +42,7 @@
 	.chip.active {
 		background: var(--chip-active);
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.chip.active:hover {
 		background: var(--chip-active-hover);

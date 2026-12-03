@@ -81,20 +81,20 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 18px;
-		padding: 18px 0;
+		gap: 20px;
+		padding: 20px 0;
 		background: var(--sunken);
 	}
 	.logo img {
 		display: block;
-		border-radius: 10px;
+		border-radius: 8px;
 	}
 	ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 6px;
+		gap: 8px;
 	}
 	ul a {
 		display: grid;
@@ -142,12 +142,12 @@
 		right: 2px;
 		min-width: 18px;
 		height: 18px;
-		padding: 0 5px;
-		border-radius: 9px;
+		padding: 0 4px;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--on-accent);
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		display: grid;
 		place-items: center;
 	}

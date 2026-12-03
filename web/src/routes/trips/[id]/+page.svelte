@@ -316,21 +316,21 @@
 	/* header + tabs stay at the top while scrolling */
 	.sticky { position: sticky; top: 0; z-index: 20; margin: 0 -12px; padding: 0 12px; background: var(--bg); }
 	.wide .sticky { position: static; margin: 0; padding: 0; }
-	.top { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; }
+	.top { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; }
 	.ttl { flex: 1; min-width: 0; }
 	h1 { margin: 0; font-size: 20px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.meta { margin: 2px 0 0; color: var(--dim-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.status { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--chip); color: var(--dim-1); }
+	.status { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--chip); color: var(--dim-1); }
 	.status.now { background: var(--accent-container); color: var(--accent-text); }
 	.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); cursor: pointer; flex: none; }
 	.wide .icon-btn { width: 38px; height: 38px; }
 	.menu-wrap { position: relative; }
-	.menu { position: absolute; right: 0; top: 50px; z-index: 30; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .45), 0 2px 8px rgb(0 0 0 / .3); }
-	.menu button { height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--fg); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+	.menu { position: absolute; right: 0; top: 50px; z-index: 30; display: grid; min-width: 220px; padding: 8px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .45), 0 2px 8px rgb(0 0 0 / .3); }
+	.menu button { height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 	.menu button:hover { background: var(--fill-hover); }
 	.danger { color: var(--debit) !important; }
-	.tabs { display: flex; gap: 2px; padding: 3px; margin-bottom: 8px; border-radius: 12px; background: var(--chip); }
-	.tabs button { flex: 1; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--dim-1); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+	.tabs { display: flex; gap: 2px; padding: 4px; margin-bottom: 8px; border-radius: 12px; background: var(--chip); }
+	.tabs button { flex: 1; height: 38px; border: 0; border-radius: 8px; background: none; color: var(--dim-1); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 	.tabs button { position: relative; z-index: 1; }
 	.tabs button.on { color: var(--fg); }
 	.tabs { --glide-bg: var(--surface); }
@@ -340,18 +340,18 @@
 	.wide .cols { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); align-items: start; }
 	.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
 	.pay-col.with-side { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
-	.card { padding: 14px 16px; }
-	.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; }
-	.head.also { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--sep); }
+	.card { padding: 16px 16px; }
+	.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; }
+	.head.also { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sep); }
 	h2 { margin: 0; font-size: 13px; color: var(--dim-1); }
 	.n { color: var(--dim-3); font-weight: 400; }
-	.acts { display: flex; align-items: center; gap: 14px; }
-	.hint { color: var(--dim-2); font-size: 13px; margin: 6px 0; }
+	.acts { display: flex; align-items: center; gap: 16px; }
+	.hint { color: var(--dim-2); font-size: 13px; margin: 8px 0; }
 
-	.spentcard { display: grid; gap: 6px; }
+	.spentcard { display: grid; gap: 8px; }
 	.lbl { color: var(--dim-3); font-size: 12px; font-weight: 600; }
-	.big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-	.big b { font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+	.big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+	.big b { font-size: 30px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 	.of { color: var(--dim-2); font-size: 14px; }
 	.bar { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
 	.bar span { display: block; height: 100%; border-radius: 5px; background: var(--credit); transition: width 400ms var(--ease-out); }
@@ -360,26 +360,26 @@
 	.line { margin: 0; font-size: 13px; color: var(--dim-1); }
 	.line b { color: var(--fg); }
 	.line.over b { color: var(--debit); }
-	.empty-card { display: grid; gap: 10px; justify-items: start; }
+	.empty-card { display: grid; gap: 12px; justify-items: start; }
 	.empty-card p { margin: 0; color: var(--dim-1); }
 
 	/* category tiles: two per row on the phone */
-	.tiles { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-	.tile { display: grid; gap: 4px; width: 100%; min-height: 76px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--sunken); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background 120ms; }
+	.tiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.tile { display: grid; gap: 4px; width: 100%; min-height: 76px; padding: 12px 12px; border: 0; border-radius: 16px; background: var(--sunken); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background 120ms; }
 	.tile:hover { background: var(--fill-hover); }
 	.tile.on { background: var(--row-selected); }
-	.tn { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--dim-1); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.tn { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--dim-1); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.tn i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-	.tv { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+	.tv { font-size: 17px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 	.tb { font-size: 11px; color: var(--dim-2); }
 	.tb.over { color: var(--debit); }
-	.tbar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-	.tbar span { display: block; height: 100%; border-radius: 2px; background: var(--credit); }
+	.tbar { height: 4px; border-radius: 4px; background: var(--track); overflow: hidden; }
+	.tbar span { display: block; height: 100%; border-radius: 4px; background: var(--credit); }
 	.tbar span.near { background: var(--pending); }
 	.tbar span.over { background: var(--debit); }
 
 	/* payments */
-	.day { margin: 14px 0 2px; font-size: 12px; color: var(--dim-2); font-weight: 600; }
+	.day { margin: 16px 0 2px; font-size: 12px; color: var(--dim-2); font-weight: 600; }
 	.trow { display: grid; grid-template-columns: minmax(0, 1fr); }
 	.trow.sel { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px; }
 	.chk { display: grid; place-items: center; width: 40px; height: 52px; cursor: pointer; }
@@ -390,27 +390,27 @@
 	.sidepanel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
 
 	/* rules */
-	.nchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
-	.nchip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; }
+	.nchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+	.nchip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; }
 	.nchip.rec { color: var(--dim-2); }
 	.nchip button { border: 0; background: none; color: var(--dim-2); font-size: 16px; cursor: pointer; padding: 0 0 0 4px; }
-	.nchips select { height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--accent-container); color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 600; }
+	.nchips select { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--accent-container); color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 600; }
 
 	/* phone actions */
-	.fab { position: fixed; z-index: 25; right: 16px; bottom: calc(var(--tabbar-h, 72px) + 16px); display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 18px; background: var(--accent-container); color: var(--accent-text); font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 8px 24px rgb(0 0 0 / .4); cursor: pointer; }
-	.dock { position: fixed; z-index: 25; left: 12px; right: 12px; bottom: calc(var(--tabbar-h, 72px) + 12px); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 18px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .45); font-size: 13px; color: var(--dim-1); }
+	.fab { position: fixed; z-index: 25; right: 16px; bottom: calc(var(--tabbar-h, 72px) + 16px); display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--accent-container); color: var(--accent-text); font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / .4); cursor: pointer; }
+	.dock { position: fixed; z-index: 25; left: 12px; right: 12px; bottom: calc(var(--tabbar-h, 72px) + 12px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .45); font-size: 13px; color: var(--dim-1); }
 
 	/* add sheet */
-	.addtop { position: sticky; top: -4px; z-index: 2; margin: 0 -20px; padding: 4px 20px 6px; background: var(--raised); }
-	.search { width: 100%; box-sizing: border-box; height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--surface); color: var(--fg); font: inherit; font-size: 15px; }
+	.addtop { position: sticky; top: -4px; z-index: 2; margin: 0 -20px; padding: 4px 20px 8px; background: var(--raised); }
+	.search { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--fg); font: inherit; font-size: 15px; }
 	.search:focus { outline: none; box-shadow: 0 0 0 2px var(--focus); }
-	.qchips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+	.qchips { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
 	.qchips button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--chip); color: var(--fg); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 	.qchips button.on { background: var(--accent-container); color: var(--accent-text); }
 
-	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 36px; }
-	.link.quiet { margin-top: 10px; color: var(--dim-2); font-weight: 600; }
-	.btn { height: 40px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+	.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+	.link.quiet { margin-top: 12px; color: var(--dim-2); font-weight: 600; }
+	.btn { height: 40px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--chip); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 	.btn.primary { background: var(--accent-container); color: var(--accent-text); }
 	.btn.danger { background: var(--debit-container); }
 	.btn:disabled { opacity: .45; }

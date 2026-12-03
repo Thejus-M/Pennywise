@@ -93,8 +93,8 @@
 	.trips {
 		display: grid;
 		gap: 4px;
-		margin-top: 10px;
-		padding-top: 10px;
+		margin-top: 12px;
+		padding-top: 12px;
 		border-top: 1px dashed var(--sep);
 	}
 	.trip {
@@ -102,7 +102,7 @@
 		grid-template-columns: 1fr auto auto;
 		gap: 12px;
 		align-items: baseline;
-		padding: 6px 8px;
+		padding: 8px 8px;
 		border-radius: 8px;
 		color: inherit;
 		text-decoration: none;
@@ -123,7 +123,7 @@
 		height: 8px;
 		border-radius: 4px;
 		overflow: hidden;
-		margin-bottom: 6px;
+		margin-bottom: 8px;
 	}
 	.cat {
 		display: flex;
@@ -145,7 +145,7 @@
 		display: inline-grid;
 		grid-template-columns: 48px 32px;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		font-size: 12px;
 		color: var(--dim-2);
 	}
@@ -164,7 +164,7 @@
 	}
 	.rest,
 	.empty {
-		margin: 6px 0 0;
+		margin: 8px 0 0;
 		font-size: 12px;
 		color: var(--dim-2);
 	}

@@ -128,8 +128,8 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 10px 14px;
+		gap: 12px;
+		padding: 12px 16px;
 		border-radius: 16px;
 		background: var(--accent-container);
 		color: var(--accent-text);
@@ -154,7 +154,7 @@
 		height: 3px;
 		width: 30%;
 		background: var(--accent);
-		border-radius: 3px;
+		border-radius: 4px;
 		animation: run 1.4s var(--ease) infinite;
 	}
 	@keyframes run {
@@ -166,9 +166,9 @@
 		}
 	}
 	.btn {
-		font-weight: 700;
-		padding: 6px 12px;
-		border-radius: 10px;
+		font-weight: 600;
+		padding: 8px 12px;
+		border-radius: 8px;
 		background: rgb(var(--fg-rgb) / 0.08);
 		min-height: 36px;
 	}

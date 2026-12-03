@@ -38,12 +38,12 @@
 {/if}
 
 <style>
-	.ob { margin-top: 10px; }
-	.tg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--dim-2); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+	.ob { margin-top: 12px; }
+	.tg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--dim-2); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 	.tg:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 	.tg svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 150ms; }
 	.tg svg.on { transform: rotate(90deg); }
 	.mini { width: 22px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--chip); }
-	.imgs { display: grid; gap: 8px; margin-top: 6px; }
+	.imgs { display: grid; gap: 8px; margin-top: 8px; }
 	.imgs img { display: block; width: 100%; max-height: 80vh; object-fit: contain; border-radius: 12px; background: #fff; }
 </style>

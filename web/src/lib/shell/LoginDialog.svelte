@@ -97,7 +97,7 @@
 	header {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 	}
 	h2 {
 		margin: 0;
@@ -118,8 +118,8 @@
 		text-align: center;
 		font-family: var(--mono);
 		font-size: 24px;
-		font-weight: 700;
-		border-radius: 14px;
+		font-weight: 600;
+		border-radius: 16px;
 		background: var(--surface);
 		border: 2px solid transparent;
 	}
@@ -148,9 +148,9 @@
 		justify-content: flex-end;
 	}
 	.btn {
-		font-weight: 700;
-		padding: 10px 16px;
-		border-radius: 14px;
+		font-weight: 600;
+		padding: 12px 16px;
+		border-radius: 16px;
 		color: var(--accent-text);
 		background: var(--accent-container);
 	}

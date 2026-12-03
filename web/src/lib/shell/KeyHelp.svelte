@@ -60,9 +60,9 @@
 <style>
 	dialog {
 		width: min(460px, calc(100vw - 32px));
-		padding: 20px 22px;
+		padding: 20px 24px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: 16px;
 		background: var(--raised);
 		color: var(--fg);
 		box-shadow: var(--elev);
@@ -82,15 +82,14 @@
 	h3 {
 		margin: 16px 0 8px;
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-3);
-		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 	dl {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 6px 14px;
+		gap: 8px 16px;
 		margin: 0;
 		font-size: 14px;
 	}
@@ -101,9 +100,9 @@
 	kbd {
 		font-family: var(--mono);
 		font-size: 12px;
-		font-weight: 700;
-		padding: 2px 7px;
-		border-radius: 6px;
+		font-weight: 600;
+		padding: 2px 8px;
+		border-radius: 8px;
 		background: var(--surface);
 		border: 1px solid var(--sep);
 		white-space: nowrap;

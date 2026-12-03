@@ -96,20 +96,20 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		min-width: 0;
-		gap: 6px;
-		margin: 10px 0 0;
-		padding-top: 10px;
+		gap: 8px;
+		margin: 12px 0 0;
+		padding-top: 12px;
 		border-top: 1px solid var(--sep);
 	}
 	.sect-head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
 	}
 	.sect-head .lbl {
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-2);
 	}
 	.acts {
@@ -124,31 +124,31 @@
 	}
 	.link {
 		color: var(--accent);
-		font-weight: 700;
+		font-weight: 600;
 		font-size: var(--fs-caption);
 	}
 	@media (pointer: coarse) {
 		.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 		.acts { gap: 8px 16px; }
 	}
-	.split-line { margin: 2px 0 6px; }
+	.split-line { margin: 2px 0 8px; }
 	.owed { color: var(--debit); }
 	.who-had { list-style: none; margin: 4px 0 0; padding: 0; }
 	.who-had li { transition: opacity .15s; }
 	.who-had li.off { opacity: .35; }
-	.fa { color: var(--fg); font-weight: 700; }
+	.fa { color: var(--fg); font-weight: 600; }
 	.who-had li { position: relative; }
 	.seg { border: 0; padding: 0; min-width: 2px; height: 100%; cursor: pointer; transition: opacity .15s, transform .15s; transform-origin: center; }
 	.under { transition: height 180ms var(--ease-out), padding 180ms; }
 	.under.big { height: 18px; padding: 4px 0; align-items: center; }
-	.under.big .seg { height: 6px; border-radius: 3px; }
-	.under.big .seg.on { height: 18px; border-radius: 9px; }
+	.under.big .seg { height: 6px; border-radius: 4px; }
+	.under.big .seg.on { height: 18px; border-radius: 8px; }
 	.seg { display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: manipulation; }
-	.seg .in { padding: 0 6px; color: #111; font-family: var(--mono); font-size: 10px; font-weight: 800; white-space: nowrap; }
-	.under .out { flex: none; margin-left: 6px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+	.seg .in { padding: 0 8px; color: #111; font-family: var(--mono); font-size: 10px; font-weight: 600; white-space: nowrap; }
+	.under .out { flex: none; margin-left: 8px; font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--fg); white-space: nowrap; }
 	.tax .wh-nm { color: var(--dim-1); }
 	.parts { grid-column: 1 / -1; color: var(--dim-3); font-size: 11px; }
-	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
+	.who-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim-2); }
 	.who-line b { color: var(--fg); font-weight: 600; }
 	.who-line i { width: 8px; height: 8px; border-radius: 50%; }
 	.seg.faded { opacity: .3; }
@@ -156,8 +156,8 @@
 	.who-had li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: center; padding: 4px 0; font-size: 12px; }
 	.wh-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.circles { display: inline-flex; align-items: center; flex-wrap: nowrap; padding-left: 4px; }
-	.pc { box-sizing: border-box; line-height: 1; vertical-align: middle; flex: none; padding: 0; cursor: pointer; transition: transform .12s; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--bg, #111); color: #111; font-size: 8px; font-weight: 700; }
-	.pc.more { width: auto; min-width: 18px; height: 18px; padding: 0 5px; font-size: 9px; border-radius: 9px; background: var(--fill-normal); color: var(--dim-1, var(--fg)); }
-	.pc:hover, .pc.on { transform: translateY(-2px) scale(1.15); z-index: 1; }
-	.under { grid-column: 1 / -1; display: flex; gap: 1px; height: 3px; padding: 3px 0; box-sizing: content-box; }
+	.pc { box-sizing: border-box; line-height: 1; vertical-align: middle; flex: none; padding: 0; cursor: pointer; transition: transform .12s; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--bg, #111); color: #111; font-size: 8px; font-weight: 600; }
+	.pc.more { width: auto; min-width: 18px; height: 18px; padding: 0 4px; font-size: 9px; border-radius: 8px; background: var(--fill-normal); color: var(--dim-1, var(--fg)); }
+	.pc:hover, .pc.on { z-index: 1; filter: brightness(1.12); }
+	.under { grid-column: 1 / -1; display: flex; gap: 1px; height: 3px; padding: 4px 0; box-sizing: content-box; }
 </style>

@@ -64,26 +64,26 @@
 <style>
 	.recent {
 		display: grid;
-		gap: 10px;
+		gap: 12px;
 	}
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		padding: 4px 4px 0;
 	}
 	h2 {
 		margin: 0;
 		font-size: 20px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.review {
-		padding: 4px 10px;
+		padding: 4px 12px;
 		border-radius: 12px;
 		background: var(--accent-container);
 		color: var(--accent-text);
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.warn {
 		font-size: 13px;
@@ -96,10 +96,10 @@
 	.icon {
 		height: 44px;
 		padding: 0 12px;
-		border-radius: 14px;
+		border-radius: 16px;
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		color: var(--dim-1);
 		font-size: 14px;
 		font-weight: 600;
@@ -121,15 +121,15 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 14px;
-		padding: 10px 14px;
+		gap: 8px 16px;
+		padding: 12px 16px;
 		border-radius: 16px;
 		background: var(--surface);
 		font-size: 14px;
 	}
 	.sel button {
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		min-height: 36px;
 	}
 	.sel button:disabled {

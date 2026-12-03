@@ -27,7 +27,7 @@
 </label>
 
 <style>
-	.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; border-radius: 14px; cursor: pointer; }
+	.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 8px; border-radius: 16px; cursor: pointer; }
 	.pick:hover { background: var(--fill-hover); }
 	.pick.on { background: var(--row-selected); }
 	.mid { display: grid; min-width: 0; }
@@ -35,7 +35,7 @@
 	.meta { display: flex; align-items: center; gap: 4px; color: var(--dim-2); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.note { color: var(--mark-note); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.right { display: grid; justify-items: end; }
-	.amt { font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--debit); white-space: nowrap; }
+	.amt { font-family: var(--mono); font-weight: 600; font-size: 14px; color: var(--debit); white-space: nowrap; }
 	.date { color: var(--dim-2); font-size: 12px; white-space: nowrap; }
 	input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 </style>

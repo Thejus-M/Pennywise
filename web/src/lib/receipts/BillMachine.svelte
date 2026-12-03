@@ -94,8 +94,8 @@
 	.bar {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 10px 12px;
+		gap: 12px;
+		padding: 12px 12px;
 		background: var(--sunken);
 		min-width: 0;
 	}
@@ -149,7 +149,7 @@
 		color: var(--dim-1);
 		font: inherit;
 		font-size: 12px;
-		padding: 4px 10px;
+		padding: 4px 12px;
 		border-radius: 999px;
 		cursor: pointer;
 	}
@@ -161,7 +161,7 @@
 	.x {
 		font-size: 18px;
 		line-height: 1;
-		padding: 2px 6px;
+		padding: 2px 8px;
 	}
 	.meter {
 		height: 3px;
@@ -179,28 +179,28 @@
 	/* The printer's paper slot: a dark slit the bill comes out of. */
 	.slot {
 		height: 8px;
-		margin: 0 18px;
-		border-radius: 0 0 6px 6px;
+		margin: 0 20px;
+		border-radius: 0 0 8px 8px;
 		background: linear-gradient(var(--fg), transparent);
 		opacity: 0.18;
 	}
 	.photos {
 		display: flex;
-		gap: 6px;
+		gap: 8px;
 		flex-wrap: wrap;
-		padding: 10px 12px 0;
+		padding: 12px 12px 0;
 	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		max-width: 180px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		border: 0;
 		border-radius: 999px;
-		padding: 4px 10px;
+		padding: 4px 12px;
 		font: inherit;
 		font-size: 12px;
 		background: var(--chip);
@@ -229,7 +229,7 @@
 		background: var(--accent);
 	}
 	.paper {
-		padding: 0 26px 14px;
+		padding: 0 28px 16px;
 		margin-top: -2px;
 		overflow: hidden;
 	}
@@ -253,7 +253,7 @@
 		padding: 12px;
 		max-height: 360px;
 		overflow: auto;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--sunken);
 		font-family: var(--mono, ui-monospace, monospace);
 		font-size: 12px;

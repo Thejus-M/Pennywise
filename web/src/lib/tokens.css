@@ -17,7 +17,7 @@
 @font-face {
 	font-family: 'PW Mono';
 	src: url('/fonts/jbm-nf-Bold.woff2') format('woff2');
-	font-weight: 700;
+	font-weight: 600;
 	font-display: swap;
 }
 
@@ -92,7 +92,7 @@
 
 	--page-max: 1480px;
 	--radius: 12px;
-	--radius-card: 14px;
+	--radius-card: 16px;
 	--radius-sm: 8px;
 	--col: calc(360 * var(--dp));
 	--pad: calc(14 * var(--dp));
@@ -270,7 +270,7 @@ a {
 .money {
 	font-family: var(--mono);
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.01em;
+	letter-spacing: 0;
 }
 /* Display-size figures use the text face with tabular digits: monospace
    gives the comma a full cell and big amounts read with gaps. */
@@ -279,7 +279,7 @@ a {
 .num.mid {
 	font-family: var(--sans);
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.02em;
+	letter-spacing: 0;
 }
 
 .glyph,
@@ -292,7 +292,7 @@ a {
    the dashboard shows a lot of data in a small area. */
 .card {
 	background: var(--surface);
-	border-radius: 14px;
+	border-radius: 16px;
 	padding: var(--s-3) var(--s-4) var(--s-4);
 	min-width: 0;
 }
@@ -317,13 +317,13 @@ a {
 	min-height: 28px;
 	margin: 0 0 var(--s-2);
 	font-size: 13px;
-	font-weight: 700;
+	font-weight: 600;
 	color: var(--dim-1);
 }
 .card-title .count {
-	margin-left: 6px;
-	padding: 0 7px;
-	border-radius: 9px;
+	margin-left: 8px;
+	padding: 0 8px;
+	border-radius: 8px;
 	background: var(--accent-container);
 	color: var(--accent-text);
 	font-size: 12px;
@@ -336,10 +336,10 @@ a {
 }
 
 .card-title .tabs button {
-	padding: 4px 10px;
+	padding: 4px 12px;
 	border-radius: 8px;
 	font-size: 13px;
-	font-weight: 700;
+	font-weight: 600;
 	color: var(--dim-2);
 }
 
@@ -418,14 +418,14 @@ a {
 	display: block;
 	height: 6px;
 	min-width: 40px;
-	border-radius: 3px;
+	border-radius: 4px;
 	background: var(--track);
 	overflow: hidden;
 }
 .bar-cell > span {
 	display: block;
 	height: 100%;
-	border-radius: 3px;
+	border-radius: 4px;
 }
 
 /* Bigger hit areas: small icon buttons reach a 40px target. */
@@ -540,7 +540,7 @@ a {
 	font-size: var(--fs-caption);
 }
 .b {
-	font-weight: 700;
+	font-weight: 600;
 }
 .dim1 {
 	color: var(--dim-1);
@@ -653,7 +653,7 @@ a {
 	left: 0;
 	top: 0;
 	z-index: -1;
-	border-radius: var(--glide-radius, 10px);
+	border-radius: var(--glide-radius, 8px);
 	background: var(--glide-bg, var(--accent-container));
 	pointer-events: none;
 	transition:
@@ -786,4 +786,4 @@ a {
 }
 
 /* a product photo used as a bill's thumbnail (cropped from the bill's screenshot): show it whole on white */
-img.product { background: #fff; object-fit: contain !important; padding: 3px; box-sizing: border-box; }
+img.product { background: #fff; object-fit: contain !important; padding: 4px; box-sizing: border-box; }

@@ -106,7 +106,7 @@
 		width: min(560px, calc(100vw - 32px));
 		padding: 8px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: 16px;
 		background: var(--raised);
 		color: var(--fg);
 		box-shadow: var(--elev);
@@ -132,7 +132,7 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		padding: 0 10px;
+		padding: 0 12px;
 		color: var(--dim-2);
 		border-bottom: 1px solid var(--sep);
 	}
@@ -154,13 +154,13 @@
 	kbd {
 		font-family: var(--mono);
 		font-size: 11px;
-		padding: 1px 6px;
-		border-radius: 6px;
+		padding: 1px 8px;
+		border-radius: 8px;
 		border: 1px solid var(--border-normal);
 	}
 	ul {
 		list-style: none;
-		margin: 6px 0 0;
+		margin: 8px 0 0;
 		padding: 0;
 		display: grid;
 		gap: 1px;
@@ -170,8 +170,8 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 9px 12px;
-		border-radius: 10px;
+		padding: 8px 12px;
+		border-radius: 8px;
 		font-size: 14px;
 		text-align: left;
 	}

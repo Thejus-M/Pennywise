@@ -51,14 +51,14 @@
 		align-content: start;
 		gap: 4px;
 		width: 66px;
-		padding: 8px 2px 6px;
+		padding: 8px 2px 8px;
 		border-radius: 12px;
 		color: var(--dim-1);
 		transition: background-color var(--t-fast) var(--ease-out);
 	}
 	.tile.small {
 		width: 58px;
-		padding: 6px 2px 5px;
+		padding: 8px 2px 4px;
 	}
 	.tile:hover {
 		background: var(--fill-hover);
@@ -91,7 +91,7 @@
 		color: var(--fg);
 		font-family: var(--mono);
 		font-size: 10px;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 16px;
 		text-align: center;
 		box-shadow: 0 0 0 2px var(--surface);
@@ -110,7 +110,7 @@
 		font-weight: 600;
 	}
 	.tile.on .name {
-		font-weight: 700;
+		font-weight: 600;
 	}
 	@media (pointer: coarse) {
 		.tile {

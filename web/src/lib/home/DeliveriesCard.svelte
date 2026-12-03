@@ -47,12 +47,12 @@
 
 <style>
 	.lst { list-style: none; margin: 0; padding: 0; }
-	.lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--sep); }
+	.lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--sep); }
 	.lst li:first-child { border-top: 0; }
 	.go { display: grid; min-width: 0; text-align: left; border: 0; background: none; padding: 4px 0; color: var(--fg); font: inherit; cursor: pointer; }
 	.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13px; }
 	.sub { color: var(--dim-2); font-weight: 500; font-size: 12px; }
-	.more { margin: 6px 0 0; }
-	.btn { border: 1px solid transparent; border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--accent-container); color: var(--accent-text); }
-	.pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 7px; color: var(--dim-2); background: color-mix(in srgb, var(--dim-3) 14%, transparent); }
+	.more { margin: 8px 0 0; }
+	.btn { border: 1px solid transparent; border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--accent-container); color: var(--accent-text); }
+	.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 7px; color: var(--dim-2); background: color-mix(in srgb, var(--dim-3) 14%, transparent); }
 </style>

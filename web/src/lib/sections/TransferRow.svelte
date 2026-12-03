@@ -145,20 +145,20 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 3px;
+		gap: 4px;
 	}
 	/* accounts | arrow | accounts | amount, over: balance | | balance | how they matched */
 	.grid2 {
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
 		column-gap: 8px;
-		row-gap: 3px;
+		row-gap: 4px;
 		align-items: center;
 	}
 	.how {
 		display: inline-flex;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 5px;
+		gap: 4px;
 		font-size: 12px;
 		color: var(--accent-text);
 		white-space: nowrap;
@@ -169,15 +169,15 @@
 	.fee {
 		color: var(--dim-2);
 	}
-	.cw { display: flex; gap: 10px; align-items: baseline; color: var(--pending); }
+	.cw { display: flex; gap: 12px; align-items: baseline; color: var(--pending); }
 	.cw.bad { color: var(--debit); }
-	.amt .cmark { margin-right: 6px; vertical-align: -1px; }
+	.amt .cmark { margin-right: 8px; vertical-align: -1px; }
 	.cmark { display: inline-grid; place-items: center; width: 14px; height: 14px; }
 	.cmark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	.cmark.ok { color: var(--credit); }
 	.cmark.wait { color: var(--pending); }
 	.cmark.bad { color: var(--debit); }
-	button.cmark { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+	button.cmark { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
 	button.cmark::after { content: ''; position: absolute; inset: -10px; }
 	button.cmark:hover { background: var(--fill-hover); }
 	@media (prefers-reduced-motion: no-preference) { .cmark.busy svg { animation: tr-spin 900ms linear infinite; } }
@@ -186,12 +186,12 @@
 		flex: none;
 		font-family: var(--mono);
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--dim-1);
 	}
 	.pips {
 		display: inline-flex;
-		gap: 3px;
+		gap: 4px;
 	}
 	.pips i {
 		width: 6px;
@@ -209,7 +209,7 @@
 		display: flex;
 		white-space: nowrap;
 		align-items: center;
-		gap: 5px;
+		gap: 4px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		min-width: 0;
@@ -243,7 +243,7 @@
 	.tag {
 		flex: none;
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		padding: 1px 8px;
 		border-radius: 8px;
 		background: var(--chip);
@@ -259,7 +259,7 @@
 		animation: open 200ms var(--ease);
 	}
 	.details p {
-		margin: 3px 0;
+		margin: 4px 0;
 		overflow-wrap: anywhere;
 	}
 	.raw,
@@ -267,9 +267,9 @@
 		color: var(--dim-2);
 	}
 	.link {
-		margin-top: 6px;
+		margin-top: 8px;
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		min-height: 36px;
 	}
 	@media (max-width: 639px) {
@@ -286,9 +286,9 @@
 	/* Desktop: the same 44px as a transaction row (TxnRow .row.compact) */
 	.row.compact {
 		min-height: 44px;
-		padding: 4px 10px;
-		gap: 10px;
-		border-radius: 10px;
+		padding: 4px 12px;
+		gap: 12px;
+		border-radius: 8px;
 	}
 	.row.compact .avatar {
 		width: 32px;

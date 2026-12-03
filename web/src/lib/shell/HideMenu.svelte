@@ -116,7 +116,7 @@
 		display: grid;
 		gap: 2px;
 		width: 248px;
-		padding: 6px;
+		padding: 8px;
 		border-radius: 16px;
 		background: var(--raised);
 		color: var(--fg);
@@ -128,9 +128,9 @@
 		align-items: flex-start;
 		gap: 8px;
 		width: 100%;
-		padding: 8px 10px;
+		padding: 8px 12px;
 		border: 0;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: none;
 		color: inherit;
 		font: inherit;
@@ -149,7 +149,7 @@
 		width: 14px;
 		flex: none;
 		color: var(--accent-text);
-		font-weight: 700;
+		font-weight: 600;
 		font-size: 13px;
 	}
 	.t {
@@ -158,14 +158,14 @@
 	}
 	.t b {
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.t span {
 		font-size: 11px;
 		color: var(--dim-2);
 	}
 	.kh {
-		margin: 4px 10px 4px 32px;
+		margin: 4px 12px 4px 32px;
 		font-size: 11px;
 		color: var(--dim-3);
 	}

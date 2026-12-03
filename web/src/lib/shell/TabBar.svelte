@@ -120,7 +120,7 @@
 		z-index: 40;
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
-		padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+		padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
 		background: var(--sunken);
 		border-top: 1px solid var(--sep);
 	}
@@ -134,7 +134,7 @@
 		color: var(--dim-2);
 		font-size: 11px;
 		font-weight: 600;
-		letter-spacing: -0.01em;
+		letter-spacing: 0;
 		white-space: nowrap;
 		text-decoration: none;
 		background: none;
@@ -180,12 +180,12 @@
 		right: 0;
 		min-width: 18px;
 		height: 18px;
-		padding: 0 5px;
-		border-radius: 9px;
+		padding: 0 4px;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--on-accent);
 		font-size: 11px;
-		font-weight: 700;
+		font-weight: 600;
 		display: grid;
 		place-items: center;
 	}
@@ -217,7 +217,7 @@
 		display: grid;
 		gap: 2px;
 		padding: 8px;
-		border-radius: 18px;
+		border-radius: 16px;
 		background: var(--raised);
 		box-shadow: var(--elev);
 	}
@@ -226,9 +226,9 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 16px;
 		min-height: 48px;
-		padding: 0 14px;
+		padding: 0 16px;
 		border-radius: 12px;
 		color: var(--fg);
 		font-size: 15px;
