@@ -67,7 +67,7 @@
 						<span class="cardname">{M.prettyCardName(c.name) || 'Credit card'} <NetworkMark {network} size={11} /></span>
 					</span>
 					<span class="right">
-						<span class="num owed" style="color: {tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>
+						<span class="num owed" style="color: {v.owed.tone === 'pending' ? 'var(--fg)' : tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>
 						{#key v.pill}<span class="pill" in:popIn={{ duration: 280 }} style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>{/key}
 					</span>
 				</div>
@@ -217,14 +217,22 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
+	/* status: quiet text with a dot in the status colour */
 	.pill {
-		font-size: 11px;
-		font-weight: 600;
-		padding: 2px 8px;
-		border-radius: 8px;
-		color: var(--t);
-		background: color-mix(in srgb, var(--t) 16%, transparent);
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--dim-2);
 		white-space: nowrap;
+	}
+	.pill::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--t, var(--dim-3));
 	}
 	/* what to do now, with its button when there is one */
 	.todo {

@@ -22,7 +22,7 @@
 			<span class="l">Safe to spend today</span>
 			<b class="num big">{v.safeToday != null ? r(v.safeToday) : '–'}</b>
 			<span class="s">
-				{#if Math.abs(v.toAssign) >= 1}<span class="pend">{r(v.toAssign)} {v.toAssign > 0 ? 'to give a job' : 'over-assigned'}</span>{:else}every rupee has a job{/if}
+				{#if Math.abs(v.toAssign) >= 1}<span class="pend">{r(v.toAssign)} {v.toAssign > 0 ? 'not assigned yet' : 'over-assigned'}</span>{:else}all money assigned{/if}
 				{#if watch} · {watch.name} <span class="num">{r(watch.left)}</span> left{/if}
 			</span>
 		</span>
@@ -34,7 +34,7 @@
 	.plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; text-decoration: none; }
 	.t { display: grid; gap: 2px; min-width: 0; }
 	.l { font-size: 12px; font-weight: 600; color: var(--dim-2); }
-	.big { font-size: 22px; color: var(--credit); }
+	.big { font-size: 22px; color: var(--fg); }
 	.num { font-variant-numeric: tabular-nums; }
 	.s { font-size: 12px; color: var(--dim-2); }
 	.pend { color: var(--pending); font-weight: 600; }

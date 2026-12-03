@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	import { press } from '#lib/motion.ts';
 	// While a trip is on: one slim line on Home, "✈ Goa · day 3 of 7 · ₹2,900 a day left".
 	/* eslint-disable @typescript-eslint/no-explicit-any */
@@ -12,7 +13,7 @@
 
 {#if t}
 	<a class="trip-banner lift-on-hover" class:over={t.overBudget} href="/trips/{t.id}" use:press>
-		<span class="p" aria-hidden="true">✈</span>
+		<span class="p" aria-hidden="true"><Icon name="plane" size={16} /></span>
 		<span class="t"><b>{t.name}</b> · day {t.dayOf} of {t.days}</span>
 		<span class="v">
 			{#if t.budget == null}{r(t.total)} spent
@@ -22,7 +23,7 @@
 	</a>
 {:else if always}
 	<a class="trip-banner quiet" href={next ? `/trips/${next.id}` : '/trips'}>
-		<span class="p" aria-hidden="true">✈</span>
+		<span class="p" aria-hidden="true"><Icon name="plane" size={16} /></span>
 		{#if next}
 			<span class="t"><b>{next.name}</b> · {next.startsIn === 1 ? 'tomorrow' : `in ${next.startsIn} days`}</span>
 			<span class="v">{next.budget ? r(next.budget) : 'Trips ›'}</span>

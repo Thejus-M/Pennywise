@@ -339,7 +339,7 @@
 							else if (t.tripId != null) store.removeFromTrip(t.tripId, t.id);
 						}} aria-label="Trip for this payment">
 							<option value="">None</option>
-							{#each store.trips as tr (tr.id)}<option value={tr.id}>✈ {tr.name}</option>{/each}
+							{#each store.trips as tr (tr.id)}<option value={tr.id}>{tr.name}</option>{/each}
 						</select>
 						{#if t.tripId != null}<a class="link" href="/trips/{t.tripId}">Open trip</a>{/if}
 					</label>

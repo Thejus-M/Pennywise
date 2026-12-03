@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	// Where the month's money went, by category, against the usual month
 	// (median of the 3 months before). Click a row to see its transactions.
 	import { goto } from '$app/navigation';
@@ -80,7 +81,7 @@
 		<div class="trips">
 			{#each trips as t (t.id)}
 				<a class="trip" href="/trips/{t.id}" use:press>
-					<span class="nm">✈ Trip to {t.name}</span>
+					<span class="nm"><Icon name="plane" size={14} /> Trip to {t.name}</span>
 					<span class="sub">{t.count} {t.count === 1 ? 'payment' : 'payments'}{t.amount !== t.total ? ' · ' + r(t.total) + ' in all' : ''}</span>
 					<span class="num">{r(t.amount)}</span>
 				</a>

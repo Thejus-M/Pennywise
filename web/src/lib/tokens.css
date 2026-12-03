@@ -787,3 +787,10 @@ a {
 
 /* a product photo used as a bill's thumbnail (cropped from the bill's screenshot): show it whole on white */
 img.product { background: #fff; object-fit: contain !important; padding: 4px; box-sizing: border-box; }
+
+/* A line icon inside a line of text (trip names, titles): sits on the text, not on its own line. */
+:is(.hname, .nm, a.trip, h1) > svg {
+	display: inline-block !important;
+	vertical-align: -0.15em;
+	margin-right: 4px;
+}

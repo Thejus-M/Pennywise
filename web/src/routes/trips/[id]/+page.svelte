@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	// One trip, phone first. Three tabs: Overview (money and categories), Payments (the trip's payments as
 	// normal rows; Select to take some out; + Add for tickets and bookings paid earlier), Rules (what never
 	// counts in a trip). On wide screens all three show side by side. The tab lives in the URL (?tab=).
@@ -149,7 +150,7 @@
 			<header class="top">
 				{#if store.wide}<a class="icon-btn" href="/trips" aria-label="All trips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>{/if}
 				<div class="ttl">
-					<h1>✈ {t.name}</h1>
+					<h1><Icon name="plane" size={22} /> {t.name}</h1>
 					<p class="meta">{#if t.place}{t.place}&nbsp;· {/if}{rangeLabel(t.start, t.end, year)} · {whenLabel(t)}</p>
 				</div>
 				<span class="status {t.status}">{t.status === 'now' ? 'On now' : t.status === 'planned' ? 'Planned' : 'Done'}</span>

@@ -102,18 +102,18 @@
 
 	<div style="--i: 0" class:stagger-in={intro} class="kpi main">
 		<span class="label">Spent</span>
-		<span class="v debit" use:countUp={{ value: ms.spent, format: r }}></span>
+		<span class="v" use:countUp={{ value: ms.spent, format: r }}></span>
 		{#if pace !== null}<span class="sub" class:up={pace > 0.05} class:down={pace < -0.05}>{pace > 0 ? '+' : ''}{Math.round(pace * 100)}% vs last month</span>{/if}
 		{#if moved > 0}<button class="sub excl hit" title="Money moved between your own accounts is not spending. Click to see those rows." onclick={showTransfers}>excl. <span class="num">{r(moved)}</span> transfers</button>{/if}
 		{#if ms.trips > 0}<a class="sub excl hit" href="/trips" title="Trips are counted apart from everyday spending">excl. <span class="num">{r(ms.trips)}</span> trips</a>{/if}
 	</div>
 	<div style="--i: 1" class:stagger-in={intro} class="kpi">
 		<span class="label">Money in</span>
-		<span class="v credit" use:countUp={{ value: ms.income, format: r }}></span>
+		<span class="v" use:countUp={{ value: ms.income, format: r }}></span>
 	</div>
 	<div style="--i: 2" class:stagger-in={intro} class="kpi">
 		<span class="label">Net</span>
-		<span class="v" class:credit={ms.net >= 0} class:debit={ms.net < 0} use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
+		<span class="v" use:countUp={{ value: ms.net, format: (n) => (n < 0 ? '-' : '+') + r(n) }}></span>
 	</div>
 	<div style="--i: 3" class:stagger-in={intro} class="kpi">
 		<span class="label">Refunded</span>
@@ -127,7 +127,7 @@
 	</a>
 	<a style="--i: 5" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">Credit used</span>
-		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50} class:credit={used < 30}>{pct(used)}</span>
+		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50}>{pct(used)}</span>
 		<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
 	</a>
 	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
@@ -244,6 +244,11 @@
 	}
 	.main .v {
 		font-size: 22px;
+		color: var(--accent-text);
+	}
+	/* cash carries .bal for the hide mode; same face as the other figures */
+	.v.bal {
+		font-family: var(--sans);
 	}
 	.sub {
 		font-size: 11px;

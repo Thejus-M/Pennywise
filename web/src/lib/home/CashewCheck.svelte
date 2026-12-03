@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	// Cashew against the banks (txdb cashew-reconcile): nothing when every account matches; else each account
 	// that is off, by how much, and the rows behind it (a second copy, a row only in Cashew, a row only at the bank).
 	/* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,7 +21,7 @@
 {#if off.length}
 	<section class="card cc" aria-label="Cashew does not match the banks">
 		<button class="head" onclick={() => (open = !open)} aria-expanded={open}>
-			<span class="warn">⚠</span>
+			<span class="warn"><Icon name="alert" size={16} /></span>
 			<span class="t"><b>Cashew is off on {off.length} {off.length === 1 ? 'account' : 'accounts'}</b>
 				<span class="s">{off.map((a: any) => `${a.account} ${rs(a.cashew - a.bank)}`).join(' · ')}</span></span>
 			<span class="go">{open ? 'Hide' : 'Why'}</span>

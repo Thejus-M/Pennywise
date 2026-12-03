@@ -26,7 +26,7 @@
 						<span class="info"><b>{c.bank} ••{c.last4}</b><span class="sub">{#each tidy(v.line2).split(' · ').filter((x) => !x.startsWith('next bill')) as part, i (i)}{#if i > 0}{' · '}{/if}<span class="seg"><Money text={part} /></span>{/each}</span></span>
 						<span class="right">
 							<!-- what the card owes now; line 2 says what to do about it -->
-							<span class="num amt" style="color: {tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>
+							<span class="num amt" style="color: {v.owed.tone === 'pending' ? 'var(--fg)' : tone(v.owed.tone)}" title="Owed now">{v.owed.text}</span>
 							<span class="pill" style="--t: {tone(v.pillTone)}">{v.pill.toLowerCase()}</span>
 						</span>
 					</a>
@@ -96,12 +96,21 @@
 	.amt {
 		font-weight: 600;
 	}
+	/* status: quiet text with a dot in the status colour */
 	.pill {
-		font-size: 11px;
-		font-weight: 600;
-		padding: 1px 8px;
-		border-radius: 7px;
-		color: var(--t);
-		background: color-mix(in srgb, var(--t) 15%, transparent);
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--dim-2);
+		white-space: nowrap;
+	}
+	.pill::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--t, var(--dim-3));
 	}
 </style>

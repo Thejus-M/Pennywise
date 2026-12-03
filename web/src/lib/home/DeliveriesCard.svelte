@@ -54,5 +54,6 @@
 	.sub { color: var(--dim-2); font-weight: 500; font-size: 12px; }
 	.more { margin: 8px 0 0; }
 	.btn { border: 1px solid transparent; border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--accent-container); color: var(--accent-text); }
-	.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 7px; color: var(--dim-2); background: color-mix(in srgb, var(--dim-3) 14%, transparent); }
+	.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--dim-2); white-space: nowrap; }
+	.pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 </style>
