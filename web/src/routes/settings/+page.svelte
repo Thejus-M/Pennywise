@@ -485,7 +485,7 @@
 				<h2>Security</h2>
 				<p class="lead">Bank passwords and keys are never shown again after you save them. Changing one asks for your pennywise password, and works only over https. Each change is written to a log on this PC (the name of the setting, never the value).</p>
 				<div class="set">
-					<div class="what"><span class="name">Passcode</span><span class="hint">6 digits. Log in with it instead of the password. It also locks the data saved on each device (encrypted), after 5 minutes away, and opens it offline. 10 wrong tries on a device remove that device's saved data.</span></div>
+					<div class="what"><span class="name">Passcode</span><span class="hint">6 digits. Log in with it instead of the password. It also encrypts the data saved on each device. That data locks after 5 minutes away, and the passcode opens it offline. 10 wrong tries on a device remove that device's saved data.</span></div>
 				</div>
 				<div class="pw-row">
 					<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digits" bind:value={newCode} aria-label="New passcode" />
@@ -505,7 +505,7 @@
 					<p class="hint">Browsers allow passkeys only on a name, not an IP address. Open <a class="inline" href="https://{pk.host}:{location.port}">https://{pk.host}:{location.port}</a> to add or use one.</p>
 				{:else}
 					<div class="pw-row">
-						<input placeholder="Name, e.g. Phone" bind:value={pkName} aria-label="Passkey name" />
+						<input placeholder="Name, for example Phone" bind:value={pkName} aria-label="Passkey name" />
 						<button class="btn" onclick={addPk}>Add a passkey</button>
 					</div>
 				{/if}

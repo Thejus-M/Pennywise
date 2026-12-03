@@ -107,7 +107,7 @@
 <section class="card" aria-labelledby="sp-title">
 	<h2 class="card-title" id="sp-title">
 		<span>Spending</span>
-		{#if fy}<span class="legend">spend per month · click a month to open it</span>{:else}<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)} (median of the 3 months before)` : ''}>
+		{#if fy}<span class="legend">spend per month · click a month to open it</span>{:else}<span class="legend" title={usual > 0 ? `Usual month: ${rupees(usual)}. This is the median of the 3 months before.` : ''}>
 			<span class="sub">avg <span class="num">{rupees(avg)}</span>/day</span>
 			<span class="key"><i class="inc"></i>money in</span> <span class="key"><i class="now"></i>this month</span> <span class="key"><i class="last"></i>last month</span>{#if ideal.length} <span class="key"><i class="ideal"></i>usual pace</span>{/if}
 		</span>{/if}

@@ -83,8 +83,8 @@
 		<!-- what is left to give a job, and the one number for today -->
 		<section class="card hero">
 			<div class="toassign" class:ok={Math.abs(view.toAssign) < 1} class:bad={view.toAssign <= -1}>
-				<span class="lbl">{view.toAssign <= -1 ? 'More assigned than came in' : 'To give a job'}</span>
-				<span class="num big">{Math.abs(view.toAssign) < 1 ? 'Every rupee has a job ✓' : r(Math.abs(view.toAssign))}</span>
+				<span class="lbl">{view.toAssign <= -1 ? 'More assigned than came in' : 'Not assigned yet'}</span>
+				<span class="num big">{Math.abs(view.toAssign) < 1 ? 'All money assigned ✓' : r(Math.abs(view.toAssign))}</span>
 				<span class="sub">Money in <span class="num">{r(view.income)}</span> · assigned <span class="num">{r(view.assigned)}</span></span>
 			</div>
 			{#if view.safeToday != null}
@@ -96,7 +96,7 @@
 			{/if}
 			{#if unassigned.length}
 				<button class="btn" use:press onclick={useSuggestions}>Use suggestions for {unassigned.length} envelope{unassigned.length === 1 ? '' : 's'}</button>
-				<p class="hint">From what you spent in the last three months (rent and bills: the highest month).</p>
+				<p class="hint">From what you spent in the last three months. For rent and bills, the highest month.</p>
 			{/if}
 		</section>
 

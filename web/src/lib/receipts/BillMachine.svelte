@@ -33,7 +33,7 @@
 					: ''
 	);
 	const pct = $derived(shown ? Math.round(shown.progress * 100) : 0);
-	const text = $derived(raw ? [shown?.bill ? billText(shown.bill) : '', scan.log.join('\n')].filter(Boolean).join('\n\n— reader output —\n\n') : '');
+	const text = $derived(raw ? [shown?.bill ? billText(shown.bill) : '', scan.log.join('\n')].filter(Boolean).join('\n\nReader output:\n\n') : '');
 </script>
 
 <section class="machine" class:live class:failed={shown?.stage === 'failed'} aria-label="Receipt reader">

@@ -24,7 +24,7 @@
 	}
 	function tip(b: any): string {
 		if (!b.installed) return `${b.label} is not installed yet. Open Banks in Settings.`;
-		return b.login === 'qr' ? `Fetch ${b.label} (scan the QR)` : `Fetch ${b.label} (asks for the OTP)`;
+		return b.login === 'qr' ? `Fetch ${b.label}. Scan the QR code.` : `Fetch ${b.label}. It asks for the OTP.`;
 	}
 	const shown = $derived(store.banks.filter((b: any) => b.configured));
 	// The bank whose exact balance is kept open (a click on its amount; the logo still fetches).

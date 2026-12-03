@@ -144,7 +144,7 @@
 			{#if images.length > 1}
 				<div class="pages" role="group" aria-label="Images of this bill">
 					{#each images as id, i (id)}
-						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" title={i === 0 ? 'The main bill' : kindOf(id) === 'view' ? 'Another view of this order (its items are not counted)' : 'A page of this bill'} onclick={() => (shown = i)}>
+						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" title={i === 0 ? 'The main bill' : kindOf(id) === 'view' ? 'Another view of this order. Its items are not counted.' : 'A page of this bill'} onclick={() => (shown = i)}>
 							<img src="/api/receipts/{id}/image?thumb=1" alt="" loading="lazy" />
 						</button>
 					{/each}

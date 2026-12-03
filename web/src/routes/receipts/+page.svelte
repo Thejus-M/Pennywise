@@ -125,7 +125,7 @@
 			<span>Pick the bills of one order ({picked.length} picked). The one with the total or the link keeps them. Then say how they belong together:</span>
 			<span class="acts">
 				<button class="btn primary" disabled={picked.length < 2} title="Pages of one bill: the items of all of them count" onclick={() => clubPicked('page')}>Part of the same bill</button>
-				<button class="btn" disabled={picked.length < 2} title="The same order seen another way (e.g. the shop's invoice and the app's order screen): more details and photos, the items count once" onclick={() => clubPicked('view')}>Another view of it</button>
+				<button class="btn" disabled={picked.length < 2} title="The same order seen another way, for example the shop's invoice and the app's order screen. It adds details and photos. Its items count once." onclick={() => clubPicked('view')}>Another view of it</button>
 			</span>
 		</div>
 	{:else}
@@ -148,7 +148,7 @@
 					<span><b>Same order?</b> <span class="sub">{c.why === 'same order id' ? 'Both show the same order id.' : 'Taken minutes apart, and one is not complete.'}</span></span>
 					<span class="acts">
 						<button class="btn primary" title="Pages of one bill: the items of both count" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'page'); open(c.mainId); }}>Part of the same bill</button>
-						<button class="btn" title="The same order seen another way (e.g. the app's order screen): more details, items counted once" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'view'); open(c.mainId); }}>Another view of it</button>
+						<button class="btn" title="The same order seen another way, for example the app's order screen. It adds details. Its items count once." onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'view'); open(c.mainId); }}>Another view of it</button>
 						<button class="btn" onclick={() => store.notSameOrder(c.mainId, c.pageId)}>Not the same</button>
 					</span>
 				</div>
