@@ -7,14 +7,16 @@
 
 {#if gap?.show}
 	<span class="gap" class:compact title={gap.tip} role="note" aria-label={gap.tip}>
-		<Icon name="alert" size={14} />{#if !compact}<span class="t num">{gap.text}</span>{/if}
+		<Icon name="alert" size={14} />{#if !compact}{@const [rows, site] = gap.text.split(' · ')}<span class="t num"><span>{rows}</span>{#if site}<span>{site}</span>{/if}</span>{/if}
 	</span>
 {/if}
 
 <style>
+	/* icon in its own column; each figure on its own line, so a line never breaks inside a figure */
 	.gap {
-		display: inline-flex;
-		align-items: flex-start;
+		display: inline-grid;
+		grid-template-columns: 14px minmax(0, 1fr);
+		align-items: start;
 		max-width: 100%;
 		gap: 4px;
 		color: var(--pending);
@@ -22,11 +24,30 @@
 		cursor: help;
 		min-width: 0;
 	}
+	.gap :global(svg) {
+		margin-top: 1px;
+	}
 	.t {
+		display: grid;
 		min-width: 0;
-		overflow-wrap: anywhere;
+	}
+	.t > span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* wide enough: both figures on one line */
+	@media (min-width: 900px) {
+		.t {
+			display: flex;
+			gap: 8px;
+		}
+		.t > span + span::before {
+			content: '· ';
+		}
 	}
 	.compact {
+		display: inline-flex;
 		vertical-align: -2px;
 		margin-right: 4px;
 	}
