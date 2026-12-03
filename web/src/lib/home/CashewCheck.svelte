@@ -15,6 +15,14 @@
 		api.get<any>('/cashew/reconcile').then((x) => (r = x)).catch(() => null);
 	});
 	const off = $derived((r?.accounts ?? []).filter((a: any) => Math.abs(a.diff) >= 0.01));
+	const name = (a: any) => a.label || a.account;
+	// diff = bank − Cashew: which side is higher, in words. For a card both are negative (money owed).
+	const side = (a: any) => {
+		const card = a.bank < 0 || a.cashew < 0;
+		const gap = '₹' + M.formatGrouped(Math.round(Math.abs(a.diff) * 100) / 100);
+		const cashewMore = card ? a.diff > 0 : a.diff < 0;
+		return card ? `Cashew owes ${gap} ${cashewMore ? 'more' : 'less'} than the bank` : `Cashew has ${gap} ${cashewMore ? 'more' : 'less'} than the bank`;
+	};
 	const rs = (n: number) => (n < 0 ? '−' : '') + '₹' + M.formatGrouped(Math.round(Math.abs(n) * 100) / 100);
 </script>
 
@@ -23,18 +31,19 @@
 		<button class="head" onclick={() => (open = !open)} aria-expanded={open}>
 			<span class="warn"><Icon name="alert" size={16} /></span>
 			<span class="t"><b>Cashew is off on {off.length} {off.length === 1 ? 'account' : 'accounts'}</b>
-				<span class="s">{off.map((a: any) => `${a.account} ${rs(a.cashew - a.bank)}`).join(' · ')}</span></span>
+				<span class="s">{off.map((a: any) => `${name(a)} ${rs(a.cashew - a.bank)}`).join(' · ')}</span></span>
 			<span class="go">{open ? 'Hide' : 'Why'}</span>
 		</button>
 		{#if open}
 			{#each off as a (a.account)}
 				<div class="acc">
-					<p><b>{a.account}</b> · bank {rs(a.bank)} · Cashew {rs(a.cashew)} · off by <b>{rs(a.cashew - a.bank)}</b></p>
+					<p><b>{name(a)}</b> · bank {rs(a.bank)} · Cashew {rs(a.cashew)}. {side(a)}.</p>
 					<ul>
 						{#each a.doubles as x (x.pk)}<li><span class="tag d">second copy</span>{x.day} · {x.name} <span class="num">{rs(x.amount)}</span></li>{/each}
 						{#each a.onlyCashew as x (x.pk)}<li><span class="tag c">only in Cashew</span>{x.day} · {x.name} <span class="num">{rs(x.amount)}</span></li>{/each}
+						{#each a.corrections ?? [] as x (x.pk)}<li><span class="tag c">earlier correction</span>{x.day} · {x.name} <span class="num">{rs(x.amount)}</span>. The next sync resizes it to match the bank.</li>{/each}
 						{#each a.onlyBank as x (x.id)}<li><span class="tag b">only at the bank</span>{x.day} · {x.title} <span class="num">{rs(x.amount)}</span></li>{/each}
-						{#if !a.doubles.length && !a.onlyCashew.length && !a.onlyBank.length}<li class="dim">No row in the last 45 days explains it: an older row, a recurring entry in Cashew, or bank rows not fetched yet.</li>{/if}
+						{#if Math.abs(a.unexplained ?? a.diff) >= 0.01}<li class="dim"><span class="num">₹{M.formatGrouped(Math.round(Math.abs(a.unexplained ?? a.diff) * 100) / 100)}</span> is not in any row of the last 45 days. The bank counts something its fetched rows do not show, for example a credit, a reversal or a fee.</li>{/if}
 					</ul>
 				</div>
 			{/each}
