@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { version } from '$app/env';
 	import { clientLog } from '#lib/clientlog.ts';
+	import { agoFine } from '#lib/insights.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { reduced } from '#lib/motion.ts';
 	import { store } from '#lib/store.svelte.ts';
@@ -78,7 +79,7 @@
 		if (store.offline) document.documentElement.dataset.offline = '1';
 		else delete document.documentElement.dataset.offline;
 	});
-	const lastSync = $derived(store.cachedAt ? new Date(store.cachedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+	const lastSync = $derived(store.cachedAt ? agoFine(store.cachedAt, store.now) : '');
 
 	// The loading page (app.html) fades out once there is something to show: the login, or the first data.
 	$effect(() => {

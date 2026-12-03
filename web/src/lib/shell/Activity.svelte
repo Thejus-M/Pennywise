@@ -4,7 +4,7 @@
 	// last error. The QR and OTP steps open LoginDialog.
 	import { store } from '#lib/store.svelte.ts';
 	import BankMark from '#lib/ui/BankMark.svelte';
-	import { ago } from '#lib/insights.ts';
+	import { agoFine } from '#lib/insights.ts';
 	import { rise } from '#lib/motion.ts';
 
 	const runBank = $derived(store.banks.find((b) => b.id === store.running));
@@ -12,18 +12,40 @@
 	const errorBank = $derived(!store.running ? store.banks.find((b) => store.fetchStatus[b.id]?.stage === 'error') : undefined);
 	let dismissed = $state('');
 	const errorKey = $derived(errorBank ? errorBank.id + (store.fetchStatus[errorBank.id]?.updated ?? '') : '');
+	// saving for offline: shown while it runs, and for 4 s after it ends
+	const sync = $derived(store.offlineSync);
+	let tick = $state(Date.now());
+	$effect(() => {
+		if (sync.running || !sync.finishedAt) return;
+		const t = setTimeout(() => (tick = Date.now()), 4100);
+		return () => clearTimeout(t);
+	});
+	const showSync = $derived(sync.total > 0 && (sync.running || (sync.finishedAt > 0 && tick < sync.finishedAt + 4000 && Date.now() < sync.finishedAt + 4000)));
+	const pct = $derived(sync.total ? Math.round((sync.done / sync.total) * 100) : 0);
 </script>
 
 {#if !runBank && !(errorBank && errorKey !== dismissed) && store.snap && (store.partial || store.offline || (store.refreshing && store.cachedAt))}
 	<div class="line" role="status" aria-live="polite" transition:rise={{ y: 10, scale: 0.96, duration: 260 }}>
 		<span class="pulse" class:still={store.offline}></span>
 		{#if store.offline}
-			Offline · showing saved data from {ago(store.cachedAt, store.now)}
+			Offline · showing saved data from {agoFine(store.cachedAt, store.now)}
 		{:else if store.partial}
 			Showing the last 60 days · loading the rest…
 		{:else}
-			Showing saved data from {ago(store.cachedAt, store.now)} · updating…
+			Showing saved data from {agoFine(store.cachedAt, store.now)} · updating…
 		{/if}
+	</div>
+{:else if showSync && !runBank}
+	<div class="line sync" role="status" aria-live="polite" transition:rise={{ y: 10, scale: 0.96, duration: 260 }}>
+		<span class="pulse" class:still={!sync.running}></span>
+		{#if sync.running}
+			Saving for offline · {sync.done} / {sync.total}
+		{:else if sync.failed}
+			Offline copy saved · {sync.failed} could not be saved
+		{:else}
+			Offline copy ready · {sync.total} items
+		{/if}
+		<span class="meter" style="width: {pct}%"></span>
 	</div>
 {:else if runBank}
 	<div class="bar" role="status" aria-live="polite">
@@ -71,6 +93,17 @@
 			top: auto;
 			bottom: calc(65px + 10px + env(safe-area-inset-bottom));
 		}
+	}
+	.line.sync {
+		overflow: hidden;
+	}
+	.meter {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		height: 2px;
+		background: var(--accent);
+		transition: width 0.3s;
 	}
 	.pulse {
 		width: 7px;

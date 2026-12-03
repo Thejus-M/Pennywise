@@ -10,12 +10,15 @@ export function billThumb(receipt: any): string {
 	return it ? `/api/receipts/${encodeURIComponent(receipt.id)}/items/${it.line}/photo` : `/api/receipts/${receipt.id}/image?thumb=1`;
 }
 
-/** Every photo URL a bill shows (its thumbnail and each product photo), to save for offline use. */
+/** Every photo URL a bill shows (thumbnail, full photo, its pages, each product photo), to save for offline use. */
 export function photoUrls(receipts: any[]): string[] {
 	const out = new Set<string>();
 	for (const r of receipts ?? []) {
 		if (!r?.id) continue;
-		out.add(`/api/receipts/${r.id}/image?thumb=1`);
+		for (const id of [r.id, ...(r.pages ?? []).map((p: any) => p?.id).filter(Boolean)]) {
+			out.add(`/api/receipts/${id}/image?thumb=1`);
+			out.add(`/api/receipts/${id}/image`);
+		}
 		for (const i of r.items ?? []) if (i.photo) out.add(`/api/receipts/${encodeURIComponent(r.id)}/items/${i.line}/photo`);
 	}
 	return [...out];

@@ -193,6 +193,17 @@ export function hoursSince(iso: string | undefined, now = Date.now()): number | 
 }
 
 /** "just now", "3h ago", "2d ago". */
+/** "just now", "5 min ago", "3h 10 min ago", "2d ago": for the last sync. */
+export function agoFine(iso: string | undefined, now = Date.now()): string {
+	const h = hoursSince(iso, now);
+	if (h === null) return 'never';
+	const m = Math.floor(h * 60);
+	if (m < 1) return 'just now';
+	if (m < 60) return `${m} min ago`;
+	if (h < 24) return `${Math.floor(h)}h${m % 60 ? ` ${m % 60} min` : ''} ago`;
+	return `${Math.floor(h / 24)}d ago`;
+}
+
 export function ago(iso: string | undefined, now = Date.now()): string {
 	const h = hoursSince(iso, now);
 	if (h === null) return 'never';

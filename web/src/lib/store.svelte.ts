@@ -226,30 +226,48 @@ class Store {
 		if (this.snap) cacheSet(SNAP_KEY, JSON.stringify(this.snap));
 	}
 
-	/** Fetch every bill thumbnail and product photo not saved yet, so they show offline
-	 *  (the service worker keeps each answer). Four at a time, after the page is idle. */
+	/** Saving for offline: every bill photo, product photo and small read, so any page
+	 *  opens without the PC. done counts the ones already saved too. */
+	offlineSync = $state({ done: 0, total: 0, failed: 0, running: false, finishedAt: 0 });
 	private warming = false;
 	async warmPhotos() {
-		if (this.warming || this.offline || typeof caches === 'undefined' || !navigator.serviceWorker?.controller) return;
-		if ((navigator as Any).connection?.saveData) return;
+		if (this.warming || this.offline || typeof caches === 'undefined') return;
 		this.warming = true;
+		const st = this.offlineSync;
 		try {
-			await new Promise((ok) => ('requestIdleCallback' in window ? (window as Any).requestIdleCallback(ok) : setTimeout(ok, 2000)));
 			const img = await caches.open('pw-img-v1');
-			const todo: string[] = [];
-			for (const u of photoUrls(this.snap?.receipts ?? [])) if (!(await img.match(u))) todo.push(u);
-			const next = async () => {
-				for (let u = todo.shift(); u && !this.offline; u = todo.shift()) {
-					try {
-						const r = await fetch(u, { credentials: 'same-origin' });
-						await r.arrayBuffer();
-					} catch {
-						return;
-					}
+			const apiC = await caches.open('pw-api-v1');
+			const small = ['/api/about', '/api/banks', '/api/calendar', '/api/passkeys', '/api/receipts/pending', '/api/receipts/reader', '/api/cashew/reconcile', '/api/cashew/accounts'];
+			const photos = photoUrls(this.snap?.receipts ?? []);
+			const todo: [string, Cache][] = small.map((u) => [u, apiC] as [string, Cache]);
+			let have = 0;
+			for (const u of photos) if (await img.match(u)) have++; else todo.push([u, img]);
+			Object.assign(st, { total: photos.length + small.length, done: have, failed: 0, running: todo.length > 0 });
+			const failed: [string, Cache][] = [];
+			const get = async ([u, c]: [string, Cache]) => {
+				try {
+					const r = await fetch(u, { credentials: 'same-origin', cache: 'no-store' });
+					if (r.ok) { await c.put(u, r); return true; }
+					return r.status === 404 || r.status === 403; // nothing to save
+				} catch {
+					return false;
 				}
 			};
-			await Promise.all([next(), next(), next(), next()]);
+			const run = async (list: [string, Cache][], retry: boolean) => {
+				const worker = async () => {
+					for (let it = list.shift(); it && !this.offline; it = list.shift()) {
+						if (await get(it)) st.done++;
+						else if (retry) failed.push(it);
+						else st.failed++;
+					}
+				};
+				await Promise.all([worker(), worker(), worker(), worker()]);
+			};
+			await run(todo, true);
+			await run(failed, false);
 		} finally {
+			st.running = false;
+			st.finishedAt = Date.now();
 			this.warming = false;
 		}
 	}
