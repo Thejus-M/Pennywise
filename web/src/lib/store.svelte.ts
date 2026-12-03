@@ -6,6 +6,7 @@ import { api, getSnapshot, load, save, ApiError } from '#lib/api.ts';
 import { freshness, periodSummary, type Freshness } from '#lib/insights.ts';
 import { csvFileName, download, toCsv } from '#lib/csv.ts';
 import { cacheGet, cacheSet } from '#lib/cache.ts';
+import { photoUrls } from '#lib/receipts/photo.ts';
 import { filterByCategory } from '#lib/categories.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -225,6 +226,34 @@ class Store {
 		if (this.snap) cacheSet(SNAP_KEY, JSON.stringify(this.snap));
 	}
 
+	/** Fetch every bill thumbnail and product photo not saved yet, so they show offline
+	 *  (the service worker keeps each answer). Four at a time, after the page is idle. */
+	private warming = false;
+	async warmPhotos() {
+		if (this.warming || this.offline || typeof caches === 'undefined' || !navigator.serviceWorker?.controller) return;
+		if ((navigator as Any).connection?.saveData) return;
+		this.warming = true;
+		try {
+			await new Promise((ok) => ('requestIdleCallback' in window ? (window as Any).requestIdleCallback(ok) : setTimeout(ok, 2000)));
+			const img = await caches.open('pw-img-v1');
+			const todo: string[] = [];
+			for (const u of photoUrls(this.snap?.receipts ?? [])) if (!(await img.match(u))) todo.push(u);
+			const next = async () => {
+				for (let u = todo.shift(); u && !this.offline; u = todo.shift()) {
+					try {
+						const r = await fetch(u, { credentials: 'same-origin' });
+						await r.arrayBuffer();
+					} catch {
+						return;
+					}
+				}
+			};
+			await Promise.all([next(), next(), next(), next()]);
+		} finally {
+			this.warming = false;
+		}
+	}
+
 	init() {
 		// Saved data first (IndexedDB), then the server. Small things (banks,
 		// about) come from localStorage at once.
@@ -348,6 +377,7 @@ class Store {
 				save('pw.cachedAt', this.cachedAt);
 				this.applyPendingLinks();
 			}
+			this.warmPhotos();
 		} catch (e) {
 			if (e instanceof ApiError) {
 				if (e.status !== 401) this.refreshError = e.message;

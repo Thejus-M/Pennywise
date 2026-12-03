@@ -10,6 +10,17 @@ export function billThumb(receipt: any): string {
 	return it ? `/api/receipts/${encodeURIComponent(receipt.id)}/items/${it.line}/photo` : `/api/receipts/${receipt.id}/image?thumb=1`;
 }
 
+/** Every photo URL a bill shows (its thumbnail and each product photo), to save for offline use. */
+export function photoUrls(receipts: any[]): string[] {
+	const out = new Set<string>();
+	for (const r of receipts ?? []) {
+		if (!r?.id) continue;
+		out.add(`/api/receipts/${r.id}/image?thumb=1`);
+		for (const i of r.items ?? []) if (i.photo) out.add(`/api/receipts/${encodeURIComponent(r.id)}/items/${i.line}/photo`);
+	}
+	return [...out];
+}
+
 const FEE = /\b(fees?|charges?|handling|delivery|shipping|packaging|packing|tip|convenience|surge|cess|gst|tax)\b/i;
 
 /** The bill's products: its lines that are not a fee or a charge read as an item. */

@@ -70,7 +70,7 @@ export async function cacheWipe(): Promise<void> {
 		} catch { resolve(); }
 	});
 	try {
-		if (typeof caches !== 'undefined') await caches.delete('pw-img-v1');
+		if (typeof caches !== 'undefined') await Promise.all([caches.delete('pw-img-v1'), caches.delete('pw-api-v1')]);
 	} catch { /* none */ }
 	try {
 		for (const k of Object.keys(localStorage)) if (k.startsWith('pw.') && !/^pw\.(lock|theme|size|hide)/.test(k)) localStorage.removeItem(k);

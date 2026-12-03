@@ -7,6 +7,9 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // change names on each build, so old ones are simply never asked for.
 const CACHE = 'pw-shell-v5';
 const IMG = 'pw-img-v1';
+// small reads (about, banks, calendar, …): the last answer, for when the PC is out of reach
+const API = 'pw-api-v1';
+const API_KEEP = /^\/api\/(about|banks|calendar|passkeys|receipts\/(pending|reader)|cashew\/(reconcile|accounts))$/;
 
 /** The page and every /_app/ file it names (scripts, styles, preloads). */
 async function shellFiles(): Promise<string[]> {
@@ -35,7 +38,7 @@ sw.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMG).map((k) => caches.delete(k))))
+			.then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMG && k !== API).map((k) => caches.delete(k))))
 			.then(() => sw.clients.claim())
 	);
 });
@@ -45,18 +48,19 @@ sw.addEventListener('fetch', (event) => {
 	if (req.method !== 'GET') return;
 	const url = new URL(req.url);
 	if (url.origin !== location.origin) return;
-	// bill photos: the network first, the copy saved last time when the PC is out of reach
-	if (/^\/api\/receipts\/[^/]+\/image$/.test(url.pathname)) {
+	// bill photos, product photos and small reads: the network first, the copy saved last time when the PC is out of reach
+	const store = /^\/api\/receipts\/[^/]+\/(image|items\/\d+\/photo)$/.test(url.pathname) ? IMG : API_KEEP.test(url.pathname) ? API : null;
+	if (store) {
 		event.respondWith(
 			fetch(req)
 				.then((res) => {
 					if (res.ok) {
 						const copy = res.clone();
-						caches.open(IMG).then((c) => c.put(req, copy));
+						caches.open(store).then((c) => c.put(req, copy));
 					}
 					return res;
 				})
-				.catch(() => caches.open(IMG).then((c) => c.match(req)).then((hit) => hit ?? Response.error()))
+				.catch(() => caches.open(store).then((c) => c.match(req)).then((hit) => hit ?? Response.error()))
 		);
 		return;
 	}
