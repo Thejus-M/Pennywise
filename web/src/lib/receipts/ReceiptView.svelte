@@ -203,7 +203,7 @@
 			<span class="spacer"></span>
 			<button class="close hit" aria-label="Close" onclick={() => photoDlg?.close()}><Icon name="close" /></button>
 		</div>
-		<div class="big-photo"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" /></div>
+		<div class="big-photo"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" rotate={imageId === receipt.id ? receipt.rotation || 0 : 0} /></div>
 	</dialog>
 
 		<div class="cmp" class:on={compare && hasPhoto}>
@@ -218,7 +218,7 @@
 						{/each}
 					</div>
 				{/if}
-				<div class="cmp-img"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" /></div>
+				<div class="cmp-img"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" rotate={imageId === receipt.id ? receipt.rotation || 0 : 0} /></div>
 			</div>
 		{/if}
 		<div class="read">
@@ -279,13 +279,15 @@
 		background: var(--sunken, var(--chip));
 		padding: 8px;
 	}
-	.cmp-img {
-		min-height: 0;
-		height: 100%;
-	}
+	/* the photo takes all the room the page switcher leaves */
 	.cmp.on > .cmp-photo {
-		grid-template-rows: auto minmax(0, 1fr);
+		display: flex;
+		flex-direction: column;
 		overflow: hidden;
+	}
+	.cmp-img {
+		flex: 1;
+		min-height: 0;
 	}
 	@media (max-width: 700px) {
 		.cmp.on {

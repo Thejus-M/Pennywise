@@ -1,12 +1,18 @@
 <script lang="ts">
 	// A bill photo you can zoom (buttons, wheel, pinch), drag when zoomed, and turn 90°.
 	// Used wherever a bill's photo is shown large. The view only: nothing is saved.
-	let { src, alt = '' }: { src: string; alt?: string } = $props();
+	// `rotate`: the bill's saved turn in degrees (receipt.rotation), the view starts from it
+	let { src, alt = '', rotate = 0 }: { src: string; alt?: string; rotate?: number } = $props();
 
 	let scale = $state(1);
 	let turn = $state(0); // quarter turns
 	let x = $state(0);
 	let y = $state(0);
+	// a quarter turn swaps the photo's width and height: shrink it so it still fits the area
+	let W = $state(1);
+	let H = $state(1);
+	const fit = $derived(turn % 2 ? Math.min(W / H, H / W) : 1);
+	const start = $derived(Math.round((Number(rotate) || 0) / 90) % 4);
 	const MIN = 1;
 	const MAX = 6;
 
@@ -14,7 +20,7 @@
 	$effect(() => {
 		void src;
 		scale = 1;
-		turn = 0;
+		turn = Math.round((Number(rotate) || 0) / 90) % 4;
 		x = y = 0;
 	});
 
@@ -62,7 +68,7 @@
 	}
 	function reset() {
 		scale = 1;
-		turn = 0;
+		turn = Math.round((Number(rotate) || 0) / 90) % 4;
 		x = y = 0;
 	}
 	function keys(e: KeyboardEvent) {
@@ -79,6 +85,8 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a zoom surface: wheel, drag, pinch; keys + - R 0) -->
 	<div
 		class="stage"
+		bind:clientWidth={W}
+		bind:clientHeight={H}
 		class:zoomed={scale > 1}
 		role="img"
 		aria-label={alt || 'Photo of the bill'}
@@ -91,14 +99,14 @@
 		ondblclick={() => (scale > 1 ? reset() : zoomBy(2))}
 		onkeydown={keys}
 	>
-		<img {src} {alt} draggable="false" style="transform: translate({x}px, {y}px) scale({scale}) rotate({turn * 90}deg)" />
+		<img {src} {alt} draggable="false" style="transform: translate({x}px, {y}px) scale({scale * fit}) rotate({turn * 90}deg)" />
 	</div>
 	<div class="tools" role="group" aria-label="Photo view">
 		<button onclick={() => zoomBy(0.8)} aria-label="Zoom out" title="Zoom out (−)" disabled={scale <= MIN}>−</button>
 		<span class="pct num" aria-live="polite">{Math.round(scale * 100)}%</span>
 		<button onclick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in (+)" disabled={scale >= MAX}>+</button>
 		<button onclick={() => (turn = (turn + 1) % 4)} aria-label="Rotate 90 degrees" title="Rotate 90° (R)">⟳</button>
-		<button onclick={reset} aria-label="Reset the view" title="Reset (0)" disabled={scale === 1 && turn === 0}>Reset</button>
+		<button onclick={reset} aria-label="Reset the view" title="Reset (0)" disabled={scale === 1 && turn === start}>Reset</button>
 	</div>
 </div>
 
@@ -106,13 +114,14 @@
 	.zi {
 		position: relative;
 		display: grid;
+		grid-template-rows: minmax(0, 1fr);
 		min-height: 0;
 		height: 100%;
 	}
+	/* the photo fills the whole area (no black bands around a small picture) */
 	.stage {
+		position: relative;
 		overflow: hidden;
-		display: grid;
-		place-items: center;
 		min-height: 0;
 		touch-action: none;
 		cursor: zoom-in;
@@ -129,8 +138,10 @@
 		outline-offset: 2px;
 	}
 	img {
-		max-width: 100%;
-		max-height: 100%;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		object-fit: contain;
 		transform-origin: center;
 		transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -150,9 +161,9 @@
 		backdrop-filter: blur(6px);
 	}
 	.tools button {
-		min-width: 32px;
-		height: 32px;
-		padding: 0 8px;
+		min-width: 30px;
+		height: 30px;
+		padding: 0 6px;
 		border-radius: 8px;
 		font-size: 16px;
 		font-weight: 600;
@@ -165,7 +176,7 @@
 		opacity: 0.4;
 	}
 	.pct {
-		min-width: 44px;
+		min-width: 38px;
 		text-align: center;
 		font-size: 12px;
 	}
