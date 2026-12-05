@@ -506,6 +506,13 @@
 		position: sticky;
 		top: 12px;
 	}
+	/* The open bill scrolls in its own panel of a fixed height, one screen: a taller bill made the page
+	   taller, and picking a shorter one shrank it, so the browser pulled the list up (bug #19/#25). */
+	.page.wide .viewer {
+		height: calc(100dvh - 24px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
 	ul {
 		list-style: none;
 		margin: 0;
