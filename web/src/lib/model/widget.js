@@ -309,7 +309,7 @@ function accountKey(t) {
 // ~/.local/state/omarchy/transactions-account-names.json) takes priority
 // over either when set. Not user-editable from the UI — see
 // transactionNameOverrides for the per-transaction rename feature that is.
-function accountOptions(transactions, cardOverviewsByLast4, accountNameOverrides) {
+function accountOptions(transactions, cardOverviewsByLast4, accountNameOverrides, accountNetworks) {
   var seen = {}
   var options = []
   for (var i = 0; i < transactions.length; i++) {
@@ -326,7 +326,8 @@ function accountOptions(transactions, cardOverviewsByLast4, accountNameOverrides
       fallback = savingsName(t.bank)
     }
     var name = accountDisplayName(fallback, t.last4, accountNameOverrides)
-    var parts = cardLabelParts(name, "", overview && overview.network)
+    // a closed (replaced) card has no overview: its network comes from the account (accountNetworks)
+    var parts = cardLabelParts(name, "", (overview && overview.network) || (accountNetworks && accountNetworks[t.bank + "|credit|" + t.last4]) || "")
     options.push({ key: key, label: accountChipText(t, cardOverviewsByLast4, accountNameOverrides), network: parts.network, bank: t.bank, accountType: t.accountType, last4: t.last4 })
   }
   // Cards with no settled transactions this cycle still deserve a filter

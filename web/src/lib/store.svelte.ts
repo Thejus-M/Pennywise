@@ -126,7 +126,7 @@ class Store {
 		return i === -1 ? 99 : i;
 	}
 	accountOptions: Any[] = $derived(
-		[...M.accountOptions(this.transactions, this.cardOverviews, this.accountNames)].sort(
+		[...M.accountOptions(this.transactions, this.cardOverviews, this.accountNames, this.snap?.accountNetworks ?? {})].sort(
 			(a: Any, b: Any) => this.bankRank(String(a.bank ?? '').toUpperCase()) - this.bankRank(String(b.bank ?? '').toUpperCase())
 		)
 	);
