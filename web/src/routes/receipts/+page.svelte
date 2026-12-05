@@ -14,7 +14,7 @@
 	import WaitingPhotos from '#lib/receipts/WaitingPhotos.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
 
-	type Tab = 'unmatched' | 'linked' | 'cash' | 'ignored' | 'photos' | 'all';
+	type Tab = 'unmatched' | 'owed' | 'nocat' | 'linked' | 'cash' | 'ignored' | 'photos' | 'all';
 	let tab = $state<Tab>(store.toLink > 0 ? 'unmatched' : 'all');
 	// The first tab once the data is in, so a cold load and an in-app visit
 	// open the same tab (QA R1-18). A tab the user picked stays.
@@ -24,8 +24,11 @@
 		tabSettled = true;
 		tab = store.toLink > 0 ? 'unmatched' : 'all';
 	});
+	// the three things bills are for first: link to a payment, money friends owe, a category
 	const tabs: [Tab, string][] = [
 		['unmatched', 'To link'],
+		['owed', 'Owed to me'],
+		['nocat', 'No category'],
 		['linked', 'Linked'],
 		['cash', 'Cash'],
 		['photos', 'With photos'],
@@ -33,9 +36,37 @@
 		['all', 'All']
 	];
 	// photos: bills with a product photo on a line (txdb item-photos)
-	const inTab = (r: any, t: Tab) => (t === 'all' ? true : t === 'photos' ? !!productLine(r) : r.state === t);
+	const inTab = (r: any, t: Tab) =>
+		t === 'all' ? true
+		: t === 'photos' ? !!productLine(r)
+		: t === 'owed' ? Number(r.split?.owed) > 0.005
+		: t === 'nocat' ? r.state !== 'ignored' && !r.category?.category
+		: r.state === t;
 	const count = (t: Tab) => store.receipts.filter((r: any) => inTab(r, t)).length;
-	const list = $derived(store.receipts.filter((r: any) => inTab(r, tab)));
+	// search: shop, the payment's name, any item, anyone the bill is split with
+	let q = $state('');
+	const hay = (r: any) =>
+		[r.merchant, r.platform, txnName(r), ...(r.items ?? []).map((i: any) => i.description), ...(r.split?.people ?? []).map((p: any) => p.person ?? p)]
+			.filter(Boolean).join(' ').toLowerCase();
+	const list = $derived.by(() => {
+		const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		return store.receipts.filter((r: any) => inTab(r, words.length ? 'all' : tab) && (!words.length || words.every((w) => hay(r).includes(w))));
+	});
+	// month groups, newest first: a long list folds to one line per month
+	const groups = $derived.by(() => {
+		const by = new Map<string, any[]>();
+		for (const r of list) {
+			const k = (r.date ?? '').slice(0, 7) || 'none';
+			if (!by.has(k)) by.set(k, []);
+			by.get(k)!.push(r);
+		}
+		return [...by.entries()]
+			.sort((a, b) => (a[0] === 'none' ? 1 : b[0] === 'none' ? -1 : b[0].localeCompare(a[0])))
+			.map(([k, rs]) => ({ key: k, label: k === 'none' ? 'No date' : M.monthLabel(k), rows: rs, total: rs.reduce((s: number, r: any) => s + (Number(r.total) || 0), 0) }));
+	});
+	let folded = $state<Record<string, boolean>>({});
+	// open by default: the newest month, every month while searching, and every month of a short list
+	const isOpen = (k: string, i: number) => (folded[k] === undefined ? !!q.trim() || i === 0 || list.length <= 20 : !folded[k]);
 	const selId = $derived(page.url.searchParams.get('id'));
 	const sel = $derived(selId ? store.receipts.find((r: any) => r.id === selId) : store.wide ? list[0] : null);
 	// Phone: opening a receipt adds a history entry, so Back closes it and
@@ -156,6 +187,9 @@
 		{/each}
 	{/if}
 
+	<div class="find">
+		<input type="search" bind:value={q} placeholder="Search shop, item or person" aria-label="Search receipts" />
+	</div>
 	<nav class="tabs" aria-label="Receipt groups">
 		{#each tabs as [t, label] (t)}
 			<button class:on={tab === t} use:press onclick={() => { tabSettled = true; tab = t; }}>{label} <span class="n">{count(t)}</span></button>
@@ -165,10 +199,19 @@
 	<div class="split" class:open={!!sel}>
 		<section class="card list" aria-label="Receipts">
 			{#if list.length === 0}
-				<p class="empty">{tab === 'unmatched' ? 'Every receipt is linked.' : 'No receipts here.'}</p>
+				<p class="empty">{q.trim() ? 'No bill matches.' : tab === 'unmatched' ? 'Every receipt is linked.' : 'No receipts here.'}</p>
 			{:else}
+				{#each groups as g, gi (g.key)}
+				{@const gOpen = isOpen(g.key, gi)}
+				<button class="month" aria-expanded={gOpen} onclick={() => (folded = { ...folded, [g.key]: gOpen })}>
+					<span class="chev" class:open={gOpen} aria-hidden="true">›</span>
+					<span class="ml">{g.label}</span>
+					<span class="mc">{g.rows.length} bill{g.rows.length === 1 ? '' : 's'}</span>
+					<span class="mt num">{r2(g.total)}</span>
+				</button>
+				{#if gOpen}
 				<ul>
-					{#each list as r (r.id)}
+					{#each g.rows as r (r.id)}
 						<li>
 							<button class:current={!clubbing && sel?.id === r.id} class:picked={clubbing && picked.includes(r.id)} aria-pressed={clubbing ? picked.includes(r.id) : undefined} onclick={() => (clubbing ? togglePick(r.id) : open(r.id))}>
 								{#if clubbing}<span class="tick" aria-hidden="true">{picked.includes(r.id) ? '✓' : ''}</span>{/if}
@@ -179,7 +222,7 @@
 								{/if}
 								<span class="info">
 									<span class="name">{r.merchant || txnName(r) || 'Receipt'}</span>
-									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.state === 'linked' && txnName(r) ? ' · ' + txnName(r) : ''}{r.pages?.length ? ` · ${r.pages.length + 1} images` : ''}{r.receivedState === 'waiting' ? ' · ' + M.receivedChip(r, store.today) : ''}{r.split ? ' · ' + M.billSplitLine(r.split) : ''}{r.needsReview ? ' · check' : ''}</span>
+									<span class="sub">{r.date ? M.formatDate(r.date) : 'No date'}{r.category?.category ? ' · ' + r.category.category : ''}{r.pages?.length ? ` · ${r.pages.length + 1} images` : ''}{r.receivedState === 'waiting' ? ' · ' + M.receivedChip(r, store.today) : ''}{r.split ? ' · ' + M.billSplitLine(r.split) : ''}{r.needsReview ? ' · check' : ''}</span>
 								</span>
 								<span class="right">
 									<span class="num">{r2(r.total)}</span>
@@ -189,6 +232,8 @@
 						</li>
 					{/each}
 				</ul>
+				{/if}
+				{/each}
 			{/if}
 		</section>
 		{#if sel}
@@ -202,6 +247,59 @@
 </main>
 
 <style>
+	.find {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--bg);
+		padding: 4px 0;
+	}
+	.find input {
+		width: 100%;
+		min-height: 40px;
+		padding: 0 14px;
+		border-radius: 12px;
+		border: 1px solid transparent;
+		background: var(--chip);
+		color: inherit;
+		font: inherit;
+	}
+	.find input:focus-visible {
+		outline: 2px solid var(--accent, currentColor);
+		outline-offset: 1px;
+	}
+	.month {
+		display: grid;
+		grid-template-columns: 14px 1fr auto auto;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
+		text-align: left;
+		font-weight: 600;
+	}
+	.month:hover {
+		background: var(--chip);
+	}
+	.chev {
+		display: inline-block;
+		transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.chev.open {
+		transform: rotate(90deg);
+	}
+	.mc {
+		color: var(--dim-2);
+		font-weight: 400;
+		font-size: 13px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev {
+			transition: none;
+		}
+	}
 	.page {
 		width: min(100%, 560px);
 		margin: 0 auto;
