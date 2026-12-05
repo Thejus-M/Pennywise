@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api } from '#lib/api.ts';
-	// One receipt: the photo (click to zoom), what was read from it, the
+	// One receipt: what was read from it (the photo opens from the header), the
 	// payment it is linked to, and what to do with it.
 	import { store, M } from '#lib/store.svelte.ts';
 	import { replay } from '#lib/motion.ts';
@@ -15,7 +15,19 @@
 
 	let { receipt, onclose }: { receipt: any; onclose?: () => void } = $props();
 
-	let zoom = $state(false);
+	// the photo: a small thumbnail in the header that opens large in a dialog
+	let photoDlg = $state<HTMLDialogElement>();
+	// More: a plain list of buttons in a <details>; it closes after a pick, on Escape and on a click outside
+	let moreEl = $state<HTMLDetailsElement>();
+	const closeMore = () => moreEl?.removeAttribute('open');
+	function moreKeys(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || !moreEl?.open) return;
+		closeMore();
+		moreEl.querySelector('summary')?.focus();
+	}
+	function outside(e: PointerEvent) {
+		if (moreEl?.open && !moreEl.contains(e.target as Node)) closeMore();
+	}
 	let editing = $state(false);
 	let rows = $state<BillRow[]>([]);
 	let head = $state({ merchant: '', date: '', total: '' });
@@ -84,9 +96,18 @@
 	}
 </script>
 
+<svelte:window onpointerdown={outside} onkeydown={moreKeys} />
+
 <article class="view">
 	<header>
-		<CatAvatar category={receipt.category?.category} amount={-1} size={40} />
+		{#if hasPhoto}
+			<button class="thumb" aria-label="Show the photo of the bill" onclick={() => photoDlg?.showModal()}>
+				<img src="/api/receipts/{receipt.id}/image?thumb=1" alt="" />
+				{#if images.length > 1}<span class="count">{images.length}</span>{/if}
+			</button>
+		{:else}
+			<CatAvatar category={receipt.category?.category} amount={-1} size={40} />
+		{/if}
 		<div class="ttl">
 			<h2>{title}</h2>
 			<span class="sub">{receipt.date ? M.formatDate(receipt.date) : 'No date'}{receipt.time ? ' · ' + M.formatClock(receipt.time) : ''}{receipt.platform ? ' · ' + receipt.platform : ''}</span>
@@ -112,20 +133,23 @@
 				<a class="btn split" href="/split/{splitId}" title="Who had which item, and who owes you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M15 14.2c2.6-.3 4.8 1.4 5.5 4.8" /></svg>{receipt.split ? 'Edit split' : 'Split'}</a>
 			{/if}
 			{#if receipt.category?.category}
-				<span class="cat" title={receipt.category.source === 'user' ? 'Your category' : 'Suggested from the bill and its time'}>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}{receipt.category.source === 'user' ? '' : ' (suggested)'}</span>
+				<span class="cat" class:suggested={receipt.category.source !== 'user'} title={receipt.category.source === 'user' ? 'Your category' : 'Suggested from the bill and its time'}>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}{receipt.category.source === 'user' ? '' : ' (suggested)'}</span>
 			{/if}
 			<span class="spacer"></span>
-			<details class="more">
+			<details class="more" bind:this={moreEl}>
 				<summary class="btn">More</summary>
-				<div class="menu" role="menu">
-					<button class="item" role="menuitem" onclick={startEdit}>Edit bill</button>
-					{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="item" role="menuitem" disabled={cropping} onclick={recrop}>{cropping ? 'Cropping…' : 'Re-crop item photos'}</button>{/if}
-					<a class="item" role="menuitem" href="/receipts?club={encodeURIComponent(receipt.id)}">Join another bill</a>
-					{#if canSplit && !receipt.split && store.cashewTracks}<a class="item" role="menuitem" href="/split/{splitId}?import=1">Import split from Cashew</a>{/if}
-					{#if receipt.pages?.length}<button class="item" role="menuitem" onclick={() => store.unclubReceipt(receipt.id)}>Unclub</button>{/if}
-					{#if receipt.state !== 'cash'}<button class="item" role="menuitem" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
-					{#if receipt.state !== 'ignored'}<button class="item" role="menuitem" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
-					<button class="item danger" role="menuitem" bind:this={removeBtn} onclick={remove}>{armed ? 'Click again to remove' : 'Remove'}</button>
+				<!-- each pick closes the list (a click bubbles up to here) -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<div class="menu" onclick={(e) => (e.target as Element).closest('.item') && closeMore()}>
+					<button class="item" onclick={startEdit}>Edit bill</button>
+					{#if (receipt.items ?? []).length && (receipt.storedPath || receipt.thumbPath || receipt.imageSaved)}<button class="item" disabled={cropping} onclick={recrop}>{cropping ? 'Cropping…' : 'Re-crop item photos'}</button>{/if}
+					<a class="item" href="/receipts?club={encodeURIComponent(receipt.id)}">Join another bill</a>
+					{#if canSplit && !receipt.split && store.cashewTracks}<a class="item" href="/split/{splitId}?import=1">Import split from Cashew</a>{/if}
+					{#if receipt.pages?.length}<button class="item" onclick={() => store.unclubReceipt(receipt.id)}>Unclub</button>{/if}
+					{#if receipt.state === 'unmatched' && !receipt.receivedState}<button class="item" title="Ask &quot;Received?&quot; a week after buying, or on the bill's delivery date" onclick={() => store.setOnline(receipt.id, 'on')}>Track the delivery</button>{/if}
+					{#if receipt.state !== 'cash'}<button class="item" onclick={() => store.receiptCash(receipt.id)}>Paid in cash</button>{/if}
+					{#if receipt.state !== 'ignored'}<button class="item" onclick={() => store.receiptIgnore(receipt.id)}>Not a bill</button>{/if}
+					<button class="item danger" bind:this={removeBtn} onclick={remove}>{armed ? 'Click again to remove' : 'Remove'}</button>
 				</div>
 			</details>
 		</div>
@@ -139,41 +163,40 @@
 	{/if}
 
 	{#if receipt.split?.people?.length}
-		<!-- who pays what, at a glance (bug #22) -->
-		<ul class="whopays" aria-label="Split">
-			<li><b>You</b> <span class="num">{r2(receipt.split.myShare)}</span></li>
-			{#each receipt.split.people as p (p.person)}
-				<li class:paid={p.settled}><b>{p.person}</b> <span class="num">{r2(p.share)}</span>{#if p.settled}<span class="ok">paid</span>{/if}</li>
-			{/each}
-			{#if Number(receipt.split.owed) > 0.005}<li class="owed">owed {r2(receipt.split.owed)}</li>{/if}
-		</ul>
+		{@const open = receipt.split.people.filter((p: any) => !p.settled)}
+		<!-- who pays what, in one line; each person and the Mark paid buttons are on the slip (bug #22) -->
+		<p class="whopays">
+			<span>Your share <b class="num">{r2(receipt.split.myShare)}</b></span>
+			<span>Split with {receipt.split.people.length}</span>
+			{#if Number(receipt.split.owed) > 0.005}<span class="owed">{open.length} owe you <b class="num">{r2(receipt.split.owed)}</b></span>{:else}<span class="ok">All paid back</span>{/if}
+		</p>
 	{/if}
 
-	{#if receipt.receivedState || receipt.state === 'unmatched'}
-		<!-- an online order not filed against a payment yet waits for its delivery here -->
+	{#if receipt.receivedState}
+		<!-- an online order waits for its delivery here; More has "Track the delivery" to start it -->
 		<ReceivedSect t={{ id: receipt.id, amount: -(Number(receipt.total) || 1), receivedState: receipt.receivedState, receiveBy: receipt.receiveBy, receivedBy: receipt.receivedBy }} bill={receipt} />
 	{/if}
 
 
-	<div class="body" class:nophoto={!hasPhoto}>
-		{#if hasPhoto}
-			<div class="photos">
-			<button class="photo" class:zoom onclick={() => (zoom = !zoom)} aria-label={zoom ? 'Zoom out' : 'Zoom in'}>
-				<img src="/api/receipts/{imageId}/image" alt="The receipt" loading="lazy" />
-			</button>
+	<dialog class="photo-dlg" bind:this={photoDlg} aria-label="Photo of the bill" onclick={(e) => e.target === photoDlg && photoDlg?.close()}>
+		<div class="dlg-bar">
 			{#if images.length > 1}
 				<div class="pages" role="group" aria-label="Images of this bill">
 					{#each images as id, i (id)}
-						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" title={i === 0 ? 'The main bill' : kindOf(id) === 'view' ? 'Another view of this order. Its items are not counted.' : 'A page of this bill'} onclick={() => (shown = i)}>
+						<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" aria-pressed={imageId === id} title={i === 0 ? 'The main bill' : kindOf(id) === 'view' ? 'Another view of this order. Its items are not counted.' : 'A page of this bill'} onclick={() => (shown = i)}>
 							<img src="/api/receipts/{id}/image?thumb=1" alt="" loading="lazy" />
 						</button>
 					{/each}
-					{#if imageId !== receipt.id}<span class="kind">{kindOf(imageId) === 'view' ? 'Another view of this order' : 'Page of this bill'}</span>{/if}
-					{#if imageId !== receipt.id}<button class="link-sm" title="This screenshot is a different order" onclick={() => { store.unclubReceipt(receipt.id, imageId); shown = 0; }}>Take this one out</button>{/if}
+					{#if imageId !== receipt.id}<span class="kind">{kindOf(imageId) === 'view' ? 'Another view of this order' : 'Page of this bill'}</span>
+						<button class="link-sm" title="This screenshot is a different order" onclick={() => { store.unclubReceipt(receipt.id, imageId); shown = 0; }}>Take this one out</button>{/if}
 				</div>
 			{/if}
-			</div>
-		{/if}
+			<span class="spacer"></span>
+			<button class="close hit" aria-label="Close" onclick={() => photoDlg?.close()}><Icon name="close" /></button>
+		</div>
+		<img class="big-photo" src="/api/receipts/{imageId}/image" alt="The bill" loading="lazy" />
+	</dialog>
+
 		<div class="read">
 			{#if editing}
 				<div class="head-fields">
@@ -183,7 +206,7 @@
 				</div>
 				<BillEditor bind:rows {receipt} target={Number(head.total) || null} saveLabel="Save changes" onsave={saveEdit} oncancel={() => (editing = false)} />
 			{:else if slip}
-				<BillSlip {receipt} noOriginal split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
+				<BillSlip {receipt} noOriginal full split={receipt.split ?? null} sid={splitId} day={txn?.date ?? receipt.date ?? ''} />
 			{:else}
 				<p class="sub">No items on this bill yet. Use Edit bill to type them.</p>
 				{#if receipt.split}
@@ -196,10 +219,9 @@
 			{/if}
 			<dl>
 				{#if editing || !slip}<dt class="b">Total</dt><dd class="num b">{r2(receipt.total)}</dd>{/if}
-				{#if receipt.paymentMethod}<dt>Paid by</dt><dd>{receipt.paymentMethod}</dd>{/if}
+				{#if receipt.paymentMethod && !slip}<dt>Paid by</dt><dd>{receipt.paymentMethod}</dd>{/if}
 				{#if receipt.orderId}<dt>Order</dt><dd>{receipt.orderId}</dd>{/if}
 				{#if receipt.deliveryDate}<dt>Delivery</dt><dd>{M.formatDate(receipt.deliveryDate)}</dd>{/if}
-				{#if receipt.category?.category}<dt>Category</dt><dd>{receipt.category.category}{receipt.category.subcategory ? ' › ' + receipt.category.subcategory : ''}</dd>{/if}
 			</dl>
 			{#if notes.length > 0}
 				<ul class="warn">
@@ -207,10 +229,14 @@
 				</ul>
 			{/if}
 		</div>
-	</div>
 </article>
 
 <style>
+	.cat.suggested {
+		background: none;
+		box-shadow: inset 0 0 0 1px var(--chip);
+		color: var(--dim-1);
+	}
 	.cat {
 		display: inline-flex;
 		align-items: center;
@@ -261,41 +287,92 @@
 		text-decoration: none;
 	}
 	.more .item:hover,
-	.more .item:focus-visible {
+	.more .item:focus-visible,
+	.more summary:focus-visible {
 		background: var(--chip);
 	}
 	.more .item.danger {
 		color: var(--debit);
 	}
 	.whopays {
-		list-style: none;
 		margin: 0;
-		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.whopays li {
-		display: inline-flex;
-		gap: 6px;
-		align-items: center;
-		padding: 6px 10px;
-		border-radius: 10px;
-		background: var(--chip);
+		gap: 4px 16px;
 		font-size: 13px;
+		color: var(--dim-1);
 	}
-	.whopays li.paid {
-		opacity: 0.6;
+	.whopays b {
+		color: var(--fg);
+		font-weight: 600;
+	}
+	.whopays .owed b {
+		color: var(--debit);
 	}
 	.whopays .ok {
 		color: var(--credit);
 	}
-	.whopays .owed {
-		background: transparent;
-		color: var(--dim-2);
+	.thumb {
+		position: relative;
+		flex: none;
+		width: 40px;
+		height: 52px;
+		padding: 0;
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--sunken);
+		cursor: zoom-in;
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+	.thumb .count {
+		position: absolute;
+		right: 2px;
+		bottom: 2px;
+		padding: 0 4px;
+		border-radius: 6px;
+		background: rgb(0 0 0 / 0.7);
+		color: #fff;
+		font-size: 10px;
+		font-weight: 600;
+	}
+	.photo-dlg {
+		width: min(960px, calc(100vw - 32px));
+		max-height: calc(100dvh - 32px);
+		padding: 0;
+		border: 0;
+		border-radius: 12px;
+		background: var(--surface);
+		color: var(--fg);
+		overflow: auto;
+	}
+	.photo-dlg::backdrop {
+		background: rgb(0 0 0 / 0.75);
+	}
+	.photo-dlg[open] {
+		animation: pop 180ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.dlg-bar {
+		position: sticky;
+		top: 0;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px;
+		background: var(--surface);
+	}
+	.big-photo {
+		display: block;
+		max-width: 100%;
+		margin: 0 auto;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.more .menu {
+		.more .menu,
+		.photo-dlg[open] {
 			animation: none;
 		}
 	}
@@ -316,12 +393,17 @@
 		min-width: 0;
 		display: grid;
 	}
+	/* two lines before it cuts: a long shop name stays readable on a phone */
 	h2 {
 		margin: 0;
 		font-size: 17px;
+		line-height: 1.3;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow-wrap: anywhere;
 	}
 	.sub {
 		font-size: 12px;
@@ -437,20 +519,6 @@
 		flex: none;
 		white-space: nowrap;
 	}
-	.body {
-		display: grid;
-		grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-		gap: 16px;
-		align-items: start;
-	}
-	.body.nophoto {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.photos {
-		display: grid;
-		gap: 8px;
-		min-width: 0;
-	}
 	.pages {
 		display: flex;
 		flex-wrap: wrap;
@@ -483,35 +551,6 @@
 		color: var(--dim-2);
 		font-size: 12px;
 		font-weight: 600;
-	}
-	.photo {
-		display: block;
-		padding: 0;
-		border-radius: 12px;
-		overflow: hidden;
-		background: var(--sunken);
-		cursor: zoom-in;
-		max-height: 520px;
-		overflow-y: auto;
-	}
-	.photo img {
-		display: block;
-		width: 100%;
-	}
-	.photo.zoom {
-		position: fixed;
-		inset: 24px;
-		z-index: 60;
-		max-height: none;
-		cursor: zoom-out;
-		box-shadow: var(--elev);
-		display: grid;
-		place-items: start center;
-		background: rgb(0 0 0 / 0.85);
-	}
-	.photo.zoom img {
-		width: auto;
-		max-width: 100%;
 	}
 	.head-fields {
 		display: grid;
@@ -564,13 +603,5 @@
 		background: color-mix(in srgb, var(--pending) 12%, transparent);
 		color: var(--pending);
 		font-size: 12px;
-	}
-	@media (max-width: 899px) {
-		.body {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.photo {
-			max-height: 360px;
-		}
 	}
 </style>
