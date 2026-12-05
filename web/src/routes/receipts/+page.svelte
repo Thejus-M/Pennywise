@@ -13,6 +13,7 @@
 	import BillMachine from '#lib/receipts/BillMachine.svelte';
 	import WaitingPhotos from '#lib/receipts/WaitingPhotos.svelte';
 	import CatAvatar from '#lib/ui/CatAvatar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	type Tab = 'unmatched' | 'owed' | 'nocat' | 'linked' | 'cash' | 'ignored' | 'photos' | 'all';
 	let tab = $state<Tab>(store.toLink > 0 ? 'unmatched' : 'all');
@@ -134,18 +135,22 @@
 <main class="page" class:wide={store.wide}>
 	{#if !store.wide}<Header back />{/if}
 	<header class="top">
-		<div>
-			<h1>Receipts</h1>
-			<p class="lead">Photos of shop bills. Link each one to the payment it was for.</p>
-		</div>
+		<h1>Receipts</h1>
 		<div class="add">
 			<input bind:this={fileEl} type="file" accept="image/*" multiple hidden onchange={add} />
-			<button class="btn" class:on={clubbing} use:press title="Make the screenshots of one order into one bill" onclick={() => { clubbing = !clubbing; picked = []; }}>{clubbing ? 'Cancel' : 'Club bills'}</button>
-			<button class="btn primary" use:press onclick={() => fileEl?.click()}>Add receipt</button>
+			<WaitingPhotos />
+			<button class="icon-btn" class:on={clubbing} use:press aria-pressed={clubbing}
+				aria-label={clubbing ? 'Stop clubbing bills' : 'Club bills: make the screenshots of one order into one bill'}
+				title={clubbing ? 'Cancel' : 'Club bills: make the screenshots of one order into one bill'}
+				onclick={() => { clubbing = !clubbing; picked = []; }}>
+				<Icon name={clubbing ? 'close' : 'layers'} size={20} />
+			</button>
+			<button class="icon-btn primary" use:press aria-label="Add receipt" title="Add receipt" onclick={() => fileEl?.click()}>
+				<Icon name="plus" size={20} />
+			</button>
 		</div>
+		<p class="lead">Photos of shop bills. Link each one to the payment it was for.</p>
 	</header>
-
-	<WaitingPhotos />
 	{#if store.scanning || (scanLines.length && !machineHidden)}
 		<BillMachine lines={scanLines} scanning={store.scanning} onclose={() => (machineHidden = true)} />
 	{:else if reader && !reader.reader}
@@ -179,9 +184,10 @@
 				<div class="ask">
 					<span><b>Same order?</b> <span class="sub">{c.why === 'same order id' ? 'Both show the same order id.' : 'Taken minutes apart, and one is not complete.'}</span></span>
 					<span class="acts">
-						<button class="btn primary" title="Pages of one bill: the items of both count" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'page'); open(c.mainId); }}>Part of the same bill</button>
-						<button class="btn" title="The same order seen another way, for example the app's order screen. It adds details. Its items count once." onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'view'); open(c.mainId); }}>Another view of it</button>
-						<button class="btn" onclick={() => store.notSameOrder(c.mainId, c.pageId)}>Not the same</button>
+						<!-- three equal icon buttons with a short word: they line up at any width -->
+						<button class="pick primary" title="Pages of one bill: the items of both count" onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'page'); open(c.mainId); }}><Icon name="layers" size={18} />Same bill</button>
+						<button class="pick" title="The same order seen another way, for example the app's order screen. It adds details. Its items count once." onclick={() => { store.clubReceipts(c.mainId, [c.pageId], 'view'); open(c.mainId); }}><Icon name="photos" size={18} />Another view</button>
+						<button class="pick" title="These are two different orders" onclick={() => store.notSameOrder(c.mainId, c.pageId)}><Icon name="close" size={18} />Not the same</button>
 					</span>
 				</div>
 			</section>
@@ -313,11 +319,35 @@
 		max-width: var(--page-max);
 		padding: var(--s-4) 28px var(--s-8);
 	}
+	/* title and its icon actions on one line, the help text under them at full width */
 	.top {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 12px;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		column-gap: 12px;
+		row-gap: 2px;
+	}
+	.top .lead {
+		grid-column: 1 / -1;
+	}
+	.icon-btn {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
+		background: var(--chip);
+	}
+	.icon-btn.primary {
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	.icon-btn.on {
+		background: var(--row-selected);
+	}
+	.icon-btn:focus-visible {
+		outline: 2px solid var(--accent, currentColor);
+		outline-offset: 2px;
 	}
 	h1 {
 		margin: 0;
@@ -340,9 +370,6 @@
 		background: var(--accent-container);
 		color: var(--accent-text);
 	}
-	.add .btn {
-		white-space: nowrap;
-	}
 	.btn:disabled {
 		opacity: 0.45;
 	}
@@ -351,6 +378,7 @@
 	}
 	.add {
 		display: flex;
+		align-items: center;
 		gap: 8px;
 	}
 	.scan {
@@ -436,9 +464,33 @@
 		font-size: 13px;
 	}
 	.same .acts {
-		display: flex;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 8px;
-		flex-wrap: wrap;
+		width: 100%;
+	}
+	.page.wide .same .acts {
+		width: auto;
+		min-width: 420px;
+	}
+	.pick {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		padding: 10px 6px;
+		border-radius: 12px;
+		background: var(--chip);
+		font-size: 13px;
+		font-weight: 600;
+		text-align: center;
+	}
+	.pick.primary {
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	.pick:focus-visible {
+		outline: 2px solid var(--accent, currentColor);
+		outline-offset: 2px;
 	}
 	.tick {
 		width: 22px;

@@ -5,6 +5,7 @@
 	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { api } from '#lib/api.ts';
 	import { store } from '#lib/store.svelte.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	let photos = $state<any[]>([]);
 	let busy = $state(false);
@@ -68,8 +69,12 @@
 </script>
 
 {#if photos.length}
-	<button class="btn waiting" onclick={openGrid} aria-haspopup="dialog">
-		{#if store.scanning}Reading {photos.length}…{:else}{photos.length} {photos.length === 1 ? 'photo' : 'photos'} to read{/if}
+	<!-- an icon with the count, in the page header beside the other actions -->
+	<button class="icon-btn waiting" class:busy={store.scanning} onclick={openGrid} aria-haspopup="dialog"
+		aria-label={store.scanning ? `Reading ${photos.length} photos` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} to read`}
+		title={store.scanning ? `Reading ${photos.length} photos…` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} to read`}>
+		<Icon name="photos" size={20} />
+		<span class="badge num">{photos.length > 99 ? '99+' : photos.length}</span>
 	</button>
 {/if}
 
@@ -125,8 +130,42 @@
 	.bad {
 		color: var(--debit);
 	}
-	.waiting {
-		justify-self: start;
+	.icon-btn {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
+		background: var(--chip);
+	}
+	.icon-btn:focus-visible {
+		outline: 2px solid var(--accent, currentColor);
+		outline-offset: 2px;
+	}
+	.badge {
+		position: absolute;
+		top: -5px;
+		right: -5px;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		border-radius: 999px;
+		display: grid;
+		place-items: center;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+		background: var(--accent-container);
+		color: var(--accent-text);
+	}
+	.waiting.busy .badge {
+		animation: pulse 1.2s ease-in-out infinite;
+	}
+	@keyframes pulse {
+		50% {
+			opacity: 0.5;
+		}
 	}
 	dialog.photos {
 		width: min(100vw - 24px, 1100px);
