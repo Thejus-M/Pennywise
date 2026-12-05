@@ -17,7 +17,8 @@
 	// readonly: the slip only shows the bill (the row panel). Edits happen in the view-bill page.
 	// split (the bill view): who had each item, printed under it, and who owes what under the total.
 	// `sid` is what the split is saved against (the payment, or the bill until it is linked).
-	let { receipt, readonly = false, split = null, sid = '', day = '', noOriginal = false }: { receipt: any; readonly?: boolean; split?: any; sid?: string; day?: string; noOriginal?: boolean } = $props();
+	// full (the bill view only): a long bill folds after FOLD items, and the tax and charge lines sit under the total as info.
+	let { receipt, readonly = false, split = null, sid = '', day = '', noOriginal = false, full = false }: { receipt: any; readonly?: boolean; split?: any; sid?: string; day?: string; noOriginal?: boolean; full?: boolean } = $props();
 	const order = $derived<string[]>(['You', ...((split?.detail?.people as string[]) ?? (split?.people ?? []).map((p: any) => p.person))]);
 	// A person picked (an avatar on a line or in the list): their lines light up with their part.
 	let focus = $state<string | null>(null);
@@ -31,13 +32,20 @@
 	const orderLook = $derived(products.length === 1 && !!products[0].photo);
 	// the slip rows: every line, less the product the order card shows
 	const rowItems = $derived(orderLook ? items.filter((i: any) => i !== products[0]) : items);
+	const FOLD = 8;
+	let unfolded = $state(false);
+	const folds = $derived(full && rowItems.length > FOLD + 1);
+	const shownItems = $derived(folds && !unfolded ? rowItems.slice(0, FOLD) : rowItems);
+	// an item's own category, only when it differs from the bill's
+	const billCat = $derived(receipt.category?.category ?? '');
+	const ownCat = (it: any): string => (it.category?.category && it.category.category !== billCat ? it.category.category : '');
 	const s = $derived(slipLines(receipt));
 	// Hero: the first time a bill is opened in this visit, it prints out:
 	// the paper unrolls from the torn edge, the lines tick in one by one
 	// (capped), the rules draw, the total counts up, the worked-out tags pop.
 	const print = firstTime('slip:' + untrack(() => receipt.id));
 	const totalValue = $derived(Number(s.printed ?? receipt.total) || 0);
-	const lastStep = $derived(Math.min(items.length, 10) + Math.min(s.lines.length, 6));
+	const lastStep = $derived(Math.min(shownItems.length, 10) + (full ? 0 : Math.min(s.lines.length, 6)));
 	const r = (n: number | null | undefined) => (n == null ? '' : (n < 0 ? '-' : '') + '₹' + M.formatGrouped(Math.abs(Number(n))));
 	/** 2, 0.486, 1.098: whole counts plain, weights to three places at most. */
 	const qtyText = (q: number) => (Number.isInteger(q) ? String(q) : String(Math.round(q * 1000) / 1000));
@@ -78,32 +86,36 @@
 			</span>
 		</div>
 	{/if}
-	<div class="rows">
-		{#each rowItems as it, i (i)}
+	<div class="items">
+		{#each shownItems as it, i (i)}
 			{@const q = Number(it.qty)}
 			{@const rate = it.rate != null ? Number(it.rate) : q ? (Number(it.amount) || 0) / q : null}
 			{@const disc = M.itemDiscount(it)}
 			{@const who = whoOf(it)}
 			{@const mine = focus ? who.find((x: any) => x.name === focus) : null}
-			<span class="d" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
-				<span class="name">{#if it.photo && receipt.id}<ItemPhoto receiptId={receipt.id} line={it.line} alt={it.description} zoom />{/if}{it.description || it.name || 'Item'}</span>
-				{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
-				{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
-			</span>
-			<span class="a" class:off={disc?.free} class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">{disc?.free ? 'free' : r(it.amount)}</span>
-			{#if who.length}
-				<span class="who" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
-					<span class="avs">
-						{#each who.slice(0, who.length > 4 ? 3 : 4) as x (x.name)}<button type="button" class="pc" class:on={focus === x.name} style="background:{splitColor(x.name, order)}" title="{x.name}: {r(x.amount)}" aria-label="{x.name}: {r(x.amount)}" onclick={() => pick(x.name)}>{x.name === 'You' ? 'Y' : personInitials(x.name)}</button>{/each}
-						{#if who.length > 4}<span class="pc more" title={who.slice(3).map((x: any) => `${x.name}: ${r(x.amount)}`).join('\n')}>+{who.length - 3}</span>{/if}
-					</span>
-					<span class="bar" aria-hidden="true">{#each who as x (x.name)}<i class:lit={focus === x.name} class:fade={focus && focus !== x.name} style="flex:{x.amount};background:{splitColor(x.name, order)}"></i>{/each}</span>
-					<span class="part">{#if mine}{focus === 'You' ? 'yours' : focus?.split(' ')[0]} {r(mine.amount)}{:else if who.length === 1}{who[0].name === 'You' ? 'yours' : who[0].name.split(' ')[0]}{:else}shared by {who.length}{/if}</span>
+			{@const cat = ownCat(it)}
+			<!-- one line: name (and its own category), then quantity, who had it, the amount; it wraps only when narrow -->
+			<div class="it" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
+				<span class="name">{#if it.photo && receipt.id}<ItemPhoto receiptId={receipt.id} line={it.line} alt={it.description} zoom />{/if}{it.description || it.name || 'Item'}{#if cat}<span class="icat" title="This item's category">{cat}</span>{/if}</span>
+				<span class="end">
+					{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
+					{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
+					{#if mine}<span class="part">{focus === 'You' ? 'yours' : focus?.split(' ')[0]} {r(mine.amount)}</span>{/if}
+					{#if who.length}
+						<span class="avs" title={who.map((x: any) => `${x.name}: ${r(x.amount)}`).join('\n')}>
+							{#each who.slice(0, who.length > 4 ? 3 : 4) as x (x.name)}<button type="button" class="pc" class:on={focus === x.name} style="background:{splitColor(x.name, order)}" aria-label="{x.name}: {r(x.amount)}" aria-pressed={focus === x.name} onclick={() => pick(x.name)}>{x.name === 'You' ? 'Y' : personInitials(x.name)}</button>{/each}
+							{#if who.length > 4}<span class="pc more">+{who.length - 3}</span>{/if}
+						</span>
+					{/if}
+					<span class="a" class:off={disc?.free}>{disc?.free ? 'free' : r(it.amount)}</span>
 				</span>
-			{/if}
+			</div>
 		{/each}
+		{#if folds}
+			<button type="button" class="more-items" aria-expanded={unfolded} onclick={() => (unfolded = !unfolded)}>{unfolded ? 'Show fewer items' : `Show all ${rowItems.length} items`}</button>
+		{/if}
 	</div>
-	{#if s.lines.length}
+	{#if s.lines.length && !full}
 		<div class="rule thin"></div>
 		<div class="rows extra">
 			{#each s.lines as l, i (i)}
@@ -119,6 +131,14 @@
 		<span class="d">Total</span>
 		{#if print}<span class="a" use:countUp={{ value: totalValue, format: r }}></span>{:else}<span class="a">{r(s.printed ?? receipt.total)}</span>{/if}
 	</div>
+	{#if s.lines.length && full}
+		<!-- the bill's own lines (subtotal, discount, tax, round off) as info under the total -->
+		<ul class="info" aria-label="Bill lines">
+			{#each s.lines as l, i (i)}
+				<li>{l.label} <span class="num">{l.note === 'free' ? 'free' : r(l.amount)}</span>{#if l.note && l.note !== 'free'}<small>{' ' + l.note}</small>{/if}{#if l.workedOut}<span class="wo" title="Worked out by pennywise so the bill adds up">worked out</span>{/if}</li>
+			{/each}
+		</ul>
+	{/if}
 	{#if split}
 		<!-- the split, printed under the total: who owes what, and what to do about it -->
 		<div class="rule"></div>
@@ -215,14 +235,73 @@
 		min-width: 0;
 		line-height: 1.35;
 	}
+	.items {
+		display: grid;
+		gap: 8px;
+	}
+	.it {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 12px;
+		row-gap: 2px;
+		line-height: 1.35;
+		transition: opacity 0.15s;
+	}
 	.name {
-		display: block;
+		flex: 1 1 14em;
+		min-width: 0;
+	}
+	.end {
+		flex: none;
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.end .a {
+		min-width: 6ch;
+	}
+	.icat {
+		display: inline-block;
+		margin-left: 8px;
+		padding: 0 8px;
+		border-radius: 8px;
+		background: var(--chip);
+		color: var(--dim-1);
+		font-size: 11px;
+		vertical-align: 1px;
+	}
+	.more-items {
+		justify-self: start;
+		min-height: 32px;
+		padding: 0 12px;
+		border-radius: 8px;
+		background: var(--chip);
+		color: var(--fg);
+		font-size: 12px;
+		font-weight: 600;
+	}
+	.more-items:hover {
+		background: var(--chip-hover);
+	}
+	.info {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		font-size: 12px;
+		color: var(--dim-2);
+	}
+	.info .num {
+		font-family: var(--mono);
+		color: var(--dim-1);
 	}
 	/* Quantity x price under the item name: same font as the name, figures
 	   in fixed-width digits, so it lines up with the name above it. */
 	.qty {
-		display: block;
-		margin-top: 1px;
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0;
@@ -307,14 +386,6 @@
 		border: 0;
 	}
 	/* ---- the split on the bill ---- */
-	.who {
-		grid-column: 1 / -1;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-top: -4px;
-		transition: opacity 0.15s;
-	}
 	.dim {
 		opacity: 0.35;
 		transition: opacity 0.15s;
@@ -354,24 +425,7 @@
 		color: var(--dim-1);
 		cursor: default;
 	}
-	.bar {
-		flex: 1;
-		display: flex;
-		gap: 1px;
-		height: 3px;
-		min-width: 24px;
-		border-radius: 4px;
-		overflow: hidden;
-	}
-	.bar i {
-		min-width: 2px;
-		transition: opacity 0.15s;
-	}
-	.bar i.fade {
-		opacity: 0.25;
-	}
 	.part {
-		flex: none;
 		font-size: 11px;
 		color: var(--dim-2);
 		font-variant-numeric: tabular-nums;
@@ -450,9 +504,9 @@
 	.print .head {
 		animation: tick-in var(--t-slow) var(--ease-out) 60ms both;
 	}
+	.print .it,
 	.print .rows .d,
-	.print .rows .a,
-	.print .rows .who {
+	.print .rows .a {
 		animation: tick-in 280ms var(--ease-out) both;
 		animation-delay: calc(140ms + var(--i, 0) * 34ms);
 	}
@@ -469,6 +523,7 @@
 		animation: tag-pop 320ms var(--ease-settle) both;
 		animation-delay: calc(260ms + var(--n, 0) * 34ms);
 	}
+	.print .info,
 	.print .foot,
 	.print .gap,
 	.print .doubt {
