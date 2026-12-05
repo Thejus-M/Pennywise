@@ -84,6 +84,10 @@ class Store {
 	txnNotes: Record<string, string> = $derived(this.snap?.txnNotes ?? {});
 	categories: Any[] = $derived(this.snap?.receiptCategories ?? []);
 	balances: Any[] = $derived(this.snap?.balances ?? []);
+	/** accountId → first date, for accounts read in full (fetch --all); empty when only recent rows were read. */
+	historyFrom: Record<string, string> = $derived(
+		Object.fromEntries((this.snap?.accounts ?? []).filter((a: Any) => a.historyFrom).map((a: Any) => [a.id, a.historyFrom]))
+	);
 	lastFetched: Record<string, string> = $derived(this.snap?.lastFetched ?? {});
 	/** accountId → { problems, firstDate }: running balances that do not add up. */
 	balanceChecks: Record<string, Any> = $derived(this.snap?.balanceChecks ?? {});

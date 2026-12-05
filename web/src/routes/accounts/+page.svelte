@@ -20,6 +20,11 @@
 	let arranging = $state(false);
 	const accountsOf = (txdb: string) => store.balances.filter((x: any) => x.bank === txdb && x.accountType !== 'credit');
 	const cardsOf = (txdb: string) => store.cardList.filter((c: any) => c.bank === txdb);
+	// "Full history since 30 Nov 2024" once a fetch --all read the account to its first row.
+	const fullSince = (id: string) => {
+		const d = store.historyFrom[id];
+		return d ? 'Full history since ' + new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+	};
 	// The fetcher's status line in the product's words: the result, and the
 	// count of each warning (balance mismatches, …), never file paths.
 	function summary(msg: string): string {
@@ -87,7 +92,7 @@
 						{#each lines.length ? lines : [{ id: b.id, label: b.configured ? 'No accounts read yet' : 'Not set up', amount: '', word: '', tone: '', lockable: false }] as l, i (l.id)}
 							<tr class:first={i === 0}>
 								<td>{#if i === 0}<span class="bk">{#if arranging}{@render arrows(b)}{/if}<BankMark bank={b.txdb} size={14} /><b>{b.label}</b><span class="sub">{b.login === 'qr' ? 'QR' : 'OTP'}</span></span>{/if}</td>
-								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}</td>
+								<td class="sub">{l.label}{#if l.lockable}<AccountLock accountId={l.id} />{/if}{#if fullSince(l.id)}<span class="hist">{fullSince(l.id)}</span>{/if}</td>
 								<td class="r" class:debit={l.tone === 'debit'} class:credit={l.tone === 'credit'}>{#if l.amount}<span class="num" class:bal={l.lockable}>{l.amount}</span>{/if}{#if l.word}<span class="sub gap">{l.word}</span>{/if}</td>
 								<td>{#if l.lockable}<Sparkline accountId={l.id} />{/if}</td>
 								<td>{#if i === 0}<span class="st {f}"><span class="dot"></span>{store.running === b.id ? 'fetching now' : ago(store.lastFetched[b.txdb], store.now)}</span>{/if}</td>
@@ -144,13 +149,13 @@
 					{/if}
 					<ul>
 						{#each accountsOf(b.txdb) as a (a.accountId)}
-							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} /></span><span class="num bal">{rupees(a.balance)}</span></li>
+							<li><span>Savings ••{a.last4} <AccountLock accountId={a.accountId} />{#if fullSince(a.accountId)}<span class="hist">{fullSince(a.accountId)}</span>{/if}</span><span class="num bal">{rupees(a.balance)}</span></li>
 							<li class="spark-line"><span class="sub">90 days</span><Sparkline accountId={a.accountId} width={180} /></li>
 						{/each}
 						{#each cardsOf(b.txdb) as c (c.last4)}
 							{@const p = M.billParts(c)}
 							<li>
-								<span>Card ••{c.last4}</span>
+								<span>Card ••{c.last4}{#if fullSince(c.accountId)}<span class="hist">{fullSince(c.accountId)}</span>{/if}</span>
 								<span class:debit={p.payNow > 0 && !p.inCredit} class:credit={p.inCredit}>
 									{#if p.inCredit}<span class="num">+{whole(Math.abs(p.payNow))}</span>{:else if p.payNow > 0}<span class="num">{whole(p.payNow)}</span> due{:else}no dues{/if}
 								</span>
@@ -165,6 +170,12 @@
 </main>
 
 <style>
+	.hist {
+		display: block;
+		font-size: 0.75rem;
+		color: var(--muted, currentColor);
+		opacity: 0.8;
+	}
 	.page {
 		width: min(100%, 560px);
 		margin: 0 auto;
