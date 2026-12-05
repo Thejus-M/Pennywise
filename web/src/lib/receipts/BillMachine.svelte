@@ -34,6 +34,17 @@
 	);
 	const pct = $derived(shown ? Math.round(shown.progress * 100) : 0);
 	const text = $derived(raw ? [shown?.bill ? billText(shown.bill) : '', scan.log.join('\n')].filter(Boolean).join('\n\nReader output:\n\n') : '');
+	// follow the newest printed line, unless the reader scrolled up to look at an earlier one
+	let paperEl = $state<HTMLDivElement>();
+	let pinned = true;
+	function onPaperScroll() {
+		if (!paperEl) return;
+		pinned = paperEl.scrollHeight - paperEl.scrollTop - paperEl.clientHeight < 24;
+	}
+	$effect(() => {
+		void shown?.bill;
+		if (live && pinned && paperEl) requestAnimationFrame(() => paperEl && (paperEl.scrollTop = paperEl.scrollHeight));
+	});
 </script>
 
 <section class="machine" class:live class:failed={shown?.stage === 'failed'} aria-label="Receipt reader">
@@ -69,7 +80,8 @@
 	{#if raw}
 		<pre class="raw">{text || 'No output yet.'}</pre>
 	{:else if shown?.bill}
-		<div class="paper" class:streaming={live}>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scroll area must take keyboard focus to scroll) -->
+		<div class="paper" class:streaming={live} bind:this={paperEl} onscroll={onPaperScroll} role="region" tabindex="0" aria-label="The bill being read">
 			{#key shown.name}
 				<div class="feed"><BillSlip receipt={shown.bill} readonly noOriginal /></div>
 			{/key}
@@ -228,10 +240,13 @@
 	.s-model .dot {
 		background: var(--accent);
 	}
+	/* The whole bill can be scrolled up and down (bug #39); it follows the newest line while printing. */
 	.paper {
 		padding: 0 28px 16px;
 		margin-top: -2px;
-		overflow: hidden;
+		max-height: 60dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	/* The bill slides out of the slot once, then grows as lines arrive. */
 	.feed {

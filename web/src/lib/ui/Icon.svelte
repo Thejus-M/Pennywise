@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The few UI icons, drawn in the same stroke as the rail icons.
-	let { name, size = 18 }: { name: 'left' | 'right' | 'down' | 'up' | 'close' | 'check' | 'pencil' | 'plane' | 'alert' | 'plus' | 'photos' | 'layers'; size?: number } = $props();
+	let { name, size = 18 }: { name: 'left' | 'right' | 'down' | 'up' | 'close' | 'check' | 'pencil' | 'plane' | 'alert' | 'plus' | 'photos' | 'layers' | 'compare'; size?: number } = $props();
 	const paths = {
 		left: 'M15 5l-7 7 7 7',
 		right: 'M9 5l7 7-7 7',
@@ -13,7 +13,8 @@
 		alert: 'M10.3 4.1 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
 		plus: 'M12 5v14M5 12h14',
 		photos: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l4.5-4.5 4 4 3-3L20 17M15 9.5h.01',
-		layers: 'M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5'
+		layers: 'M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5',
+		compare: 'M4 5h6v14H4zM14 5h6v14h-6z'
 	};
 </script>
 

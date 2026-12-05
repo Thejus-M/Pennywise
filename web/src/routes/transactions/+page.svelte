@@ -31,6 +31,12 @@
 		const got = queryToFilter(new URLSearchParams(url.search), M.defaultFilter(), store.accountOptions.map((o: any) => o.key));
 		if (got) store.useUrlFilter(got.filter, got.category, got.subcategory);
 		q = store.filter.q ?? '';
+		// ?open=<id>: a link to one payment (store.openTransaction): open its row and scroll to it
+		const open = url.searchParams.get('open');
+		if (open) {
+			store.openId = open;
+			store.jumpId = open;
+		}
 		written = null;
 		navTick++;
 		urlReady = true;

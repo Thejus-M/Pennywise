@@ -40,6 +40,7 @@
 		setOptions: (o: any) => void;
 		measureElement: (el: Element | null) => void;
 		getTotalSize: () => number;
+		scrollToIndex: (i: number, o?: { align?: 'start' | 'center' | 'end' | 'auto' }) => void;
 		getVirtualItems: () => { key: string | number | bigint; index: number; start: number }[];
 	}>;
 	// The mode is fixed for the life of the list (the page passes a stable scroller).
@@ -57,6 +58,25 @@
 		const scrollMargin = scroller ? 0 : margin;
 		const list = rows;
 		get(virtualizer).setOptions({ ...get(virtualizer).options, count, scrollMargin, getItemKey: (i: number) => list[i]?.id ?? i });
+	});
+
+	// "Open this payment" from anywhere (store.openTransaction): bring its row to the middle and flash it
+	// once. The list is virtual, so the row is not in the page until it is scrolled to (bug #36).
+	const isRow = (r: any, id: string) => r && (r.id === id || r.outId === id || r.inId === id || r.out?.id === id || r.in?.id === id);
+	$effect(() => {
+		const id = store.jumpId;
+		const list = rows;
+		if (!id || !list.length) return;
+		const i = list.findIndex((r: any) => isRow(r, id));
+		if (i < 0) return;
+		store.jumpId = null;
+		get(virtualizer).scrollToIndex(i, { align: 'center' });
+		setTimeout(() => {
+			const el = listEl?.querySelector(`.item[data-index="${i}"]`) as HTMLElement | null;
+			// the open row grows after the first scroll (its panel opens): bring its top into view again
+			el?.scrollIntoView({ block: store.wide ? 'nearest' : 'start' });
+			el?.animate([{ background: 'var(--row-selected)' }, { background: 'transparent' }], { duration: 1400, easing: 'ease-out' });
+		}, 350);
 	});
 
 	// Page-scroll mode: where the list starts. Measured again (at most once a
@@ -167,5 +187,8 @@
 	.link {
 		color: var(--accent-text);
 		font-weight: 600;
+	}
+	.item {
+		scroll-margin-top: 72px; /* room for the top bar when a row is scrolled into view */
 	}
 </style>

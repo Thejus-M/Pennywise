@@ -1,3 +1,4 @@
+import { goto } from '$app/navigation';
 // App state: the snapshot, the values worked out from it (with the widget's
 // own Model.js), optimistic edits, the write queue and the live events.
 
@@ -43,6 +44,8 @@ class Store {
 	selectionMode = $state(false);
 	selected = $state.raw<Record<string, boolean>>({});
 	openId = $state<string | null>(null);
+	/** A payment the list must scroll to and flash once (openTransaction). */
+	jumpId = $state<string | null>(null);
 	editId = $state<string | null>(null);
 	infoId = $state<string | null>(null);
 	/** App layout (≥ 900px): navigation rail, dashboard, side panels. */
@@ -784,6 +787,14 @@ class Store {
 	stopReview() {
 		this.reviewRun = false;
 		this.closeRow();
+	}
+
+	/** Opens one payment from anywhere: no filter hides it, its row opens, and the list scrolls to it. */
+	openTransaction(id: string) {
+		this.clearFilters();
+		this.openId = id;
+		this.jumpId = id;
+		return goto(`/transactions?open=${encodeURIComponent(id)}`);
 	}
 
 	/** Opens the row in edit mode (F2, ✎). */

@@ -14,10 +14,11 @@
 		(tab === 'review' ? store.transactions.filter((t: any) => !t.tracked && !t.accountClosed) : store.transactions).slice(0, count)
 	);
 	function open(id: string) {
-		if (tab === 'review') store.showReview();
-		else store.clearFilters();
+		if (tab !== 'review') return store.openTransaction(id);
+		store.showReview();
 		store.openId = id;
-		goto('/transactions');
+		store.jumpId = id;
+		goto(`/transactions?open=${encodeURIComponent(id)}`);
 	}
 	function tick(e: MouseEvent, t: any) {
 		e.stopPropagation();

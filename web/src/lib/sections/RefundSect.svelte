@@ -25,6 +25,7 @@
 		store.editId = null;
 		store.infoId = null;
 		store.openId = id;
+		store.jumpId = id; // the other row may be far away in the list
 	}
 	let picking = $state(false);
 	let asking = $state(false);

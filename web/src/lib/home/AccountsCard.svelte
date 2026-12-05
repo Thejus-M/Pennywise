@@ -32,9 +32,7 @@
 	let openAcc = $state<string | null>(null);
 	const lastRows = (id: string) => store.transactions.filter((t: any) => t.accountId === id).slice(0, 3);
 	function openRow(id: string) {
-		store.clearFilters();
-		store.openId = id;
-		goto('/transactions');
+		store.openTransaction(id);
 	}
 	const total = $derived(store.balances.filter((x: any) => x.accountType !== 'credit').reduce((s: number, x: any) => s + (x.balance || 0), 0));
 </script>

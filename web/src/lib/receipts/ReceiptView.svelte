@@ -53,6 +53,13 @@
 	const images = $derived([receipt.id, ...(receipt.pages ?? []).map((p: any) => p.id)]);
 	let shown = $state(0);
 	const imageId = $derived(images[Math.min(shown, images.length - 1)]);
+	// Compare: the photo and the read bill side by side, half and half, to check one against the other
+	// (bug #37). Remembered on this device.
+	let compare = $state((() => { try { return localStorage.getItem('pw.billCompare') === '1'; } catch { return false; } })());
+	function toggleCompare() {
+		compare = !compare;
+		try { localStorage.setItem('pw.billCompare', compare ? '1' : '0'); } catch { /* private window */ }
+	}
 	const txn = $derived(receipt.transactionId ? store.transactions.find((t: any) => t.id === receipt.transactionId) : null);
 	const hasPhoto = $derived(!!receipt.storedPath || !!receipt.imageSaved);
 	const r2 = (n: number | null | undefined) => (n == null ? '–' : '₹' + M.formatGrouped(Math.abs(Number(n))));
@@ -116,6 +123,7 @@
 			<span class="num big">{r2(receipt.total)}</span>
 			<span class="state s-{receipt.state}">{stateText[receipt.state] ?? receipt.state}</span>
 		</div>
+		{#if hasPhoto}<button class="close hit" class:on={compare} aria-pressed={compare} aria-label="Compare the photo with the read bill" title="Photo and read bill side by side" onclick={toggleCompare}><Icon name="compare" /></button>{/if}
 		{#if onclose}<button class="close hit" aria-label="Close" onclick={onclose}><Icon name="close" /></button>{/if}
 	</header>
 
@@ -156,7 +164,7 @@
 	{/if}
 
 	{#if txn}
-		<a class="linked" href="/transactions" onclick={() => { store.clearFilters(); store.openId = txn.id; }}>
+		<a class="linked" href="/transactions?open={encodeURIComponent(txn.id)}" onclick={(e) => { e.preventDefault(); store.openTransaction(txn.id); }}>
 			<span>Paid by <b>{M.transactionDisplayName(txn, store.merchantNames)}</b> on {M.formatDate(txn.date)}, ••{txn.last4}</span>
 			<span class="num">{M.formatAmount(txn)}</span>
 		</a>
@@ -197,6 +205,21 @@
 		<img class="big-photo" src="/api/receipts/{imageId}/image" alt="The bill" loading="lazy" />
 	</dialog>
 
+		<div class="cmp" class:on={compare && hasPhoto}>
+		{#if compare && hasPhoto}
+			<div class="cmp-photo" role="region" aria-label="Photo of the bill">
+				{#if images.length > 1}
+					<div class="pages" role="group" aria-label="Images of this bill">
+						{#each images as id, i (id)}
+							<button class="pg" class:on={imageId === id} aria-label="Image {i + 1} of {images.length}" aria-pressed={imageId === id} onclick={() => (shown = i)}>
+								<img src="/api/receipts/{id}/image?thumb=1" alt="" loading="lazy" />
+							</button>
+						{/each}
+					</div>
+				{/if}
+				<img src="/api/receipts/{imageId}/image" alt="The bill" />
+			</div>
+		{/if}
 		<div class="read">
 			{#if editing}
 				<div class="head-fields">
@@ -229,9 +252,47 @@
 				</ul>
 			{/if}
 		</div>
+		</div>
 </article>
 
 <style>
+	/* compare: photo | read bill, each half and each scrolling on its own; on a phone top | bottom */
+	.cmp.on {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 12px;
+		height: calc(100dvh - 160px);
+		min-height: 420px;
+	}
+	.cmp.on > .cmp-photo,
+	.cmp.on > .read {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.cmp-photo {
+		display: grid;
+		align-content: start;
+		gap: 8px;
+		border-radius: 12px;
+		background: var(--sunken, var(--chip));
+		padding: 8px;
+	}
+	.cmp-photo > img {
+		width: 100%;
+		height: auto;
+		display: block;
+	}
+	@media (max-width: 700px) {
+		.cmp.on {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+		}
+	}
+	.close.on {
+		color: var(--accent-text);
+		background: var(--accent-container);
+	}
 	.cat.suggested {
 		background: none;
 		box-shadow: inset 0 0 0 1px var(--chip);
