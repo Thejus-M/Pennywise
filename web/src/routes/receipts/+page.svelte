@@ -76,7 +76,8 @@
 	const open = (id: string | null) => {
 		if (!store.wide && id && !selId) {
 			pushed = true;
-			return goto(`/receipts?id=${id}`);
+			// the bill opens as a sheet over the list: the list must stay where it was (bug #31)
+			return goto(`/receipts?id=${id}`, { reset: false });
 		}
 		if (!store.wide && !id && pushed) {
 			pushed = false;
@@ -86,6 +87,13 @@
 		// noScroll: picking a bill must not jump the list back to the top (bug #19)
 		return goto(id ? `/receipts?id=${id}` : '/receipts', { replace: true, reset: false });
 	};
+
+	// while the phone sheet is open the page under it must not scroll
+	$effect(() => {
+		const lock = !store.wide && !!sel;
+		document.documentElement.style.overflow = lock ? 'hidden' : '';
+		return () => (document.documentElement.style.overflow = '');
+	});
 
 	let reader = $state<{ reader: boolean; inbox: string } | null>(null);
 	let fileEl = $state<HTMLInputElement>();
@@ -551,8 +559,30 @@
 	.page.wide .split {
 		grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
 	}
-	.page:not(.wide) .split.open .list {
-		display: none;
+	/* Phone: the open bill is a sheet over the list, not a page that replaces it. The list keeps its
+	   place, so closing the bill comes back to the same row (bug #31). */
+	.page:not(.wide) .viewer {
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 0;
+		margin: 0;
+		padding-bottom: calc(24px + env(safe-area-inset-bottom));
+		background: var(--bg);
+		animation: sheet-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	@keyframes sheet-in {
+		from {
+			transform: translateY(24px);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.page:not(.wide) .viewer {
+			animation: none;
+		}
 	}
 	.viewer {
 		position: sticky;

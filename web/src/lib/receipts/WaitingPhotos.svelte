@@ -80,12 +80,13 @@
 
 <dialog bind:this={dlg} class="photos" aria-label="Photos to read" onkeydown={keys} onclose={() => (view = null)}>
 	<header>
-		<h2>{view === null ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} to read` : `${view + 1} of ${photos.length}`}</h2>
+		<!-- one line at any width: the count, then icon actions (bug #33) -->
+		<h2 class="num">{view === null ? `${photos.length} to read` : `${view + 1} / ${photos.length}`}</h2>
 		<span class="acts">
-			{#if view !== null}<button class="btn" onclick={() => (view = null)}>All photos</button>{/if}
+			{#if view !== null}<button class="icon-btn" onclick={() => (view = null)} aria-label="All photos" title="All photos"><Icon name="photos" size={20} /></button>{/if}
 			{#if store.scanning}<span class="reading">Reading…</span>
-			{:else if readable}<button class="btn primary" disabled={busy} onclick={readAll}>Read all {readable}</button>{/if}
-			<button class="btn" onclick={() => dlg?.close()}>Close</button>
+			{:else if readable}<button class="btn primary" disabled={busy} onclick={readAll} title="Read all {readable} photos">Read all</button>{/if}
+			<button class="icon-btn" onclick={() => dlg?.close()} aria-label="Close" title="Close"><Icon name="close" size={20} /></button>
 		</span>
 	</header>
 	{#if view === null}
@@ -203,12 +204,12 @@
 	h2 {
 		margin: 0;
 		font-size: 16px;
+		white-space: nowrap;
 	}
 	.acts {
 		display: flex;
 		gap: 8px;
 		align-items: center;
-		flex-wrap: wrap;
 	}
 	.reading,
 	.cap,
