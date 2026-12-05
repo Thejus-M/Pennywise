@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ZoomImage from '#lib/ui/ZoomImage.svelte';
 	import { api } from '#lib/api.ts';
 	// One receipt: what was read from it (the photo opens from the header), the
 	// payment it is linked to, and what to do with it.
@@ -202,7 +203,7 @@
 			<span class="spacer"></span>
 			<button class="close hit" aria-label="Close" onclick={() => photoDlg?.close()}><Icon name="close" /></button>
 		</div>
-		<img class="big-photo" src="/api/receipts/{imageId}/image" alt="The bill" loading="lazy" />
+		<div class="big-photo"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" /></div>
 	</dialog>
 
 		<div class="cmp" class:on={compare && hasPhoto}>
@@ -217,7 +218,7 @@
 						{/each}
 					</div>
 				{/if}
-				<img src="/api/receipts/{imageId}/image" alt="The bill" />
+				<div class="cmp-img"><ZoomImage src="/api/receipts/{imageId}/image" alt="The bill" /></div>
 			</div>
 		{/if}
 		<div class="read">
@@ -278,10 +279,13 @@
 		background: var(--sunken, var(--chip));
 		padding: 8px;
 	}
-	.cmp-photo > img {
-		width: 100%;
-		height: auto;
-		display: block;
+	.cmp-img {
+		min-height: 0;
+		height: 100%;
+	}
+	.cmp.on > .cmp-photo {
+		grid-template-rows: auto minmax(0, 1fr);
+		overflow: hidden;
 	}
 	@media (max-width: 700px) {
 		.cmp.on {
@@ -427,8 +431,8 @@
 		background: var(--surface);
 	}
 	.big-photo {
-		display: block;
-		max-width: 100%;
+		height: min(80dvh, 1100px);
+		width: min(92vw, 900px);
 		margin: 0 auto;
 	}
 	@media (prefers-reduced-motion: reduce) {

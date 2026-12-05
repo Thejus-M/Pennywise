@@ -6,6 +6,7 @@
 	import { api } from '#lib/api.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import ZoomImage from '#lib/ui/ZoomImage.svelte';
 
 	let photos = $state<any[]>([]);
 	let busy = $state(false);
@@ -104,7 +105,7 @@
 		{@const p = photos[view]}
 		<div class="large">
 			<button class="nav" onclick={() => step(-1)} aria-label="Previous photo">‹</button>
-			<img src={src(p)} alt={p.name} />
+			<ZoomImage src={src(p)} alt={p.name} />
 			<button class="nav" onclick={() => step(1)} aria-label="Next photo">›</button>
 		</div>
 		<footer>
@@ -259,12 +260,9 @@
 		min-height: 0;
 		padding: 0 8px;
 	}
-	.large img {
-		max-width: 100%;
-		max-height: 100%;
-		object-fit: contain;
-		justify-self: center;
+	.large > :global(.zi) {
 		min-height: 0;
+		height: 100%;
 	}
 	.nav {
 		font-size: 32px;
