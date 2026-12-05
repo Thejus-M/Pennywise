@@ -241,8 +241,11 @@
 	.app.wide .activity {
 		padding: 12px 24px 0;
 	}
-	/* Only the floating status pill (or nothing): no room taken. */
-	.activity:not(:has(:global(.bar))) {
+	/* Only the floating status pill (or nothing): no room taken. The wide
+	   selector is repeated so it beats `.app.wide .activity`; else the 12px
+	   top padding went away when the sync pill ended and the page jumped. */
+	.activity:not(:has(:global(.bar))),
+	.app.wide .activity:not(:has(:global(.bar))) {
 		padding: 0;
 	}
 </style>
