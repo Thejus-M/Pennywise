@@ -291,6 +291,7 @@ fn routes(app: Shared) -> Router {
         .route("/cashew/sync", post(cashew_sync))
         .route("/receipts/pending", get(receipt_pending))
         .route("/receipts/pending/remove", post(receipt_pending_remove))
+        .route("/receipts/pending/image", get(receipt_pending_image))
         .route("/receipts/reader", get(receipt_reader))
         .nest("/dev", dev_routes(app.clone()))
         .route("/logout", post(logout))
@@ -1475,6 +1476,31 @@ async fn receipt_pending_remove(State(app): State<Shared>, Json(body): Json<Pend
     let path = app.cfg.read().await.inbox().join(&name);
     tokio::fs::remove_file(&path).await.map_err(|e| bad(e.to_string()))?;
     Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct PendingImage {
+    name: String,
+}
+
+/// One photo still waiting in the inbox, for the photo grid. Only a plain image file name inside the
+/// inbox is served (the same checks as pending/remove).
+async fn receipt_pending_image(
+    State(app): State<Shared>,
+    axum::extract::Query(q): axum::extract::Query<PendingImage>,
+) -> ApiResult<Response> {
+    let name = q.name;
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.starts_with('.') {
+        return Err(bad("Not a photo name."));
+    }
+    let inbox = app.cfg.read().await.inbox();
+    let path = inbox.join(&name);
+    let mime = mime_guess::from_path(&path).first_or_octet_stream();
+    if mime.type_() != mime_guess::mime::IMAGE || !path.starts_with(&inbox) {
+        return Err(bad("Not a photo."));
+    }
+    let bytes = tokio::fs::read(&path).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "photo missing".into()))?;
+    Ok(([(header::CONTENT_TYPE, mime.to_string()), (header::CACHE_CONTROL, "no-store".into())], bytes).into_response())
 }
 
 #[derive(Deserialize, Default)]

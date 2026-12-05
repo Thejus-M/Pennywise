@@ -82,7 +82,8 @@
 			history.back();
 			return;
 		}
-		return goto(id ? `/receipts?id=${id}` : '/receipts', { replaceState: true });
+		// noScroll: picking a bill must not jump the list back to the top (bug #19)
+		return goto(id ? `/receipts?id=${id}` : '/receipts', { replace: true, reset: false });
 	};
 
 	let reader = $state<{ reader: boolean; inbox: string } | null>(null);
