@@ -1,3 +1,4 @@
+import * as M from '#lib/model/widget.js';
 // The bill splitter's working state, as pure functions (the page only renders it).
 // Same shape the widget saves as txn.split.detail: {people, items: [{line, people, mode, values}], overrides}.
 // "You" is me. Every function returns a new draft; nothing is changed in place.
@@ -16,8 +17,9 @@ const everyone = (d: Draft) => ['You', ...d.people];
 /** The bill's lines: the linked receipt's items, else one "Whole bill" line for the paid amount. */
 export function billLines(receipt: any, paid: number): Line[] {
 	const items = (receipt?.items ?? []).filter((i: any) => Number(i.amount) > 0);
+	// the items' own GST goes back into each line (splitLinesWithTax): the tax rows are then only information
 	if (items.length)
-		return items.map((i: any) => ({ line: i.line, description: i.description || 'Item', amount: Number(i.amount), qty: i.qty, rate: i.rate, photo: !!i.photo }));
+		return M.splitLinesWithTax(receipt, items.map((i: any) => ({ line: i.line, description: i.description || 'Item', amount: Number(i.amount), qty: i.qty, rate: i.rate, photo: !!i.photo })));
 	return [{ line: 1, description: 'Whole bill', amount: Math.abs(paid) }];
 }
 

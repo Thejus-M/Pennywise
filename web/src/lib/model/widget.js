@@ -1226,6 +1226,46 @@ function withPending(rows, pending, todayIso) {
 }
 
 // The Receipts chip: { label, count (to link), filed, dim, tooltip }.
+function receiptItemsSum(r) {
+  return (r.items || []).reduce(function (sum, i) { return sum + (i.amount || 0) }, 0)
+}
+
+function receiptTaxSum(r) {
+  var slabs = (r.taxes || []).reduce(function (m, t) {
+    return m + (t.cgst || 0) + (t.sgst || 0) + (t.igst || 0) + (t.cess || 0)
+  }, 0)
+  return slabs > 0 ? slabs : (r.tax || 0)
+}
+
+// How the bill's tax relates to its figures. The subtotal is always the
+// amount BEFORE GST. Three shapes occur:
+//   "inclusive": the item prices already include GST (they add up to
+//                subtotal + tax), e.g. item 250, Sub Total 238.10, GST 11.90,
+//                Grand Total 250;
+//   "on-top":    the items add up to the subtotal and tax is added after;
+//   "inside":    no tax to add - it is only a split of the printed figures.
+// The bill's own numbers say which. The same rule recalc_totals uses on disk.
+// Platform / delivery / service fees printed on the bill: extra charges on
+// top of the subtotal, neither tax nor discount.
+function receiptFeesSum(r) {
+  return (r.fees || []).reduce(function (m, f) { return m + (f.waived ? 0 : (f.amount || 0)) }, 0)
+}
+
+// What the bill says was paid: the printed total, and for older reads that
+// have none, the stored total.
+function receiptPrinted(r) {
+  return r.printedTotal != null ? r.printedTotal : (r.total != null ? r.total : null)
+}
+
+function receiptTaxMode(r) {
+  var tax = receiptTaxSum(r), printed = receiptPrinted(r)
+  if (!(tax > 0) || printed == null || r.subtotal == null) return "inside"
+  if ((r.items || []).length && Math.abs(receiptItemsSum(r) - tax - r.subtotal) <= 0.5) return "inclusive"
+  // what the printed total holds beyond subtotal - discount + round off + charges
+  if (printed - (r.subtotal - Math.abs(r.discount || 0) + (r.roundOff || 0)) - receiptFeesSum(r) > tax / 2) return "on-top"
+  return "inside"
+}
+
 var _INFO_GLYPH = "󰋽"
 var _TRANSFER_META = {
   ref:     { glyph: "󰌷", tag: "SAME REFERENCE", pips: 3, tone: "accent", certainty: "very sure", why: "both sides carry the same UPI reference number" },
@@ -1750,6 +1790,33 @@ function subcategoryIcon(categoryName, sub, categories) {
 
 
 // Header text while the AI guess runs: "Batch 2 / 3 · thinking · 480 tokens · 1:12".
+function splitLinesWithTax(receipt, lines) {
+  if (!receipt || !(lines || []).length || receiptTaxMode(receipt) !== "on-top") return lines
+  var tax = receiptTaxSum(receipt)
+  var rate = (receipt.taxes || []).reduce(function (m, t) { return m + (Number(t.rate) || 0) }, 0)
+  var sumP = 0
+  lines.forEach(function (l) { sumP += Math.round((Number(l.amount) || 0) * 100) })
+  if (!(tax > 0) || !(rate > 0) || !(sumP > 0)) return lines
+  if (Math.abs(sumP / 100 * rate / 100 - tax) > 1) return lines        // the tax is not on every item
+  var taxP = Math.round(tax * 100), given = 0
+  return lines.map(function (l, i) {
+    var a = Math.round((Number(l.amount) || 0) * 100)
+    var add = i === lines.length - 1 ? taxP - given : Math.round(taxP * a / sumP)
+    given += add
+    return Object.assign({}, l, { amount: (a + add) / 100, taxIn: add / 100 })
+  })
+}
+
+// What each person pays of a group payment (the bill splitter).
+// `items`: [{line, amount}] (the bill's lines; one line for the whole amount when there is no bill).
+// `detail`: {people: [names], items: [{line, people, mode, values}], overrides: {name: rupees}};
+// "You" is me. Per line `mode`: "even" (default), "percent" / "shares" (values are weights), or
+// "amount" (values are each one's rupees of the line; a gap is reported in lineErrors and is mine).
+// A line nobody ticked is mine. Extras (paid minus the lines: tax, GST, charges, discount, round off)
+// are split equally among everyone who shares at least one line. Overrides fix a person's final
+// amount; the rest of what was paid is spread over the others in proportion, so the total is `paid`.
+// Returns {shares: {name: rupees}, mine, computed: {name: rupees incl. You}, unassigned, extras,
+// extraEach, sharing: [names], lineErrors: {line: rupees}, total, ok}.
 function isoDay(text) {
   var t = String(text || "").trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return ""
@@ -1793,7 +1860,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1864,6 +1931,7 @@ export const rowSpend = M.rowSpend;
 export const serializeFilter = M.serializeFilter;
 export const shiftMonth = M.shiftMonth;
 export const spendSummary = M.spendSummary;
+export const splitLinesWithTax = M.splitLinesWithTax;
 export const subcategoryIcon = M.subcategoryIcon;
 export const todayIso = M.todayIso;
 export const transactionDisplayName = M.transactionDisplayName;

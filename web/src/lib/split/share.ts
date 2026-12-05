@@ -1,3 +1,4 @@
+import * as M from '#lib/model/widget.js';
 // Sharing a split with friends: the whole split or one person's part, as text or as a PNG image.
 // Everything is built in the browser from the saved split (txn.split) and the linked bill.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -49,7 +50,10 @@ export function shareModel(merchant: string, date: string, split: any, receipt: 
 	const paid = Number(split?.paid) || 0;
 	const detail = split?.detail ?? null;
 	const items = (receipt?.items ?? []).filter((i: any) => Number(i.amount) > 0);
-	const src = items.length ? items : [{ line: 1, description: 'Whole bill', amount: paid }];
+	// the items' own GST goes back into each line (splitLinesWithTax): the tax rows are then only information
+	const src = items.length
+		? M.splitLinesWithTax(receipt, items.map((i: any) => ({ ...i, amount: Number(i.amount) })))
+		: [{ line: 1, description: 'Whole bill', amount: paid }];
 	const others: string[] = detail?.people ?? (split?.people ?? []).map((p: any) => p.person);
 	const order = ['You', ...others];
 	const res: any = splitShares(src.map((i: any) => ({ line: i.line, amount: Number(i.amount) })), detail ?? { people: others, items: [] }, paid);
@@ -62,7 +66,9 @@ export function shareModel(merchant: string, date: string, split: any, receipt: 
 	const extras = r2(paid - sum);
 	// the bill's own tax lines (CGST, SGST, service), when it has them
 	const extrasParts: { label: string; amount: number }[] = [];
-	extrasParts.push(...billExtras(receipt));
+	// when the items carry their own GST (splitLinesWithTax), the tax rows are information only: not a part of anyone's extra
+	const taxInLines = src.some((l: any) => Number(l.taxIn) > 0);
+	extrasParts.push(...billExtras(receipt).filter((x) => !(taxInLines && /^(cgst|sgst|igst|cess)\b/i.test(x.label))));
 	const saved: Record<string, any> = Object.fromEntries((split?.people ?? []).map((p: any) => [p.person, p]));
 	const people: SharePerson[] = order.map((n) => ({
 		name: n,
