@@ -219,7 +219,7 @@
 								{#if r.thumbPath || r.storedPath}
 									<span class="tw"><img class="thumb" class:product={!!productLine(r)} src={billThumb(r)} alt="" loading="lazy" onload={(e) => (e.currentTarget as HTMLImageElement).classList.add("loaded")} />{#if productLine(r)}<img class="billb" src="/api/receipts/{r.id}/image?thumb=1" alt="" loading="lazy" title="The original bill" />{/if}</span>
 								{:else}
-									<CatAvatar category={r.category?.category} amount={-1} size={40} />
+									<CatAvatar category={r.category?.category} amount={-1} size={36} />
 								{/if}
 								<span class="info">
 									<span class="name">{r.merchant || txnName(r) || 'Receipt'}</span>
@@ -227,7 +227,7 @@
 								</span>
 								<span class="right">
 									<span class="num">{r2(r.total)}</span>
-									<span class="st s-{r.state}">{({ unmatched: 'to link', linked: 'linked', cash: 'cash', ignored: 'not a bill' } as Record<string, string>)[r.state] ?? r.state}</span>
+									{#if q.trim() || !['unmatched', 'linked', 'cash', 'ignored'].includes(tab)}<span class="st s-{r.state}">{({ unmatched: 'to link', linked: 'linked', cash: 'cash', ignored: 'not a bill' } as Record<string, string>)[r.state] ?? r.state}</span>{/if}
 								</span>
 							</button>
 						</li>
@@ -414,14 +414,14 @@
 		align-items: center;
 		gap: 12px;
 		min-width: 0;
-		padding: 8px;
+		padding: 6px 8px;
 		border-radius: 8px;
 		background: var(--sunken);
 		text-align: left;
 	}
 	.pthumb {
-		width: 48px;
-		height: 64px;
+		width: 32px;
+		height: 40px;
 		border-radius: 8px;
 		object-fit: cover;
 		flex: none;
@@ -525,7 +525,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 8px 8px;
+		padding: 6px 8px;
 		border-radius: 8px;
 		text-align: left;
 		transition: background-color var(--t-fast) var(--ease-out);
@@ -539,8 +539,8 @@
 		background: var(--row-selected);
 	}
 	.thumb {
-		width: 40px;
-		height: 40px;
+		width: 36px;
+		height: 36px;
 		border-radius: 8px;
 		object-fit: cover;
 		flex: none;
