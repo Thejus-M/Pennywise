@@ -11,7 +11,12 @@
 	let { count = 12 }: { count?: number } = $props();
 	let tab = $state<'all' | 'review'>(store.toReview > 0 ? 'review' : 'all');
 	const rows = $derived(
-		(tab === 'review' ? store.transactions.filter((t: any) => !t.tracked && !t.accountClosed) : store.transactions).slice(0, count)
+		// the second tab lists the same rows as its count (with Cashew: every row the sync sends, tracked ones
+		// Cashew lost too; it showed only untracked rows, 2026-12-07)
+		(tab === 'review'
+			? store.transactions.filter((t: any) => (store.cashewTracks ? store.toSyncIds[t.id] : !t.tracked) && !t.accountClosed)
+			: store.transactions
+		).slice(0, count)
 	);
 	function open(id: string) {
 		if (tab !== 'review') return store.openTransaction(id);
@@ -33,7 +38,7 @@
 		<span class="tabs" role="tablist" use:glide={{ active: 'button.on', bg: 'var(--fill-selected)', radius: '8px' }}>
 			<button role="tab" aria-selected={tab === 'all'} class:on={tab === 'all'} use:press onclick={() => (tab = 'all')}>Recent</button>
 			<button role="tab" aria-selected={tab === 'review'} class:on={tab === 'review'} use:press onclick={() => (tab = 'review')}>
-				To review{#if store.toReview > 0}<span class="count">{store.toReview}</span>{/if}
+				{store.cashewTracks ? 'Not synced' : 'To review'}{#if store.toReview > 0}<span class="count">{store.toReview}</span>{/if}
 			</button>
 		</span>
 		{#if tab === 'review' && store.toReview > 0}

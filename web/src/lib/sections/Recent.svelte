@@ -19,6 +19,8 @@
 		for (const id of shownIds) s[id] = true;
 		store.selected = s;
 	}
+	const unsyncedPart = $derived(store.cashewTracks ? 'tosync' : 'untracked');
+	const unsyncedOn = $derived(store.filter.tracked === unsyncedPart);
 	function review(value: boolean) {
 		store.setReviewed(selectedIds, value);
 		store.selected = {};
@@ -27,7 +29,10 @@
 
 <section class="recent" aria-label="Recent transactions">
 	<div class="head">
-		<h2>Recent</h2>
+		<!-- a click on the title shows only the rows not synced yet (the To sync filter); again: all rows -->
+		<h2><button class="title" aria-pressed={unsyncedOn} title={unsyncedOn ? 'Show all rows again' : 'Show only the rows not synced yet'}
+			onclick={() => store.setFilterPart('tracked', unsyncedOn ? 'any' : unsyncedPart)}>Recent</button></h2>
+		{#if unsyncedOn}<span class="only">showing only these</span>{/if}
 		{#if store.refreshError}
 			<span class="warn" title={store.refreshError}>not refreshed</span>
 		{:else if store.toReview > 0}
@@ -76,6 +81,23 @@
 		margin: 0;
 		font-size: 20px;
 		font-weight: 600;
+	}
+	.title {
+		all: unset;
+		cursor: pointer;
+		border-radius: 6px;
+	}
+	.title:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.title[aria-pressed='true'] {
+		color: var(--accent-text);
+	}
+	.only {
+		font-size: 12px;
+		color: var(--text-dim, currentColor);
+		opacity: 0.8;
 	}
 	.review {
 		padding: 4px 12px;
