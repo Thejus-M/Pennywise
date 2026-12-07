@@ -58,7 +58,7 @@ systemctl --user enable --now penniwise
 
 ## Banks
 
-Open Banks in Settings. Point each bank at its fetcher folder, type the login fields (saved in that fetcher's `.env`, mode 600, never sent back to the page), and press Install (`uv venv`, requirements, Playwright Chromium). HDFC and ICICI log in with a QR scan; Axis and SBI ask for an OTP in the page.
+Open Banks in Settings. Point each bank at its fetcher folder, type the login fields (saved in that fetcher's `.env`, mode 600, never sent back to the page), and press Install (`uv venv`, requirements, Playwright Chromium). HDFC logs in with the customer ID, password and SMS OTP when both are set; without them, by QR scan. ICICI logs in with a QR scan. Axis and SBI ask for an OTP in the page.
 
 ## Developer mode
 

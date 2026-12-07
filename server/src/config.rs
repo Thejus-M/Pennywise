@@ -108,8 +108,12 @@ const fn f(key: &'static str, label: &'static str, secret: bool, required: bool)
 }
 
 pub const BANK_KINDS: &[BankKind] = &[
-    BankKind { id: "hdfc", label: "HDFC", txdb: "HDFC", login: "qr", status_file: "fetch-status.json", pip_extra: &[],
-        env: &[f("HDFC_CUSTOMER_ID", "Customer ID (optional, fills the login box)", false, false)] },
+    // HDFC logs in with the customer ID, password and SMS OTP when both are set; without them, by QR scan.
+    BankKind { id: "hdfc", label: "HDFC", txdb: "HDFC", login: "otp", status_file: "fetch-status.json", pip_extra: &[],
+        env: &[
+            f("HDFC_USERNAME", "Customer ID", false, false),
+            f("HDFC_PASSWORD", "Password", true, false),
+        ] },
     BankKind { id: "axis", label: "Axis", txdb: "AXIS", login: "otp", status_file: "axis-fetch-status.json", pip_extra: &[],
         env: &[
             f("AXIS_USERNAME", "Customer ID", false, true),
