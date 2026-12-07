@@ -155,6 +155,14 @@
 		});
 		window.addEventListener('error', (e) => clientLog('error', e.error ?? e.message));
 		checkBuild();
+		// An app brought back from the background (the phone app is rarely closed) checks again, else it kept
+		// an old build for days (2026-12-07). At most once a minute.
+		let lastCheck = Date.now();
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60_000) return;
+			lastCheck = Date.now();
+			checkBuild();
+		});
 		setTimeout(() => {
 			try {
 				sessionStorage.removeItem('pw:staleReload');
