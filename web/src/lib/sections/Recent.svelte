@@ -39,9 +39,10 @@
 			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'tosync' ? 'any' : 'tosync')}>
 				{store.toReview} {store.cashewTracks ? 'not in Cashew yet' : 'to review'}
 			</button>
-			{#if store.cashewTracks}<button class="review" data-edit disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
 			{#if !store.cashewTracks}<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
 		{/if}
+		<!-- always there with Cashew: a sync also pulls Cashew's latest data, even when nothing waits -->
+		{#if store.cashewTracks}<button class="review" data-edit disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
 		<span class="spacer"></span>
 		<button class="icon" class:on={store.selectionMode} title={store.selectionMode ? 'Done selecting' : 'Select'} aria-pressed={store.selectionMode} onclick={toggleSelection}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>
