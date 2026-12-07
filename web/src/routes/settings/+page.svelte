@@ -57,6 +57,14 @@
 		if (store.cashewTracks && !cashewAsked) { cashewAsked = true; loadCashewAcc(); }
 	});
 	async function setCashewAcc(id: string, name: string) {
+		// Only a name Cashew has. A browser once autofilled a bank login ID into this box (2026-12-07); the
+		// sync then skipped the account's rows. txdb refuses such a name too.
+		const known = cashewAcc?.wallets ?? [];
+		if (name && known.length && !known.includes(name)) {
+			store.toast(`Cashew has no account named "${name}". Pick one from the list.`, 'debit');
+			await loadCashewAcc();
+			return;
+		}
 		try {
 			await api.post('/txdb', { args: ['cashew-account-set', id, ...(name ? [name] : [])] });
 			await loadCashewAcc();
@@ -468,6 +476,7 @@
 								<span class="cm-bank"><BankMark bank={a.bank} size={12} /><b>{a.name || a.bank}</b><span class="hint">{a.type === 'credit' ? 'card' : 'account'} ••{a.last4}</span></span>
 								<span class="cm-arrow" aria-hidden="true">→</span>
 								<input class="cm-in" list="cashew-wallets" value={a.wallet} placeholder="No Cashew account" aria-label="Cashew account for {a.bank} ••{a.last4}"
+									name="cashew-account-{a.id}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
 									onchange={(e) => setCashewAcc(a.id, (e.currentTarget as HTMLInputElement).value.trim())} />
 								{#if a.override}<button class="link" onclick={() => setCashewAcc(a.id, '')} title="Back to {a.default || 'none'}">Reset</button>{/if}
 								{#if missing}<span class="warn-t">Cashew has no account with this name</span>{:else if !a.wallet}<span class="warn-t">Not sent to Cashew</span>{/if}
