@@ -140,6 +140,11 @@
 	const STALE = /dynamically imported module|Importing a module script failed|Unable to preload CSS|error loading dynamically/i;
 	onMount(async () => {
 		applyPrefs();
+		// The phone app never turns sideways (the manifest says portrait; this also holds an app installed
+		// before that). Only an installed app may lock; elsewhere the call fails quietly.
+		if (matchMedia('(display-mode: standalone)').matches) {
+			(screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('portrait')?.catch(() => {});
+		}
 		window.addEventListener('vite:preloadError', (e) => {
 			e.preventDefault();
 			staleBuild();

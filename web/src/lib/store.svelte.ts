@@ -1161,7 +1161,8 @@ class Store {
 	showReview() {
 		this.category = '';
 		this.subcategory = '';
-		this.filter = M.filterWithPart(M.defaultFilter(), 'tracked', 'untracked');
+		// the same rows as the count: with Cashew, every row the sync sends (tracked ones Cashew lost too)
+		this.filter = M.filterWithPart(M.defaultFilter(), 'tracked', this.cashewTracks ? 'tosync' : 'untracked');
 	}
 	removeChip(id: string) {
 		if (id === 'category') {

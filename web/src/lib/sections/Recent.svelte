@@ -31,7 +31,7 @@
 		{#if store.refreshError}
 			<span class="warn" title={store.refreshError}>not refreshed</span>
 		{:else if store.toReview > 0}
-			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'untracked' ? 'any' : 'untracked')}>
+			<button class="review" onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'tosync' ? 'any' : 'tosync')}>
 				{store.toReview} {store.cashewTracks ? 'not in Cashew yet' : 'to review'}
 			</button>
 			{#if store.cashewTracks}<button class="review" data-edit disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
