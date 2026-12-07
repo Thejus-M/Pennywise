@@ -101,10 +101,8 @@ pub struct EnvView {
     label: &'static str,
     secret: bool,
     required: bool,
-    /// A value is saved. Secrets are never sent back, only this flag.
+    /// A value is saved. Values are never sent back, only this flag.
     saved: bool,
-    /// The value itself, for fields that are not secret.
-    value: Option<String>,
 }
 
 /// A fetcher's .env holds bank passwords: only this user may read it (0600). Files made by hand were 0644.
@@ -221,7 +219,6 @@ pub fn env_view(bank: &Bank, kind: &BankKind) -> Vec<EnvView> {
                 secret: f.secret,
                 required: f.required,
                 saved: v.is_some(),
-                value: if f.secret { None } else { v.cloned() },
             }
         })
         .collect()
@@ -397,7 +394,7 @@ mod tests {
         assert_eq!(crate::secrets::for_bank("axis").get("AXIS_SECURITY_ANSWER_1").map(String::as_str), Some("blue"));
         let view = env_view(&bank, kind);
         let pw = view.iter().find(|f| f.key == "SBI_PASSWORD").unwrap();
-        assert!(pw.saved && pw.value.is_none());
+        assert!(pw.saved);
         v.clear();
         v.insert("BAD".into(), "x".into());
         assert!(write_env(&bank, kind, &v).is_err());

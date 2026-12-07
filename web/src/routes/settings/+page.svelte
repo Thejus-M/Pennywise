@@ -355,8 +355,8 @@
 														<span>{f.label}</span>
 														<input
 															type={f.secret ? 'password' : 'text'}
-															placeholder={f.saved ? (f.secret ? '•••• saved' : '') : f.required ? 'required' : 'optional'}
-															value={values[b.id]?.[f.key] ?? (f.secret ? '' : (f.value ?? ''))}
+															placeholder={f.saved ? '•••• saved' : f.required ? 'required' : 'optional'}
+															value={values[b.id]?.[f.key] ?? ''}
 															oninput={(e) => setValue(b.id, f.key, (e.currentTarget as HTMLInputElement).value)}
 															autocomplete="off"
 															spellcheck="false"
