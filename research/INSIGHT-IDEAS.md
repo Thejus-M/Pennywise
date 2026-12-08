@@ -30,7 +30,7 @@ pennywise already has: month and FY totals, the spending pace line, categories w
 | F1 | **Record history every day**: card figures and each statement amount, holdings, net worth | Today each fetch overwrites the card figures. What is not recorded now can never be shown later. | S |
 | F2 | **Clean up payees**: join the spellings of one shop; mark a UPI handle as person or shop | 403 payees appear only once and only 11 have 10 or more payments. Recurring detection, "top shops" and habits all depend on this. (plan RU3) | M |
 | F3 | **Category coverage meter**: share of money with no category, largest first, with one-tap fix | A category chart is only as good as its coverage. (plan TR3) | S |
-| F4 | **Use the Cashew history for long trends** | Gives year-on-year views that bank rows alone cannot give yet. Needs matching so nothing counts twice. | M |
+| F4 | **Use the Cashew history for long trends** (developer mode only; pennywise must work without Cashew) | Gives year-on-year views that bank rows alone cannot give yet. Needs matching so nothing counts twice. | M |
 
 ## 1. What changed, and why?
 
@@ -67,7 +67,7 @@ pennywise already has: month and FY totals, the spending pace line, categories w
 
 | # | Idea | What it shows | Data | Ready | Size |
 |---|---|---|---|---|---|
-| 4.1 | **Charges and interest found** | Late fee, finance charge, GST on fees, forex mark-up, surcharge and waivers, per year (plan BC3) | transactions | Now (about 45 rows look like charges) | S |
+| 4.1 | **Charges and interest found** | Late fee, finance charge, GST on fees, forex mark-up, surcharge and waivers, per year (plan BC3) | transactions | Now (about 28 rows name a charge, fee, GST or interest) | S |
 | 4.2 | **Which card for what** | Spend by category and shop for each card (plan BC9) | transactions | Now | S |
 | 4.3 | **Cashback and rewards earned** | What each card gave back against what it cost | transactions | Partly | M |
 | 4.4 | **Limit use over time** | Use of the shared limit, with a warning before it is high | card figures | Wait (needs F1) | S |
@@ -101,7 +101,7 @@ pennywise already has: month and FY totals, the spending pace line, categories w
 |---|---|---|---|---|---|
 | 7.1 | **Net worth** | Cash, investments and EPF, minus card dues (plan AN4) | balances, holdings | Now for today; trend needs F1 | M |
 | 7.2 | **Savings rate** | Share of income that you keep or invest, per month (plan CF5) | transactions | Now | S |
-| 7.3 | **Portfolio page** | Allocation, gains, XIRR and concentration. The widget has this; pennywise does not | holdings | Now | L |
+| 7.3 | **Portfolio page** | Allocation, gains, XIRR and concentration. The widget has this; pennywise does not. Already planned (ROADMAP "Later", FEATURES §19) | holdings | Now | L |
 | 7.4 | **Emergency fund** | Months you can live on your cash, from your usual spend | balances, transactions | Now | S |
 | 7.5 | **Tax-year helper** | FY totals for interest earned, insurance, donations and investments | transactions | Partly | M |
 

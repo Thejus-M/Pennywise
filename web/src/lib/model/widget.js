@@ -738,7 +738,7 @@ function billRowView(o, paidOverride) {
     v.pill = "BILL NOT READ"; v.pillTone = "pending"
     v.bill = { text: money(bp.payNow), primary: true, tone: "pending" }
     v.soFar.primary = false
-    v.line2 = "worked out from rows · the bank shows an older bill"
+    v.line2 = "worked out from rows"
   } else if (bp.payNow > 0) {
     var urgency = billUrgency(o, false)
     v.pill = urgency === "overdue" ? "OVERDUE" : "NOT PAID"; v.pillTone = "debit"
