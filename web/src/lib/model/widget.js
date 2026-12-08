@@ -626,9 +626,25 @@ function billParts(overviewEntry) {
   // saying so, so it is not the "BILL SENT" wait below.
   // "PAID" (SBI) and "FULLY PAID" (HDFC, 2026-11-30: both cards paid, still shown as "not paid") are paid;
   // "PARTIALLY PAID", "NOT PAID", "UNPAID" are not.
+  var hasOutstanding = /\d/.test(String(overviewEntry.total_outstanding || ""))
+  // The page's bill is older than the last statement day (txdb queries.stale_bill): its amount and "paid" say
+  // nothing about the new bill, which is worked out from the rows. Payments since that day come off it.
+  if (overviewEntry.billStale) {
+    var worked = _money(Number(overviewEntry.billWorkedOut) || 0)
+    var sent = _money(Number(overviewEntry.paidSinceBill) || 0)
+    var left = _money(Math.max(0, worked - sent))
+    var covered = sent > 0 && left <= 1
+    return { owedNow: Math.max(0, outstanding), billThisMonth: worked, paidIn: sent, payNow: covered ? 0 : left,
+             nextBill: _money(Math.max(0, outstanding - (covered ? 0 : left))), inCredit: false, hasBreakdown: true,
+             awaiting: covered, awaitingAmount: covered ? sent : 0,
+             awaitingDate: covered ? (overviewEntry.paidSinceDate || "") : "", stale: true }
+  }
   var statusText = String(overviewEntry.payment_status || "")
   var pageSaysPaid = /\bPAID\b/i.test(statusText) && !/\b(NOT|UN|PART|PARTIAL|PARTLY|PARTIALLY)/i.test(statusText)
   if (pageSaysPaid && payNow > 0) payNow = 0
+  // A card that owes money holds no credit: a small credit inside this cycle (HDFC ..3303, a ₹5.01 petrol
+  // surcharge waiver on 2026-11-30) made purchases exceed the outstanding and showed "IN CREDIT".
+  if (hasOutstanding && outstanding >= 0 && payNow < 0) payNow = 0
   // Money sitting in the card (paid more than was owed). ICICI's page then shows ₹0 outstanding, not a
   // negative figure, but its available limit is more than the card's limit: the extra is the credit
   // (2026-11-30: a ₹12,480.50 bill paid twice, ₹1,61,250.00 available on a ₹1,75,000 limit). Only when
@@ -645,7 +661,6 @@ function billParts(overviewEntry) {
   // money). This cycle so far is that less the bill still to pay. HDFC lists a card payment still being
   // processed under "unsettled" although the outstanding already has it off, so unbilled + unsettled
   // took the payment off twice (2026-11-30: "₹246" on a card owing ₹11,176).
-  var hasOutstanding = /\d/.test(String(overviewEntry.total_outstanding || ""))
   var owedNow = payNow < 0 ? payNow : (hasOutstanding ? Math.max(0, outstanding) : _money(Math.max(payNow, 0) + nextBill))
   if (hasOutstanding && payNow >= 0) nextBill = _money(Math.max(0, owedNow - Math.max(payNow, 0)))
 
@@ -718,7 +733,12 @@ function billRowView(o, paidOverride) {
     var held = billPaidLine(o)
     v.line2 = [held ? held.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "the card holds this for you", nextOn].filter(Boolean).join(" · ")
   } else if (bp.payNow > 0 && paidOverride) {
-    v.line2 = "marked paid · bank still asks " + money(bp.payNow)
+    v.line2 = bp.stale ? "marked paid" : "marked paid · bank still asks " + money(bp.payNow)
+  } else if (bp.stale && bp.payNow > 0) {
+    v.pill = "BILL NOT READ"; v.pillTone = "pending"
+    v.bill = { text: money(bp.payNow), primary: true, tone: "pending" }
+    v.soFar.primary = false
+    v.line2 = "worked out from rows · the bank shows an older bill"
   } else if (bp.payNow > 0) {
     var urgency = billUrgency(o, false)
     v.pill = urgency === "overdue" ? "OVERDUE" : "NOT PAID"; v.pillTone = "debit"
