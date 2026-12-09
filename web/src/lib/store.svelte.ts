@@ -202,7 +202,7 @@ class Store {
 	//  The rule is the widget's (M.isToSync, from Model.js): never write it again here, or the two counts
 	//  drift apart (2026-12-09: penniwise counted rows the widget did not). sync.test.ts checks.
 	//  Two states only: in Cashew (synced) or to sync.
-	toSyncIds: Record<string, boolean> = $derived.by(() => (this.cashewTracks ? M.toSyncIdsOf(this.transactions) : {}));
+	toSyncIds: Record<string, boolean> = $derived.by(() => (this.cashewTracks ? (M.toSyncIdsOf(this.transactions) as Record<string, boolean>) : {}));
 	/** The rows after every filter part except the category: what the
 	 *  category counts are taken from. */
 	beforeCategory: Any[] = $derived(

@@ -16,7 +16,8 @@
 	import AmountFilter from './AmountFilter.svelte';
 
 	// showCount: false where the page prints the row count itself (QA R2-2).
-	let { searchEl = $bindable(), showCount = true }: { searchEl?: HTMLInputElement; showCount?: boolean } = $props();
+	// months: false where the page has the month strip (Transactions), so the month is picked in one place.
+	let { searchEl = $bindable(), showCount = true, months = true }: { searchEl?: HTMLInputElement; showCount?: boolean; months?: boolean } = $props();
 
 	let q = $state(store.filter.q ?? '');
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -144,6 +145,7 @@
 		<div class="group">
 			<span class="label">Date</span>
 			<div class="wrap">
+				{#if months}
 				<span class="stepper" onwheel={(e) => { e.preventDefault(); stepMonth(e.deltaY < 0 ? 1 : -1); }}>
 					<button aria-label="Previous month" onclick={() => stepMonth(-1)}><Icon name="left" size={16} /></button>
 					<span class="cap month">{monthLabel}</span>
@@ -151,6 +153,7 @@
 				</span>
 				<Chip active={!store.filter.month && !store.filter.from && !store.filter.to} onclick={() => store.setFilterPart('month', '')}>All time</Chip>
 				<Chip active={store.filter.month === thisMonth} onclick={() => store.setFilterPart('month', store.filter.month === thisMonth ? '' : thisMonth)}>This month</Chip>
+				{/if}
 				<Chip active={store.filter.month === '30d'} onclick={() => store.setFilterPart('month', store.filter.month === '30d' ? '' : '30d')}>30 days</Chip>
 				<Chip active={!store.filter.month && store.filter.from === periodRange(fyOf(store.today))[0] && store.filter.to === periodRange(fyOf(store.today))[1]} onclick={() => store.showFy(fyOf(store.today))}>This FY</Chip>
 				<Chip active={!store.filter.month && store.filter.from === periodRange(lastFy)[0] && store.filter.to === periodRange(lastFy)[1]} onclick={() => store.showFy(lastFy)}>Last FY</Chip>

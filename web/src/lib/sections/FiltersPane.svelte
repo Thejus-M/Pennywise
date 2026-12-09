@@ -36,14 +36,8 @@
 
 	<div class="group">
 		<h3>Date</h3>
-		<div class="stepper">
-			<button aria-label="Previous month" onclick={() => stepMonth(-1)}><Icon name="left" /></button>
-			<span>{monthLabel}</span>
-			<button aria-label="Next month" onclick={() => stepMonth(1)}><Icon name="right" /></button>
-		</div>
+		<!-- the month is picked in the month strip above the list (MonthStrip, like Cashew); here the other periods -->
 		<div class="seg">
-			<button class:on={!f.month && !f.from} onclick={() => store.setFilterPart('month', '')}>All</button>
-			<button class:on={f.month === store.today.slice(0, 7)} onclick={() => store.setFilterPart('month', store.today.slice(0, 7))}>This month</button>
 			<button class:on={f.month === '30d'} onclick={() => store.setFilterPart('month', '30d')}>30 days</button>
 			<button class:on={isFy(fyOf(store.today))} title="April to March" onclick={() => store.showFy(fyOf(store.today))}>This FY</button>
 			<button class:on={isFy(lastFy)} onclick={() => store.showFy(lastFy)}>Last FY</button>

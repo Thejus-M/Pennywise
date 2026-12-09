@@ -1,8 +1,7 @@
 // The "to sync" rule lives in one place, the widget's Model.js (M.isToSync), so penniwise and the widget
 // always show the same count (2026-12-09: penniwise and the widget counted different rows).
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import storeSrc from './store.svelte.ts?raw';
 import * as M from '#lib/model/widget.js';
 
 const row = (o: Record<string, unknown>) => ({ id: 'x', date: '2026-07-01', tracked: false, ...o });
@@ -22,7 +21,7 @@ describe('to sync', () => {
 	});
 
 	it('the store takes the rule from the model and never writes its own', () => {
-		const src = readFileSync(fileURLToPath(new URL('./store.svelte.ts', import.meta.url)), 'utf8');
+		const src = storeSrc;
 		expect(src).toContain('M.toSyncIdsOf(');
 		expect(src).not.toMatch(/!t\.tracked \|\| t\.cashewMissing/);
 	});
