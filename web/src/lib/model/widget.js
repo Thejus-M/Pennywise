@@ -715,7 +715,8 @@ function billRowView(o, paidOverride) {
     // red when a bill is due, amber while this cycle builds
     owed: { text: bp.owedNow < 0 ? "+" + money(-bp.owedNow) : money(bp.owedNow),
             tone: bp.owedNow < 0 ? "credit" : (bp.payNow > 0 && !paidOverride && !bp.awaiting ? "debit" : (bp.owedNow > 0 ? "pending" : "muted")) },
-    bill: { text: money(Math.max(bp.payNow, 0)), primary: false, tone: "muted" },
+    // label: the word after the figure ("bill", or "credit" for money the card holds)
+    bill: { text: money(Math.max(bp.payNow, 0)), label: "bill", primary: false, tone: "muted" },
     soFar: { text: money(spend), primary: true, tone: "muted" },
     pill: "BILL PAID", pillTone: "credit", line2: "", rightUrgent: false,
     gap: cardGap(o)
@@ -728,7 +729,7 @@ function billRowView(o, paidOverride) {
       + (bp.awaitingDate ? " · " + formatShortDate(bp.awaitingDate) : "")
   } else if (bp.inCredit) {
     v.pill = "IN CREDIT"; v.pillTone = "credit"
-    v.bill = { text: "+" + money(Math.abs(bp.payNow)), primary: true, tone: "credit" }      // money the card holds: +₹X
+    v.bill = { text: "+" + money(Math.abs(bp.payNow)), label: "credit", primary: true, tone: "credit" }   // money the card holds: +₹X credit
     v.soFar.primary = false
     var held = billPaidLine(o)
     v.line2 = [held ? held.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "the card holds this for you", nextOn].filter(Boolean).join(" · ")
@@ -736,13 +737,13 @@ function billRowView(o, paidOverride) {
     v.line2 = bp.stale ? "marked paid" : "marked paid · bank still asks " + money(bp.payNow)
   } else if (bp.stale && bp.payNow > 0) {
     v.pill = "BILL NOT READ"; v.pillTone = "pending"
-    v.bill = { text: money(bp.payNow), primary: true, tone: "pending" }
+    v.bill = { text: money(bp.payNow), label: "bill", primary: true, tone: "pending" }
     v.soFar.primary = false
     v.line2 = "worked out from rows"
   } else if (bp.payNow > 0) {
     var urgency = billUrgency(o, false)
     v.pill = urgency === "overdue" ? "OVERDUE" : "NOT PAID"; v.pillTone = "debit"
-    v.bill = { text: money(bp.payNow), primary: true, tone: "debit" }
+    v.bill = { text: money(bp.payNow), label: "bill", primary: true, tone: "debit" }
     v.soFar.primary = false
     v.rightUrgent = urgency !== ""
     var parts = []
@@ -757,6 +758,8 @@ function billRowView(o, paidOverride) {
     if (minDue) parts.push("min " + minDue)
     v.line2 = parts.join(" · ")
   } else {
+    // a paid bill shows its amount in green, not "₹0 bill", which read as "no bill" (2026-12-09)
+    if (bp.billThisMonth > 0) v.bill.text = money(bp.billThisMonth)
     var paidLine = billPaidLine(o)
     v.line2 = [paidLine ? paidLine.replace(/^Paid /, "paid ").replace(/\s+/g, " ") : "bill paid", nextOn].filter(Boolean).join(" · ")
   }
