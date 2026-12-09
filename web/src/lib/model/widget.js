@@ -1367,9 +1367,9 @@ function txnExplain(t, ctx) {
 //   q          search text (name, raw merchant, counterparty, note); never saved
 //   accounts   account keys (accountKey); empty = all accounts
 //   dir        "any" | "in" | "out"
-//   tracked    "any" | "tracked" | "untracked" | "tosync" (the rows the next
+//   tracked    "any" | "tracked" | "untracked" | "tosync" | "old" (the rows the next
 //              Cashew sync sends: ctx.toSyncIds, from cashew-sync's
-//              pendingIds + editedIds)
+//              pendingIds + editedIds; "old": history rows Cashew lacks, ctx.oldIds)
 //   transfers  "any" | "only" | "hide"
 //   bill       "any" | "has" | "photos" | "none"   (has / has no linked receipt; photos: a bill with product photos)
 //   min, max   bounds on |amount| in RUPEES (t.amount is rupees, see
@@ -1592,7 +1592,8 @@ function filterTransactions(rows, f, ctx) {
   var hasMin = f.min !== null && f.min !== undefined
   var hasMax = f.max !== null && f.max !== undefined
   var dirIn = f.dir === "in", dirOut = f.dir === "out"
-  var toSync = f.tracked === "tosync" ? (ctx.toSyncIds || {}) : null
+  // "old": history rows Cashew lacks (cashew-sync oldIds), kept apart from "to sync"
+  var toSync = f.tracked === "tosync" ? (ctx.toSyncIds || {}) : f.tracked === "old" ? (ctx.oldIds || {}) : null
   var trackedWant = f.tracked === "any" || toSync ? null : f.tracked === "tracked"
   var transfersWant = f.transfers === "any" ? null : f.transfers === "only"
   var billWant = f.bill === "any" ? null : f.bill === "has" || f.bill === "photos"
@@ -1685,7 +1686,7 @@ function activeFilterChips(f, options) {
   if (f.dir === "in") chips.push({ id: "dir", label: "In" })
   if (f.dir === "out") chips.push({ id: "dir", label: "Out" })
   if (f.tracked !== "any") chips.push({ id: "tracked", label: f.tracked === "tracked" ? "Tracked"
-    : f.tracked === "tosync" ? "To sync" : "Not tracked" })
+    : f.tracked === "tosync" ? "To sync" : f.tracked === "old" ? "Old, not in Cashew" : "Not tracked" })
   if (f.transfers !== "any") chips.push({ id: "transfers", label: f.transfers === "only" ? "Transfers only" : "No transfers" })
   if (f.pending && f.pending !== "any") chips.push({ id: "pending", label: f.pending === "only" ? "Pending" : "Settled only" })
   if (f.bill !== "any") chips.push({ id: "bill", label: f.bill === "has" ? "Has bill" : f.bill === "photos" ? "Has photos" : "No bill" })
@@ -1765,7 +1766,7 @@ function restoreFilter(json, options, categoryNames) {
     f.accounts = data.accounts.filter(function (k) { return typeof k === "string" && known[k] })
   }
   if (["in", "out"].indexOf(data.dir) !== -1) f.dir = data.dir
-  if (["tracked", "untracked", "tosync"].indexOf(data.tracked) !== -1) f.tracked = data.tracked
+  if (["tracked", "untracked", "tosync", "old"].indexOf(data.tracked) !== -1) f.tracked = data.tracked
   if (["only", "hide"].indexOf(data.transfers) !== -1) f.transfers = data.transfers
   if (["has", "photos", "none"].indexOf(data.bill) !== -1) f.bill = data.bill
   if (["linked", "needs"].indexOf(data.refund) !== -1) f.refund = data.refund
