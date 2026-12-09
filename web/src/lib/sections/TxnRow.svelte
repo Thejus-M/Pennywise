@@ -71,7 +71,6 @@
 		if (t.inCashew === true) return { tone: 'ok', d: 'M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18zM9 13.2l2 2 4-4', tip: 'In Cashew' };
 		if (t.cashewEdited) return { tone: 'wait', d: SYNC, tip: t.cashewEdited === 'changed' ? 'Changed after it went to Cashew: Cashew still has the old rows' : 'Edited: the next sync sends the change' };
 		if (t.cashewMissing) return { tone: 'bad', d: 'M12 4 2.5 20h19zM12 10v4.5M12 17.2v.3', tip: 'Cashew does not have it: the widget check sends it again' };
-		if (M.isCashewOld(t)) return { tone: 'bad', d: 'M12 4 2.5 20h19zM12 10v4.5M12 17.2v.3', tip: 'Old payment Cashew does not have: the sync does not send it on its own' };
 		if (!t.tracked) return { tone: 'wait', d: SYNC, tip: 'Not in Cashew yet: the next sync sends it' };
 		return null;
 	});

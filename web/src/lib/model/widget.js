@@ -1234,33 +1234,13 @@ function recurringEvery(s) {
 }
 
 // { active, ended, perMonth (rupees, money out per month of the active series, positive), text }
-var CASHEW_OLD_DAYS = 30        // txdb cashew_dedupe.HISTORY_DAYS
-
-// A row first seen more than CASHEW_OLD_DAYS after its date (a new card, a statement file) that Cashew does
-// not have: history, listed apart, never sent on its own (txdb cashew_dedupe.is_history).
-function isCashewOld(t) {
-  if (!t || t.tracked || t.inCashew === true || t.cashewMissing || t.cashewEdited || !t.firstSeen || !t.date) return false
-  var a = Date.parse(String(t.date).slice(0, 10) + "T00:00:00Z"), b = Date.parse(String(t.firstSeen).slice(0, 10) + "T00:00:00Z")
-  return !isNaN(a) && !isNaN(b) && (b - a) / 86400000 > CASHEW_OLD_DAYS
-}
-
-// What the next Cashew sync has to do for this row: not in Cashew yet, lost by Cashew, or changed since.
 function isToSync(t) {
-  return !!t && (!t.tracked || !!t.cashewMissing || !!t.cashewEdited) && !t.accountClosed && !isCashewOld(t)
+  return !!t && (!t.tracked || !!t.cashewMissing || !!t.cashewEdited) && !t.accountClosed
 }
 
 function toSyncIdsOf(transactions) {
   var m = {}
   for (var i = 0; i < (transactions || []).length; i++) if (isToSync(transactions[i])) m[transactions[i].id] = true
-  return m
-}
-
-function oldIdsOf(transactions) {
-  var m = {}
-  for (var i = 0; i < (transactions || []).length; i++) {
-    var t = transactions[i]
-    if (isCashewOld(t) && !t.accountClosed) m[t.id] = true
-  }
   return m
 }
 
@@ -1398,9 +1378,9 @@ function txnExplain(t, ctx) {
 //   q          search text (name, raw merchant, counterparty, note); never saved
 //   accounts   account keys (accountKey); empty = all accounts
 //   dir        "any" | "in" | "out"
-//   tracked    "any" | "tracked" | "untracked" | "tosync" | "old" (the rows the next
+//   tracked    "any" | "tracked" | "untracked" | "tosync" (the rows the next
 //              Cashew sync sends: ctx.toSyncIds, from cashew-sync's
-//              pendingIds + editedIds; "old": history rows Cashew lacks, ctx.oldIds)
+//              pendingIds + editedIds)
 //   transfers  "any" | "only" | "hide"
 //   bill       "any" | "has" | "photos" | "none"   (has / has no linked receipt; photos: a bill with product photos)
 //   min, max   bounds on |amount| in RUPEES (t.amount is rupees, see
@@ -1623,8 +1603,7 @@ function filterTransactions(rows, f, ctx) {
   var hasMin = f.min !== null && f.min !== undefined
   var hasMax = f.max !== null && f.max !== undefined
   var dirIn = f.dir === "in", dirOut = f.dir === "out"
-  // "old": history rows Cashew lacks (cashew-sync oldIds), kept apart from "to sync"
-  var toSync = f.tracked === "tosync" ? (ctx.toSyncIds || {}) : f.tracked === "old" ? (ctx.oldIds || {}) : null
+  var toSync = f.tracked === "tosync" ? (ctx.toSyncIds || {}) : null
   var trackedWant = f.tracked === "any" || toSync ? null : f.tracked === "tracked"
   var transfersWant = f.transfers === "any" ? null : f.transfers === "only"
   var billWant = f.bill === "any" ? null : f.bill === "has" || f.bill === "photos"
@@ -1717,7 +1696,7 @@ function activeFilterChips(f, options) {
   if (f.dir === "in") chips.push({ id: "dir", label: "In" })
   if (f.dir === "out") chips.push({ id: "dir", label: "Out" })
   if (f.tracked !== "any") chips.push({ id: "tracked", label: f.tracked === "tracked" ? "Tracked"
-    : f.tracked === "tosync" ? "To sync" : f.tracked === "old" ? "Old, not in Cashew" : "Not tracked" })
+    : f.tracked === "tosync" ? "To sync" : "Not tracked" })
   if (f.transfers !== "any") chips.push({ id: "transfers", label: f.transfers === "only" ? "Transfers only" : "No transfers" })
   if (f.pending && f.pending !== "any") chips.push({ id: "pending", label: f.pending === "only" ? "Pending" : "Settled only" })
   if (f.bill !== "any") chips.push({ id: "bill", label: f.bill === "has" ? "Has bill" : f.bill === "photos" ? "Has photos" : "No bill" })
@@ -1797,7 +1776,7 @@ function restoreFilter(json, options, categoryNames) {
     f.accounts = data.accounts.filter(function (k) { return typeof k === "string" && known[k] })
   }
   if (["in", "out"].indexOf(data.dir) !== -1) f.dir = data.dir
-  if (["tracked", "untracked", "tosync", "old"].indexOf(data.tracked) !== -1) f.tracked = data.tracked
+  if (["tracked", "untracked", "tosync"].indexOf(data.tracked) !== -1) f.tracked = data.tracked
   if (["only", "hide"].indexOf(data.transfers) !== -1) f.transfers = data.transfers
   if (["has", "photos", "none"].indexOf(data.bill) !== -1) f.bill = data.bill
   if (["linked", "needs"].indexOf(data.refund) !== -1) f.refund = data.refund
@@ -1916,7 +1895,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isCashewOld, isRefundRow, isRepayRow, isToSync, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, oldIdsOf, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, toSyncIdsOf, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isToSync, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, toSyncIdsOf, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1959,7 +1938,6 @@ export const formatGrouped = M.formatGrouped;
 export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
-export const isCashewOld = M.isCashewOld;
 export const isRefundRow = M.isRefundRow;
 export const isRepayRow = M.isRepayRow;
 export const isToSync = M.isToSync;
@@ -1970,7 +1948,6 @@ export const itemDiscount = M.itemDiscount;
 export const itemsSaved = M.itemsSaved;
 export const monthLabel = M.monthLabel;
 export const monthSummary = M.monthSummary;
-export const oldIdsOf = M.oldIdsOf;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
 export const parseDay = M.parseDay;

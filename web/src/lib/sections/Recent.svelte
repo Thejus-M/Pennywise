@@ -41,15 +41,6 @@
 			</button>
 			{#if !store.cashewTracks}<button class="review" onclick={() => { store.startReview(); goto('/transactions'); }}>Start review</button>{/if}
 		{/if}
-		<!-- old payments Cashew lacks (a new card or statement file): apart from "to sync", as in the widget -->
-		{#if store.cashewTracks && store.oldCount > 0}
-			<button class="review" aria-pressed={store.filter.tracked === 'old'}
-				title={store.filter.tracked === 'old' ? 'Show all rows again'
-					: `${store.oldCount} old payments Cashew does not have (first read over a month after their date). The sync does not send them on its own. Click to show only these`}
-				onclick={() => store.setFilterPart('tracked', store.filter.tracked === 'old' ? 'any' : 'old')}>
-				Old {store.oldCount}
-			</button>
-		{/if}
 		<!-- always there with Cashew: a sync also pulls Cashew's latest data, even when nothing waits -->
 		{#if store.cashewTracks}<button class="review" data-edit disabled={store.cashewSyncing !== null} onclick={() => store.cashewSync()}>{store.cashewSyncing !== null ? 'Syncing…' : 'Sync now'}</button>{/if}
 		<span class="spacer"></span>
@@ -117,10 +108,6 @@
 		color: var(--accent-text);
 		font-size: 13px;
 		font-weight: 600;
-	}
-	.review[aria-pressed='true'] {
-		outline: 2px solid var(--accent-text);
-		outline-offset: -2px;
 	}
 	.warn {
 		font-size: 13px;
