@@ -1,14 +1,16 @@
 <script lang="ts">
-	// The month strip at the top of Transactions, like Cashew's: All, then every month old to new, scrolling
-	// sideways; the selected one is marked and kept in the middle. A click shows that month (store.filter.month,
-	// kept in the URL as ?month=); the selected month again, or All, shows every month. Below: the money of the
-	// rows shown.
-	import { tick } from 'svelte';
+	// The month strip at the top of Transactions, like Cashew's: this month first, then every older month, scrolling
+	// sideways; the selected one is marked and kept in view. There is no "All": the page opens on this month
+	// (when no period is asked for), and a click shows that month (store.filter.month, kept in the URL as ?month=).
+	// Below: the money of the rows shown. The filter is shared with Home, so the month set here on its own is
+	// taken back when the page closes.
+	import { onDestroy, tick } from 'svelte';
 	import { store, M } from '#lib/store.svelte.ts';
 	import { monthStrip } from '#lib/monthStrip.ts';
 
+	let { ready = true }: { ready?: boolean } = $props();
 	const sel = $derived(store.filter.month ?? '');
-	const all = $derived(!sel && !store.filter.from && !store.filter.to);
+	const thisMonth = $derived(store.today.slice(0, 7));
 	const months = $derived(
 		monthStrip(
 			store.transactions.map((t: any) => t.date),
@@ -16,13 +18,27 @@
 			sel
 		)
 	);
+	// no month and no period asked for: this month (after the URL is read, so a link's period wins)
+	let auto = '';
+	$effect(() => {
+		if (!ready || !thisMonth) return;
+		const f = store.filter;
+		if (!f.month && !f.from && !f.to) {
+			auto = thisMonth;
+			store.setFilterPart('month', thisMonth);
+		}
+	});
+	onDestroy(() => {
+		if (auto && store.filter.month === auto) store.setFilterPart('month', '');
+	});
 	const sum = $derived(M.spendSummary(store.filtered, () => true));
 	const rs = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(n) * 100) / 100);
 
 	let strip = $state<HTMLDivElement>();
 	let first = true;
 	function pick(ym: string) {
-		store.setFilterPart('month', !ym || ym === sel ? '' : ym);
+		if (ym !== sel) store.setFilterPart('month', ym);
+		auto = '';
 	}
 	// keep the selected month in the middle (on load, and after every change)
 	$effect(() => {
@@ -52,16 +68,15 @@
 
 <div class="ms">
 	<div class="strip" role="tablist" aria-label="Month" tabindex="-1" bind:this={strip} onkeydown={onKey}>
-		<button role="tab" aria-selected={all} tabindex={all ? 0 : -1} onclick={() => pick('')}>All</button>
 		{#each months as m (m.ym)}
 			<button role="tab" aria-selected={m.ym === sel} tabindex={m.ym === sel ? 0 : -1} onclick={() => pick(m.ym)}>{m.label}</button>
 		{/each}
 	</div>
-	<p class="sum">
-		<span>Spent <b class="num debit">{rs(sum.spent)}</b></span>
-		<span>Income <b class="num credit">{rs(sum.income)}</b></span>
-		<span>Net <b class="num" class:debit={sum.net < 0} class:credit={sum.net > 0}>{sum.net < 0 ? '−' : ''}{rs(sum.net)}</b></span>
-	</p>
+	<dl class="sum">
+		<div><dt>Spent</dt><dd class="num debit">{rs(sum.spent)}</dd></div>
+		<div><dt>Income</dt><dd class="num credit">{rs(sum.income)}</dd></div>
+		<div><dt>Net</dt><dd class="num" class:debit={sum.net < 0} class:credit={sum.net > 0}>{sum.net < 0 ? '−' : ''}{rs(sum.net)}</dd></div>
+	</dl>
 </div>
 
 <style>
@@ -78,8 +93,8 @@
 		gap: 4px;
 		overflow-x: auto;
 		scrollbar-width: none;
-		padding: 0 8px;
-		scroll-padding: 0 8px;
+		padding: 0 2px;
+		scroll-padding: 0 2px;
 	}
 	.strip::-webkit-scrollbar {
 		display: none;
@@ -120,17 +135,28 @@
 		outline: 2px solid var(--accent-text, var(--accent));
 		outline-offset: -2px;
 	}
+	/* three equal columns, label over amount, lined up with the first month (same left padding) */
 	.sum {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 16px;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
 		margin: 0;
-		padding: 8px 16px;
-		color: var(--dim-2);
-		font-size: 12px;
+		padding: 8px 16px 10px;
 	}
-	.sum b {
+	.sum div {
+		min-width: 0;
+	}
+	.sum dt {
+		color: var(--dim-2);
+		font-size: 11px;
+	}
+	.sum dd {
+		margin: 2px 0 0;
+		font-size: 13px;
 		font-weight: 600;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.num {
 		font-family: var(--mono);
