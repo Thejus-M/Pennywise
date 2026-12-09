@@ -20,7 +20,7 @@
 			options: [
 				{ value: 'untracked', label: cashew ? 'Not in Cashew yet' : 'To review' },
 				{ value: 'tracked', label: cashew ? 'In Cashew' : 'Reviewed' },
-				...(cashew ? [{ value: 'tosync', label: 'To sync' }] : [])
+				...(cashew ? [{ value: 'tosync', label: 'To sync' }, { value: 'old', label: 'Old, not in Cashew' }] : [])
 			]
 		},
 		{ part: 'transfers', title: 'Transfers', options: [{ value: 'only', label: 'Only transfers' }, { value: 'hide', label: 'No transfers' }] },

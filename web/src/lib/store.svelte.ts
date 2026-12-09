@@ -199,12 +199,12 @@ class Store {
 
 	/** The rows the next Cashew sync sends (the "To sync" filter): not in Cashew yet, lost by Cashew, or
 	 *  changed after they went. */
-	toSyncIds: Record<string, boolean> = $derived.by(() => {
-		const m: Record<string, boolean> = {};
-		if (!this.cashewTracks) return m;
-		for (const t of this.transactions) if ((!t.tracked || t.cashewMissing || t.cashewEdited) && !t.accountClosed) m[t.id] = true;
-		return m;
-	});
+	//  The rule is the widget's (M.isToSync, from Model.js): never write it again here, or the two counts
+	//  drift apart (2026-12-09: penniwise counted 33 old rows the widget had moved apart). sync.test.ts checks.
+	toSyncIds: Record<string, boolean> = $derived.by(() => (this.cashewTracks ? M.toSyncIdsOf(this.transactions) : {}));
+	/** Old payments Cashew lacks (first seen over a month after their date): listed apart, never "to sync". */
+	oldIds: Record<string, boolean> = $derived.by(() => (this.cashewTracks ? M.oldIdsOf(this.transactions) : {}));
+	oldCount: number = $derived(Object.keys(this.oldIds).length);
 	/** The rows after every filter part except the category: what the
 	 *  category counts are taken from. */
 	beforeCategory: Any[] = $derived(
@@ -214,7 +214,8 @@ class Store {
 			today: this.today,
 			notes: this.txnNotes,
 			bills: this.billText,
-			toSyncIds: this.toSyncIds
+			toSyncIds: this.toSyncIds,
+			oldIds: this.oldIds
 		})
 	);
 	filtered: Any[] = $derived(filterByCategory(this.beforeCategory, this.category, this.subcategory));
@@ -224,7 +225,9 @@ class Store {
 		)
 	);
 	/** Rows not reviewed yet (the header badge, N TO REVIEW). */
-	toReview: number = $derived(this.transactions.filter((t: Any) => (!t.tracked || t.cashewMissing || t.cashewEdited) && !t.accountClosed).length);
+	toReview: number = $derived(
+		this.cashewTracks ? Object.keys(this.toSyncIds).length : this.transactions.filter((t: Any) => !t.tracked && !t.accountClosed).length
+	);
 
 	// ---- loading ---------------------------------------------------------
 

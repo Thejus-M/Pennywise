@@ -1234,6 +1234,37 @@ function recurringEvery(s) {
 }
 
 // { active, ended, perMonth (rupees, money out per month of the active series, positive), text }
+var CASHEW_OLD_DAYS = 30        // txdb cashew_dedupe.HISTORY_DAYS
+
+// A row first seen more than CASHEW_OLD_DAYS after its date (a new card, a statement file) that Cashew does
+// not have: history, listed apart, never sent on its own (txdb cashew_dedupe.is_history).
+function isCashewOld(t) {
+  if (!t || t.tracked || t.inCashew === true || t.cashewMissing || t.cashewEdited || !t.firstSeen || !t.date) return false
+  var a = Date.parse(String(t.date).slice(0, 10) + "T00:00:00Z"), b = Date.parse(String(t.firstSeen).slice(0, 10) + "T00:00:00Z")
+  return !isNaN(a) && !isNaN(b) && (b - a) / 86400000 > CASHEW_OLD_DAYS
+}
+
+// What the next Cashew sync has to do for this row: not in Cashew yet, lost by Cashew, or changed since.
+function isToSync(t) {
+  return !!t && (!t.tracked || !!t.cashewMissing || !!t.cashewEdited) && !t.accountClosed && !isCashewOld(t)
+}
+
+function toSyncIdsOf(transactions) {
+  var m = {}
+  for (var i = 0; i < (transactions || []).length; i++) if (isToSync(transactions[i])) m[transactions[i].id] = true
+  return m
+}
+
+function oldIdsOf(transactions) {
+  var m = {}
+  for (var i = 0; i < (transactions || []).length; i++) {
+    var t = transactions[i]
+    if (isCashewOld(t) && !t.accountClosed) m[t.id] = true
+  }
+  return m
+}
+
+// The mark of a row Cashew has: a check, or a sync mark when it was edited in the widget since the last sync.
 function withPending(rows, pending, todayIso) {
   if (!pending || !pending.length) return rows
   var out = rows.slice()
@@ -1885,7 +1916,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isCashewOld, isRefundRow, isRepayRow, isToSync, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, oldIdsOf, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, toSyncIdsOf, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1928,8 +1959,10 @@ export const formatGrouped = M.formatGrouped;
 export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
+export const isCashewOld = M.isCashewOld;
 export const isRefundRow = M.isRefundRow;
 export const isRepayRow = M.isRepayRow;
+export const isToSync = M.isToSync;
 export const isTransferRow = M.isTransferRow;
 export const isTripRow = M.isTripRow;
 export const isoDay = M.isoDay;
@@ -1937,6 +1970,7 @@ export const itemDiscount = M.itemDiscount;
 export const itemsSaved = M.itemsSaved;
 export const monthLabel = M.monthLabel;
 export const monthSummary = M.monthSummary;
+export const oldIdsOf = M.oldIdsOf;
 export const parseAmountInput = M.parseAmountInput;
 export const parseCurrencyString = M.parseCurrencyString;
 export const parseDay = M.parseDay;
@@ -1958,6 +1992,7 @@ export const shiftMonth = M.shiftMonth;
 export const spendSummary = M.spendSummary;
 export const splitLinesWithTax = M.splitLinesWithTax;
 export const subcategoryIcon = M.subcategoryIcon;
+export const toSyncIdsOf = M.toSyncIdsOf;
 export const todayIso = M.todayIso;
 export const transactionDisplayName = M.transactionDisplayName;
 export const transactionNote = M.transactionNote;

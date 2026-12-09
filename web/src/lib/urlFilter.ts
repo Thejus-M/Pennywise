@@ -5,7 +5,7 @@
 
 const CHOICES: Record<string, string[]> = {
 	dir: ['in', 'out'],
-	tracked: ['tracked', 'untracked', 'tosync'],
+	tracked: ['tracked', 'untracked', 'tosync', 'old'],
 	transfers: ['only', 'hide'],
 	bill: ['has', 'photos', 'none'],
 	pending: ['only', 'hide'],
