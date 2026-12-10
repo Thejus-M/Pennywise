@@ -10,10 +10,11 @@ type Txn = any;
 // The rules of what counts (transfers, refunds, a friend paying back, my share of a split, trips) live
 // in ONE place: the widget's Model.js (copied here as model/widget.js). These names only call them,
 // so the widget and pennywise always give the same figures (insights.test.ts checks it).
-const isTransfer = (t: Txn): boolean => M.isTransferRow(t);
+/** Money between my own accounts: a matched transfer, or a card bill paid known by its bank text. */
+const isTransfer = (t: Txn): boolean => M.isOwnMoveRow(t);
 const isRefund = (t: Txn): boolean => M.isRefundRow(t);
-/** A friend paying back their share of a group payment (txdb splits): not income. */
-const isRepay = (t: Txn): boolean => M.isRepayRow(t);
+/** A friend paying back their share (linked to the split, or in "Friend Settlement"): not income. */
+const isRepay = (t: Txn): boolean => M.isPaybackRow(t);
 /** A trip's row (txdb trips): left out of everyday spending, counted as its trip instead. */
 const isTrip = (t: Txn): boolean => M.isTripRow(t);
 type Refunded = Record<string, number>;
@@ -158,12 +159,13 @@ export function categorySpend(rows: Txn[], ym: string): CategorySlice[] {
 		const v = isTransfer(t) ? feeOf(t) : spendOf(t, refunded);
 		if (!v) continue;
 		// A bill whose items are in several categories: the spend splits by those parts
-		// (they add up to the paid amount, so scale them to the unrefunded part `v`).
+		// (they add up to the paid amount, so scale them to the unrefunded part `v`). A split bill's parts are
+		// my items only (txdb splits.my_parts); when all of mine are in one other category: myCategory.
 		const parts = !isTransfer(t) ? ((t as any).categoryParts as { category: string; amount: number }[] | undefined) : undefined;
 		const paid = parts?.reduce((s, p) => s + p.amount, 0) ?? 0;
 		const slices: [string, number][] = parts?.length && paid > 0
 			? parts.map((p) => [p.category || 'Uncategorized', (v * p.amount) / paid])
-			: [[isTransfer(t) ? FEE_CATEGORY : t.category || 'Uncategorized', v]];
+			: [[isTransfer(t) ? FEE_CATEGORY : (t as any).myCategory?.category || t.category || 'Uncategorized', v]];
 		for (const [name, amount] of slices) {
 			const cur = by.get(name) ?? { amount: 0, count: 0 };
 			cur.amount += amount;
@@ -465,4 +467,48 @@ export function clipToMonth(p: string, ym: string): string {
 	const [ma, mb] = periodRange(ym);
 	const lo = a > ma ? a : ma, hi = b < mb ? b : mb;
 	return lo === ma && hi === mb ? ym : rangeOf(lo, hi);
+}
+
+export type CardBill = { last4: string; name: string; closed: string; amount: number; exact: boolean };
+
+/** Card bills generated in period `p` (a month, an FY or a range): each card's statement days (its
+ *  billingDay) that fall in the period and are past. The bank's own amount when that statement is the one
+ *  its page shows (statementDate, or billClosed when the page is stale); else worked out from the card's
+ *  rows in that cycle: purchases less credits, payments left out (no fees or interest, so close, not exact). */
+export function cardBillsInPeriod(cards: any[], rows: Txn[], p: string, today: string): { total: number; exact: boolean; bills: CardBill[] } {
+	const [from, to] = periodRange(p);
+	const iso = (y: number, m: number, d: number) => {
+		const dt = new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()));
+		return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+	};
+	const bills: CardBill[] = [];
+	for (const c of cards || []) {
+		const day = Number(c?.billingDay);
+		if (!day) continue;
+		const bankOn = String((c.billStale ? c.billClosed : c.statementDate) || '').slice(0, 10);
+		const bank = M.billParts(c);
+		let y = Number(from.slice(0, 4));
+		let m = Number(from.slice(5, 7)) - 1;
+		for (let guard = 0; guard < 400; guard++, m++) {
+			if (m > 11) { m = 0; y++; }
+			const closed = iso(y, m, day);
+			if (closed > to) break;
+			if (closed < from || closed >= today) continue;
+			const opened = iso(y, m - 1, day);
+			if (bankOn && bankOn.slice(0, 7) === closed.slice(0, 7) && bank.billThisMonth > 0) {
+				bills.push({ last4: c.last4, name: c.name, closed: bankOn, amount: bank.billThisMonth, exact: true });
+				continue;
+			}
+			let amount = 0;
+			for (const t of rows) {
+				if (t.accountId !== c.accountId || !(t.date > opened && t.date <= closed) || isTransfer(t)) continue;
+				amount -= Number(t.amount) || 0;
+			}
+			amount = Math.round(Math.max(0, amount) * 100) / 100;
+			if (amount > 0) bills.push({ last4: c.last4, name: c.name, closed, amount, exact: false });
+		}
+	}
+	bills.sort((a, b) => a.closed.localeCompare(b.closed));
+	const total = Math.round(bills.reduce((s, b) => s + b.amount, 0) * 100) / 100;
+	return { total, exact: bills.every((b) => b.exact), bills };
 }

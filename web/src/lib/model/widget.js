@@ -997,10 +997,11 @@ function accountBank(accountId) {
 
 // ---- What counts as spending and income: ONE set of rules for the widget and pennywise (pennywise
 // copies this file, scripts/sync-model.mjs; its insights.ts only calls these). Owner's rules:
-//   - money between your own accounts (a transfer, a card bill paid) is neither; only a transfer's
-//     bank charge counts as spending;
+//   - money between your own accounts (a transfer, a card bill paid, matched or known by its bank
+//     text) is neither; only a transfer's bank charge counts as spending;
 //   - a refund is neither: it lowers only the purchase it refunds;
-//   - a payment made for a group counts only my share; a friend paying back their share is not income;
+//   - a payment made for a group counts only my share; a friend paying back their share (linked to the
+//     split, or in "Friend Settlement") is not income;
 //   - a trip's rows are left out of everyday spending and counted as the trip's cost.
 // Before 2026-11-30 the widget had its own simpler rule here and its November "spent" was ₹12,075
 // higher than pennywise's. tests/test_spend_rules_js.py and pennywise's insights.test.ts hold both
@@ -1009,6 +1010,22 @@ function isTransferRow(t) { return !!(t.transferId || t.transferSelf) }
 function isRefundRow(t) { return t.refundOf !== undefined }
 function isRepayRow(t) { return t.repays !== undefined }
 function isTripRow(t) { return t.tripId !== undefined && t.tripId !== null }
+// A card bill paid that the transfer matcher did not pair (CRED adds a few rupees, so the two legs differ;
+// or the other leg is not fetched): known by its bank text. The card side is a credit on a credit card
+// ("BBPS Payment received", "INFINITY PAYMENT RECEIVED THANK YOU", "Bppy Pymt ..."); the bank side is a
+// debit to CRED ("PAYMENT ON CRED") or a "CC PAYMENT". "PAID VIA CRED" is a real UPI payment, not this.
+var CARD_PAY_IN = /BBPS PAYMENT RECEIVED|PAYMENT RECEIVED|^BPPY |CC PAYMENT/i
+var CARD_PAY_OUT = /CRED\.CLUB@.*PAYMENT ON CRED|CC PAYMENT|CREDIT CARD (BILL )?PAYMENT/i
+function isCardPayRow(t) {
+  if (isTransferRow(t)) return false
+  var m = String(t.merchant || "")
+  if (t.accountType === "credit") return t.amount > 0 && CARD_PAY_IN.test(m)
+  return t.amount < 0 && CARD_PAY_OUT.test(m)
+}
+// Money between your own accounts: a matched transfer or a card bill paid.
+function isOwnMoveRow(t) { return isTransferRow(t) || isCardPayRow(t) }
+// A friend paying me back: linked to a split (repays) or put in "Friend Settlement" by hand. Not income.
+function isPaybackRow(t) { return isRepayRow(t) || (t.amount > 0 && t.category === "Friend Settlement") }
 // The bank charge on the out side of a transfer: the only part of a transfer that is spending.
 function transferFeeOf(t) { return isTransferRow(t) && t.amount < 0 && t.transferFee > 0 ? t.transferFee : 0 }
 // id -> how much was refunded on that purchase.
@@ -1021,7 +1038,7 @@ function refundedById(rows) {
 }
 // What a row cost me (trip or not): the debit (my share of a group payment) less what was refunded.
 function rowCost(t, refunded) {
-  if (isTransferRow(t) || isRefundRow(t) || !(t.amount < 0)) return 0
+  if (isOwnMoveRow(t) || isRefundRow(t) || !(t.amount < 0)) return 0
   var paid = t.split ? Number(t.split.myShare) || 0 : -t.amount
   return Math.max(0, paid - ((refunded || {})[t.id] || 0))
 }
@@ -1035,9 +1052,9 @@ function spendSummary(rows, keep) {
   var spent = 0, income = 0, back = 0, trips = 0
   ;(rows || []).forEach(function (t) {
     if (!keep(t.date)) return
-    if (isTransferRow(t)) spent += transferFeeOf(t)
+    if (isOwnMoveRow(t)) spent += transferFeeOf(t)
     else if (isRefundRow(t)) back += t.amount > 0 ? t.amount : 0
-    else if (isRepayRow(t)) return
+    else if (isPaybackRow(t)) return
     else if (t.amount < 0) spent += rowSpend(t, refunded)
     else income += t.amount
     if (isTripRow(t)) trips += rowCost(t, refunded)
@@ -1068,9 +1085,9 @@ function envelopeSpending(budget, rows, month) {
   var out = {}, unplanned = 0
   ;(rows || []).forEach(function (t) {
     if (String(t.date || "").slice(0, 7) !== month) return
-    var v = isTransferRow(t) ? transferFeeOf(t) : rowCost(t, refunded)
+    var v = isOwnMoveRow(t) ? transferFeeOf(t) : rowCost(t, refunded)
     if (!(v > 0)) return
-    var cat = isTransferRow(t) ? "Bank & Card Fees" : (t.category || "Uncategorized")
+    var cat = isOwnMoveRow(t) ? "Bank & Card Fees" : (t.category || "Uncategorized")
     var env = envelopeFor(budget, cat)
     if (env) out[env] = (out[env] || 0) + v
     else unplanned += v
@@ -1895,7 +1912,7 @@ function billSplitStandIn(receipt) {
            merchant: receipt.merchant || "Bill", split: receipt.split || null, onBill: true }
 }
 
-return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isRefundRow, isRepayRow, isToSync, isTransferRow, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, toSyncIdsOf, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
+return { accountChipText, accountOptions, activeFilterChips, billOrder, billPaidLine, billParts, billRowView, billSplitLine, billSplitStandIn, billSplitTarget, billsDueTotal, billsNextTotal, budgetSuggest, budgetView, calendarCells, calendarMove, cardNetwork, categoryIcon, collapseTransfers, countActive, creditLimitPools, creditLimitTotal, currencySymbol, cycleClose, dateGroupLabel, daysUntil, defaultFilter, dueCountdown, filterBounds, filterTransactions, filterWithPart, filterWithPeriod, flattenGroups, formatAmount, formatClock, formatDate, formatFullDate, formatGrouped, formatShortDate, groupByDate, isBillPaid, isOwnMoveRow, isPaybackRow, isRefundRow, isToSync, isTripRow, isoDay, itemDiscount, itemsSaved, monthLabel, monthSummary, parseAmountInput, parseCurrencyString, parseDay, periodLabel, periodPick, prettyCardName, receivedChip, receivedDue, recurringLine, recurringOrder, recurringStateText, refundedById, removeFilterPart, restoreFilter, rowCost, rowSpend, serializeFilter, shiftMonth, spendSummary, splitLinesWithTax, subcategoryIcon, toSyncIdsOf, todayIso, transactionDisplayName, transactionNote, transferFeeOf, transferKind, transferMeta, transferPipsTip, transferShortTag, txnExplain, withPending };
 })();
 export const accountChipText = M.accountChipText;
 export const accountOptions = M.accountOptions;
@@ -1938,10 +1955,10 @@ export const formatGrouped = M.formatGrouped;
 export const formatShortDate = M.formatShortDate;
 export const groupByDate = M.groupByDate;
 export const isBillPaid = M.isBillPaid;
+export const isOwnMoveRow = M.isOwnMoveRow;
+export const isPaybackRow = M.isPaybackRow;
 export const isRefundRow = M.isRefundRow;
-export const isRepayRow = M.isRepayRow;
 export const isToSync = M.isToSync;
-export const isTransferRow = M.isTransferRow;
 export const isTripRow = M.isTripRow;
 export const isoDay = M.isoDay;
 export const itemDiscount = M.itemDiscount;

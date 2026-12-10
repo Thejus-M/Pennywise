@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tripsInPeriod, owedToMe, categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources, balanceSeries } from './insights';
+import { cardBillsInPeriod, tripsInPeriod, owedToMe, categorySpend, cumulative, dailySpend, daysInMonth, freshness, idealPace, shiftYm, weekSpend, spentToDay, usualMonthSpend, dailyIncome, fyOf, fyLabel, inPeriod, periodMonths, periodSummary, transfersOut, categoryChanges, topSources, balanceSeries } from './insights';
 import * as M from './model/widget.js';
 
 const rows = [
@@ -231,6 +231,33 @@ describe('group payments', () => {
 	});
 });
 
+describe('only my part', () => {
+	it('a credit put in Friend Settlement by hand is a payback, not income', () => {
+		const rows: any[] = [
+			{ id: 'f', date: '2026-11-07', amount: 230, category: 'Friend Settlement' },
+			{ id: 's', date: '2026-11-07', amount: 1000, category: 'Salary' }
+		];
+		expect(periodSummary(rows, '2026-11').income).toBe(1000);
+		expect(dailyIncome(rows, '2026-11')[6]).toBe(1000);
+		expect(topSources(rows, '2026-11', (t: any) => t.category).map((x: any) => x.name)).toEqual(['Salary']);
+	});
+	it('a card bill paid but not matched (CRED, BBPS) is neither spend nor income', () => {
+		const rows: any[] = [
+			{ id: 'o', date: '2026-02-07', amount: -6412.50, accountType: 'checking', merchant: 'UPI-CRED CLUB-CRED.CLUB@AXISB-UTIB0000114-698729489828-PAYMENT ON CRED' },
+			{ id: 'i', date: '2026-02-07', amount: 6416.50, accountType: 'credit', merchant: 'BBPS Payment received' },
+			{ id: 'v', date: '2026-02-08', amount: -300, accountType: 'checking', merchant: 'UPI-DEMO CAFE-DEMO.CAFE@PTY-YESB0MCHUPI-612933706978-PAID VIA CRED', category: 'Food Out' }
+		];
+		const s = periodSummary(rows, '2026-02');
+		expect([s.spent, s.income]).toEqual([300, 0]);
+		expect(categorySpend(rows, '2026-02').map((x) => x.name)).toEqual(['Food Out']);
+	});
+	it('a split bill whose items of mine are in one other category counts there', () => {
+		const rows: any[] = [{ id: 'g', date: '2026-11-02', amount: -900, category: 'Groceries', myCategory: { category: 'Personal Care', subcategory: '' },
+			split: { myShare: 100, paid: 900, people: [{ person: 'Riya', share: 800, settled: false }] } }];
+		expect(categorySpend(rows, '2026-11').map((x) => [x.name, x.amount])).toEqual([['Personal Care', 100]]);
+	});
+});
+
 describe('trips', () => {
 	const rows: any[] = [
 		{ id: 'h', date: '2026-12-12', amount: -3000, category: 'Stay', tripId: 1 },
@@ -288,5 +315,29 @@ describe('spend rules shared with the widget', () => {
 		expect(p).toEqual({ spent: 1610, income: 5000, refunded: 200, trips: 400, net: 2990 });
 		const w: any = M.monthSummary(SPEND_ROWS, '2026-11-20');
 		expect([w.spent, w.income, w.refunded, w.trips, w.net]).toEqual([p.spent, p.income, p.refunded, p.trips, p.net]);
+	});
+});
+
+describe('card bills made in a period', () => {
+	const card = { name: 'Platinum', last4: '3303', accountId: 'HDFC|credit|3303', billingDay: 20, statementDate: '2026-11-20',
+		last_statement_amount: '₹4,000.00', total_outstanding: '₹4,000.00' };
+	const rows: any[] = [
+		{ id: '1', date: '2026-09-25', amount: -1000, accountId: 'HDFC|credit|3303' },
+		{ id: '2', date: '2026-10-10', amount: -500, accountId: 'HDFC|credit|3303' },
+		{ id: '3', date: '2026-10-12', amount: 100, accountId: 'HDFC|credit|3303', merchant: 'Cashback' },
+		{ id: '4', date: '2026-10-15', amount: 3000, accountId: 'HDFC|credit|3303', merchant: 'BBPS Payment received', accountType: 'credit' },
+		{ id: '5', date: '2026-10-21', amount: -700, accountId: 'HDFC|credit|3303' }
+	];
+	it('the bank figure for the statement its page shows', () => {
+		const m = cardBillsInPeriod([card], rows, '2026-11', '2026-12-10');
+		expect([m.total, m.exact, m.bills[0].closed]).toEqual([4000, true, '2026-11-20']);
+	});
+	it('an older bill is worked out from its cycle: purchases less credits, payments left out', () => {
+		const m = cardBillsInPeriod([card], rows, '2026-10', '2026-12-10');
+		expect([m.total, m.exact]).toEqual([1400, false]); // 1000 + 500 - 100 (21 Sep .. 20 Oct)
+	});
+	it('an FY adds every bill in it; a statement day not yet past is left out; no billing day: skipped', () => {
+		const m = cardBillsInPeriod([card, { last4: '1', billingDay: 0 }], rows, 'FY-2026', '2026-11-20');
+		expect(m.bills.map((b) => b.closed)).toEqual(['2026-10-20']);
 	});
 });

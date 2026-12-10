@@ -82,7 +82,7 @@
 			{#each trips as t (t.id)}
 				<a class="trip" href="/trips/{t.id}" use:press>
 					<span class="nm"><Icon name="plane" size={14} /> Trip to {t.name}</span>
-					<span class="sub">{t.count} {t.count === 1 ? 'payment' : 'payments'}{t.amount !== t.total ? ' · ' + r(t.total) + ' in all' : ''}</span>
+					<span class="sub">{t.count} {t.count === 1 ? 'payment' : 'payments'}{t.amount !== t.total ? ' · ' + r(t.total) + ' whole trip' : ''}</span>
 					<span class="num">{r(t.amount)}</span>
 				</a>
 			{/each}

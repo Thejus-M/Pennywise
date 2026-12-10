@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Precise, { exactBalances, exactRupees } from '#lib/ui/Precise.svelte';
-	// The month in eight figures (Miller: one glance, no more than 7 ± 2),
+	// The month in ten figures, two rows of five (Miller: one glance per row),
 	// with the month switcher at the left. Numbers count to new values.
 	import { store, M } from '#lib/store.svelte.ts';
-	import { fyOf, inPeriod, isFy, isMonth, isRange, rangeOf, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
+	import { cardBillsInPeriod, fyOf, inPeriod, isFy, isMonth, isRange, rangeOf, periodName, periodRange, periodSummary, shiftPeriod, shiftYm, spentToDay, transfersOut } from '#lib/insights.ts';
 	import { goto } from '$app/navigation';
 	import { countUp, press, glide, firstTime, rise, popIn } from '#lib/motion.ts';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -68,6 +68,13 @@
 	const navWord = $derived(fy ? 'year' : range ? 'period' : 'month');
 	const cash = $derived(store.balances.filter((b: any) => b.accountType !== 'credit').reduce((s: number, b: any) => s + (b.balance || 0), 0));
 	const used = $derived(store.creditTotal?.percent ?? 0);
+	// Credit cards: the bills made in the period (bank figure, or worked out from the cycle's rows for an
+	// older one), and what is spent on the cards since their last bill (live, the whole open cycle).
+	const made = $derived(cardBillsInPeriod(store.cardList, store.transactions, ym, store.today));
+	const madeTip = $derived(made.bills.map((b) => `${b.name || '••' + b.last4}  ${b.closed}  ${r(b.amount)}${b.exact ? '' : '  (worked out)'}`).join('\n'));
+	// the nearest due date of a bill still to pay, for the To pay tile
+	const dueBy = $derived(store.cardList.filter((c: any) => M.billParts(c).payNow > 0 && c.dueDate).map((c: any) => String(c.dueDate)).sort()[0] ?? '');
+	const shortDate = (d: string) => (d ? Number(d.slice(8, 10)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(d.slice(5, 7)) - 1] : '');
 	const r = (n: number) => '₹' + M.formatGrouped(Math.round(Math.abs(n)));
 	const pct = (n: number) => Math.round(n) + '%';
 </script>
@@ -123,18 +130,33 @@
 	<a style="--i: 4" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">To pay</span>
 		<span class="v" class:debit={store.billsDue > 0} use:countUp={{ value: store.billsDue, format: r }}></span>
-		<span class="sub"><span class="num">{r(store.billsNext)}</span> this cycle</span>
+		{#if store.billsDue > 0}{#if dueBy}<span class="sub">by {shortDate(dueBy)}</span>{/if}{:else}<span class="sub">nothing due</span>{/if}
 	</a>
-	<a style="--i: 5" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
+	<a style="--i: 5" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills" title={madeTip || 'No card bill was made in this ' + navWord}>
+		<span class="label">Bills made</span>
+		<span class="v" use:countUp={{ value: made.total, format: (n) => (made.exact ? '' : '≈ ') + r(n) }}></span>
+		<span class="sub">{made.bills.length ? `${made.bills.length} card bill${made.bills.length > 1 ? 's' : ''}${made.exact ? '' : ' · worked out'}` : 'none this ' + navWord}</span>
+	</a>
+	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills" title="Spent on credit cards since each card's last bill: it goes on the next bill">
+		<span class="label">Not billed yet</span>
+		{#if isNow}
+			<span class="v" use:countUp={{ value: store.billsNext, format: r }}></span>
+			<span class="sub">on cards, since last bill</span>
+		{:else}
+			<span class="v not-money" style="color: var(--dim-3)">—</span>
+			<span class="sub">only for now</span>
+		{/if}
+	</a>
+	<a style="--i: 7" class:stagger-in={intro} class="kpi link lift-on-hover" href="/bills">
 		<span class="label">Credit used</span>
 		<span class="v" class:debit={used >= 50} class:pending={used >= 30 && used < 50}>{pct(used)}</span>
 		<span class="meter"><span class="grow-x" style="width: {Math.min(100, used)}%"></span></span>
 	</a>
-	<a style="--i: 6" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
+	<a style="--i: 8" class:stagger-in={intro} class="kpi link lift-on-hover" href="/accounts">
 		<span class="label">Cash in banks</span>
 		<Precise exact={exactBalances(store.balances.filter((b: any) => b.accountType !== 'credit')) + '\n' + 'total   ' + exactRupees(cash)}><span class="v bal" use:countUp={{ value: cash, format: r }}></span></Precise>
 	</a>
-	<a style="--i: 7" class:stagger-in={intro} class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
+	<a style="--i: 9" class:stagger-in={intro} class="kpi link lift-on-hover" href="/transactions" title="Start a review run (R)" onclick={() => (store.toReview ? store.startReview() : store.showReview())}>
 		<span class="label">To review</span>
 		<span class="v not-money" class:accent={store.toReview > 0}>{store.toReview}</span>
 		<span class="sub">{store.dupes.length ? `${store.dupes.length} possible cop${store.dupes.length > 1 ? 'ies' : 'y'}` : store.toReview ? 'rows to check' : 'all done'}</span>
@@ -147,7 +169,8 @@
 	.strip {
 		position: relative;
 		display: grid;
-		grid-template-columns: auto repeat(8, minmax(0, 1fr));
+		/* the month switcher, then ten figures in two rows of five */
+		grid-template-columns: auto repeat(5, minmax(0, 1fr));
 		gap: 1px;
 		border-radius: 16px;
 		overflow: hidden;
@@ -159,6 +182,7 @@
 		min-width: 0;
 	}
 	.month {
+		grid-row: span 2;
 		display: flex;
 		align-items: center;
 		gap: 4px;
@@ -291,14 +315,6 @@
 		background: currentColor;
 		color: var(--accent);
 	}
-	@media (max-width: 1360px) {
-		.strip {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-		.month {
-			grid-column: span 1;
-		}
-	}
 	/* Phones (Insights page): two figures a row, the month switcher on top. */
 	@media (max-width: 899px) {
 		.strip {
@@ -306,6 +322,7 @@
 		}
 		.month {
 			grid-column: span 2;
+			grid-row: auto;
 			justify-content: space-between;
 		}
 		.nav {
