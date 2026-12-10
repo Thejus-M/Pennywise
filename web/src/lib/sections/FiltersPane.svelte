@@ -31,7 +31,7 @@
 <aside class="pane" aria-label="Filters">
 	<div class="head">
 		<h2>Filters</h2>
-		{#if store.filterChips.length > 0 || store.category}<button class="link" onclick={() => store.clearFilters()}>Clear all</button>{/if}
+		{#if store.stripChips.length > 0}<button class="link" onclick={() => store.clearKeepMonth()}>Clear all</button>{/if}
 	</div>
 
 	<div class="group">

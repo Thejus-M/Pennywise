@@ -146,14 +146,14 @@
 				/>
 			</label>
 			<div class="midbar">
-				<button class="btn small" class:on={store.filterCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={togglePane}>
+				<button class="btn small" class:on={store.stripCount > 0} bind:this={paneBtn} aria-expanded={paneOpen} onclick={togglePane}>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-					Filters{#if store.filterCount > 0}<span class="badge">{store.filterCount}</span>{/if}
+					Filters{#if store.stripCount > 0}<span class="badge">{store.stripCount}</span>{/if}
 				</button>
-				{#each store.filterChips as c (c.id)}
+				{#each store.stripChips as c (c.id)}
 <span class="chip-wrap" animate:flip={{ duration: 240, easing: quintOut }} in:popIn={{ duration: 260 }} out:popIn={{ duration: 140 }}><Chip active onclick={() => store.removeChip(c.id)} title="Remove this filter">{c.label} <Icon name="close" size={12} /></Chip></span>
 				{/each}
-				{#if store.filterChips.length > 0}<button class="link" onclick={() => store.clearFilters()}>Clear all</button>{/if}
+				{#if store.stripChips.length > 0}<button class="link" onclick={() => store.clearKeepMonth()}>Clear all</button>{/if}
 			</div>
 			<div class="scroll" class:staged={!!current} bind:this={scroller}>
 				{#if scroller}<TxnList rows={store.rows} {scroller} />{/if}

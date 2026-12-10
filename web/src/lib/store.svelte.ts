@@ -155,6 +155,16 @@ class Store {
 	]);
 	/** Active parts besides the search text (the Filter button's count). */
 	filterCount: number = $derived(M.countActive(this.filter) + (this.category ? 1 : 0));
+	/** The same without the month: on Transactions the month strip shows it (no "Dec 2026 ×" chip there). */
+	stripMonth: boolean = $derived(/^\d{4}-\d{2}$/.test(this.filter.month ?? ''));
+	stripChips: Any[] = $derived(this.stripMonth ? this.filterChips.filter((c: Any) => c.id !== 'month') : this.filterChips);
+	stripCount: number = $derived(this.filterCount - (this.stripMonth ? 1 : 0));
+	/** Clear every filter but keep the month (Transactions always shows one month). */
+	clearKeepMonth() {
+		const m = this.stripMonth ? this.filter.month : '';
+		this.clearFilters();
+		if (m) this.setFilterPart('month', m);
+	}
 	filterBounds: Any = $derived(M.filterBounds(this.transactions));
 
 	billText: Record<string, string> = $derived.by(() => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The month strip at the top of Transactions, like Cashew's: this month first, then every older month, scrolling
+	// The month strip at the top of Transactions, like Cashew's: old to new, left to right, this month last, scrolling
 	// sideways; the selected one is marked and kept in view. There is no "All": the page opens on this month
 	// (when no period is asked for), and a click shows that month (store.filter.month, kept in the URL as ?month=).
 	// Below: the money of the rows shown. The filter is shared with Home, so the month set here on its own is

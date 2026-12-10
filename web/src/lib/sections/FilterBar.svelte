@@ -37,7 +37,10 @@
 		});
 	});
 	let panelOpen = $state(false);
-	const active = $derived(store.filterCount);
+	// with the month strip (months: false) the month is not a chip nor counted, and Clear keeps it
+	const active = $derived(months ? store.filterCount : store.stripCount);
+	const chips = $derived(months ? store.filterChips : store.stripChips);
+	const clearAll = () => (months ? store.clearFilters() : store.clearKeepMonth());
 
 	let showAllCats = $state(false);
 
@@ -104,15 +107,15 @@
 	</button>
 </div>
 
-{#if store.filterChips.length > 0}
+{#if chips.length > 0}
 	<div class="chips">
-		{#each store.filterChips as c (c.id)}
+		{#each chips as c (c.id)}
 <span class="chip-wrap" animate:flip={{ duration: 240, easing: quintOut }} in:popIn={{ duration: 260 }} out:popIn={{ duration: 140 }}><Chip active onclick={() => store.removeChip(c.id)} oncontextmenu={(e) => { e.preventDefault(); store.removeChip(c.id); }} title="Remove this filter">
 				{chipText(c)} <Icon name="close" size={12} />
 			</Chip></span>
 		{/each}
 		{#if showCount}<span class="cap dim1 count-line">{store.filtered.length} of {store.transactions.length} rows</span>{/if}
-		<button class="link cap clear" onclick={() => store.clearFilters()}>Clear all</button>
+		<button class="link cap clear" onclick={clearAll}>Clear all</button>
 	</div>
 {/if}
 
@@ -123,7 +126,7 @@
 		<div class="sheet-head">
 			<b>Filters</b>{#if active}<span class="cnt">{active}</span>{/if}
 			<span class="sp"></span>
-			{#if active}<button class="reset" onclick={() => store.clearFilters()}>Reset</button>{/if}
+			{#if active}<button class="reset" onclick={clearAll}>Reset</button>{/if}
 			<button class="done top" onclick={() => (panelOpen = false)}>Done</button>
 		</div>
 		<div class="group">
