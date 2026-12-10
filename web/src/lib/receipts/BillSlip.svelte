@@ -94,21 +94,25 @@
 			{@const who = whoOf(it)}
 			{@const mine = focus ? who.find((x: any) => x.name === focus) : null}
 			{@const cat = ownCat(it)}
-			<!-- one line: name (and its own category), then quantity, who had it, the amount; it wraps only when narrow -->
+			<!-- line 1: name (and its own category) left, the amount right; line 2, under the name: quantity × price,
+			     MRP, my part and who had it. The amount stays on the name's line at every width. -->
+			{@const sub = (q && q !== 1 && rate != null) || disc || mine || who.length}
 			<div class="it" class:dim={focus && !mine} style="--i: {Math.min(i, 10)}">
 				<span class="name">{#if it.photo && receipt.id}<ItemPhoto receiptId={receipt.id} line={it.line} alt={it.description} zoom />{/if}{it.description || it.name || 'Item'}{#if cat}<span class="icat" title="This item's category">{cat}</span>{/if}</span>
-				<span class="end">
-					{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
-					{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
-					{#if mine}<span class="part">{focus === 'You' ? 'yours' : focus?.split(' ')[0]} {r(mine.amount)}</span>{/if}
-					{#if who.length}
-						<span class="avs" title={who.map((x: any) => `${x.name}: ${r(x.amount)}`).join('\n')}>
-							{#each who.slice(0, who.length > 4 ? 3 : 4) as x (x.name)}<button type="button" class="pc" class:on={focus === x.name} style="background:{splitColor(x.name, order)}" aria-label="{x.name}: {r(x.amount)}" aria-pressed={focus === x.name} onclick={() => pick(x.name)}>{x.name === 'You' ? 'Y' : personInitials(x.name)}</button>{/each}
-							{#if who.length > 4}<span class="pc more">+{who.length - 3}</span>{/if}
-						</span>
-					{/if}
-					<span class="a" class:off={disc?.free}>{disc?.free ? 'free' : r(it.amount)}</span>
-				</span>
+				<span class="a" class:off={disc?.free}>{disc?.free ? 'free' : r(it.amount)}</span>
+				{#if sub}
+					<span class="end">
+						{#if q && q !== 1 && rate != null}<span class="qty">{qtyText(q)} × {r(rate)}</span>{/if}
+						{#if disc}<span class="qty">MRP <s>{r(disc.original)}</s> <span class="saved">{disc.free ? 'free' : '−' + r(disc.saved)}</span></span>{/if}
+						{#if mine}<span class="part">{focus === 'You' ? 'yours' : focus?.split(' ')[0]} {r(mine.amount)}</span>{/if}
+						{#if who.length}
+							<span class="avs" title={who.map((x: any) => `${x.name}: ${r(x.amount)}`).join('\n')}>
+								{#each who.slice(0, who.length > 4 ? 3 : 4) as x (x.name)}<button type="button" class="pc" class:on={focus === x.name} style="background:{splitColor(x.name, order)}" aria-label="{x.name}: {r(x.amount)}" aria-pressed={focus === x.name} onclick={() => pick(x.name)}>{x.name === 'You' ? 'Y' : personInitials(x.name)}</button>{/each}
+								{#if who.length > 4}<span class="pc more">+{who.length - 3}</span>{/if}
+							</span>
+						{/if}
+					</span>
+				{/if}
 			</div>
 		{/each}
 		{#if folds}
@@ -240,27 +244,28 @@
 		gap: 8px;
 	}
 	.it {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: baseline;
 		column-gap: 12px;
 		row-gap: 2px;
 		line-height: 1.35;
 		transition: opacity 0.15s;
 	}
 	.name {
-		flex: 1 1 14em;
 		min-width: 0;
 	}
-	.end {
-		flex: none;
-		margin-left: auto;
-		display: inline-flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.end .a {
+	.it > .a {
+		grid-column: 2;
+		grid-row: 1;
 		min-width: 6ch;
+	}
+	.end {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
 	}
 	.icat {
 		display: inline-block;
@@ -299,8 +304,8 @@
 		font-family: var(--mono);
 		color: var(--dim-1);
 	}
-	/* Quantity x price under the item name: same font as the name, figures
-	   in fixed-width digits, so it lines up with the name above it. */
+	/* Quantity x price on the line under the item name: figures in fixed-width
+	   digits, so it lines up with the name above it. */
 	.qty {
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
